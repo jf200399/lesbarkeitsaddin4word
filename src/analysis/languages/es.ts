@@ -24,8 +24,9 @@ export const ABBREVIATION_WORDS_ES: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["Sra.", 3], // se-ño-ra
   ["etc.", 4], // et-cé-te-ra
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen)
+  // weitere Abkürzungen
   ["Sr.", 2], // se-ñor
+  ["Sres.", 3], // se-ño-res
   ["Srta.", 4], // se-ño-ri-ta
   ["Dr.", 2], // doc-tor
   ["Dra.", 3], // doc-to-ra
@@ -33,9 +34,11 @@ export const ABBREVIATION_WORDS_ES: ReadonlyMap<string, number> = new Map([
   ["Uds.", 3], // us-te-des
   ["pág.", 3], // pá-gi-na
   ["núm.", 3], // nú-me-ro
+  ["Lic.", 4], // li-cen-cia-do
+  ["aprox.", 7], // a-pro-xi-ma-da-men-te
 ]);
 
-/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung) – Entwurf, noch zu prüfen. */
+/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung); geprüft, „muy“ fehlt bewusst. */
 export const FILLER_WORDS_ES: ReadonlySet<string> = new Set([
   "realmente",
   "básicamente",
@@ -54,7 +57,7 @@ export const FILLER_WORDS_ES: ReadonlySet<string> = new Set([
   "digamos",
 ]);
 
-/** Mehrwort-Füller – Entwurf, noch zu prüfen. */
+/** Mehrwort-Füller. */
 const FILLER_PHRASES_ES: readonly (readonly string[])[] = [
   ["o", "sea"],
   ["en", "realidad"],
@@ -78,6 +81,14 @@ const NOMINAL_EXCEPTIONS_ES: ReadonlySet<string> = new Set(
     ["ciencia", "ciencias"],
     ["audiencia", "audiencias"],
     ["evidencia", "evidencias"],
+    ["sociedad", "sociedades"],
+    ["cantidad", "cantidades"],
+    ["propiedad", "propiedades"],
+    ["voluntad", "voluntades"],
+    ["navidad", "navidades"],
+    ["televisión", "televisiones"],
+    ["religión", "religiones"],
+    ["ocasión", "ocasiones"],
   ].flat()
 );
 
@@ -237,11 +248,16 @@ export const es: LanguageProfile = {
       passive: {
         de:
           "Sätze mit einer Form von „ser“ und direkt danach einem mutmaßlichen Partizip („fue aprobado“). " +
-          "Die Passiv-Reflexiv-Form mit „se“ wird nicht erkannt. Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
+          "Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
         en:
           "Sentences with a form of “ser” directly followed by a likely past participle (“fue aprobado”). " +
-          "The reflexive passive with “se” is not detected. The passive is not wrong – it just often hides who acts.",
+          "The passive is not wrong – it just often hides who acts.",
       },
+    },
+    // Spanisch nutzt das Passiv mit „se“ sehr häufig; die Heuristik erkennt es nicht (Werte eher zu niedrig).
+    passiveNote: {
+      de: "Passiv mit se wird nicht erkannt.",
+      en: "Passive with se is not detected.",
     },
   },
 };

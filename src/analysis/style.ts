@@ -7,6 +7,7 @@
  */
 
 import { de } from "./languages/de";
+import { nfc } from "./languages/shared";
 import type { StyleRules } from "./languages/types";
 import type { Sentence } from "./tokenize";
 
@@ -46,6 +47,44 @@ export interface StyleResult {
 }
 
 // ---------------------------------------------------------------------------
+// Unicode-Normalisierung
+// ---------------------------------------------------------------------------
+
+/** Listen eines Profils in NFC (einmal je Regelobjekt berechnet). */
+interface NormalizedStyleRules {
+  fillerWords: ReadonlySet<string>;
+  fillerNotBefore: ReadonlyMap<string, ReadonlySet<string>>;
+  fillerPhrases: readonly (readonly string[])[];
+  fillerPhrasesNotAfter: ReadonlySet<string>;
+  nominalEndings: readonly string[];
+  nominalExceptions: ReadonlySet<string>;
+}
+
+const normalizedCache = new WeakMap<StyleRules, NormalizedStyleRules>();
+
+/**
+ * Text (tokenize.ts) und Wortlisten werden vor dem Vergleich in Unicode-NFC gebracht,
+ * damit „ción“ mit vorkomponiertem ó und mit kombinierendem Akzent gleich zählt.
+ */
+function normalized(rules: StyleRules): NormalizedStyleRules {
+  const cached = normalizedCache.get(rules);
+  if (cached) return cached;
+  const set = (words: Iterable<string> = []) => new Set([...words].map(nfc));
+  const result: NormalizedStyleRules = {
+    fillerWords: set(rules.fillerWords),
+    fillerNotBefore: new Map(
+      [...(rules.fillerNotBefore ?? [])].map(([word, next]) => [nfc(word), set(next)])
+    ),
+    fillerPhrases: (rules.fillerPhrases ?? []).map((p) => p.map(nfc)),
+    fillerPhrasesNotAfter: set(rules.fillerPhrasesNotAfter),
+    nominalEndings: rules.nominalEndings.map(nfc),
+    nominalExceptions: set(rules.nominalExceptions),
+  };
+  normalizedCache.set(rules, result);
+  return result;
+}
+
+// ---------------------------------------------------------------------------
 // Nominalstil
 // ---------------------------------------------------------------------------
 
@@ -55,17 +94,19 @@ export interface StyleResult {
  * letzte Teil („Online-Bestellung“).
  */
 export function isNominalization(word: string, rules: StyleRules = de.style): boolean {
+  const n = normalized(rules);
+  word = nfc(word);
   const last = word.split(/[-\u2010\u2011]/).pop() ?? "";
   if (last.length < rules.nominalMinLength) return false;
   if (rules.nominalCapitalizedOnly && !/^\p{Lu}/u.test(word)) return false;
   const lower = last.toLowerCase();
-  if (rules.nominalExceptions?.has(lower)) return false;
-  return rules.nominalEndings.some((ending) => lower.endsWith(ending));
+  if (n.nominalExceptions.has(lower)) return false;
+  return n.nominalEndings.some((ending) => lower.endsWith(ending));
 }
 
 /** Einzelwort aus der Füllwortliste (ohne Blick auf die Nachbarwörter). */
 export function isFillerWord(word: string, rules: StyleRules = de.style): boolean {
-  return rules.fillerWords.has(word.toLowerCase());
+  return normalized(rules).fillerWords.has(nfc(word).toLowerCase());
 }
 
 /**
@@ -74,22 +115,20 @@ export function isFillerWord(word: string, rules: StyleRules = de.style): boolea
  * für das folgende Wort („rather than“). Ein Mehrwort-Füller zählt als ein Füllwort.
  */
 export function findFillers(words: string[], rules: StyleRules = de.style): string[] {
-  const lower = words.map((w) => w.toLowerCase());
+  const n = normalized(rules);
+  const lower = words.map((w) => nfc(w).toLowerCase());
   const found: string[] = [];
   let i = 0;
   while (i < words.length) {
-    const phrase = rules.fillerPhrases?.find((p) => p.every((part, k) => lower[i + k] === part));
+    const phrase = n.fillerPhrases.find((p) => p.every((part, k) => lower[i + k] === part));
     if (phrase) {
-      if (!(i > 0 && rules.fillerPhrasesNotAfter?.has(lower[i - 1]))) {
+      if (!(i > 0 && n.fillerPhrasesNotAfter.has(lower[i - 1]))) {
         found.push(words.slice(i, i + phrase.length).join(" "));
       }
       i += phrase.length;
       continue;
     }
-    if (
-      rules.fillerWords.has(lower[i]) &&
-      !rules.fillerNotBefore?.get(lower[i])?.has(lower[i + 1] ?? "")
-    ) {
+    if (n.fillerWords.has(lower[i]) && !n.fillerNotBefore.get(lower[i])?.has(lower[i + 1] ?? "")) {
       found.push(words[i]);
     }
     i++;
@@ -122,7 +161,7 @@ export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style
   const allWords = sentences.flatMap((s) => s.words);
   const nominal = allWords.filter((w) => isNominalization(w, rules));
   const fillers = sentences.flatMap((s) => findFillers(s.words, rules));
-  const passive = sentences.filter((s) => rules.hasPassiveHint(s.words));
+  const passive = sentences.filter((s) => rules.hasPassiveHint(s.words.map(nfc)));
 
   return {
     nominalWords: nominal.length,

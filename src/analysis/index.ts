@@ -14,7 +14,13 @@ import type {
   TextStatistics,
 } from "./languages/types";
 import { type StyleResult, analyzeStyle } from "./style";
-import { type TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
+import {
+  type TokenizeOptions,
+  abbreviationSyllables,
+  countCharacters,
+  countLetters,
+  tokenize,
+} from "./tokenize";
 
 export type {
   FleschBand,
@@ -139,7 +145,7 @@ function percent(part: number, total: number): number {
  * gehen der Silbenzählung des Profils vor.
  */
 export function countWordSyllables(word: string, profile: LanguageProfile): number {
-  return profile.text.abbreviationWords?.get(word) ?? profile.countSyllables(word);
+  return abbreviationSyllables(word, profile.text) ?? profile.countSyllables(word);
 }
 
 /**

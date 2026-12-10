@@ -11,15 +11,29 @@
  *   außer Wörtern wie „nada, cada, todo“ und Substantiven wie „estado, partido“,
  * - oder aus der Liste unregelmäßiger Partizipien (hecho, escrito, visto …).
  *
- * Grenzen (wie im Englischen hinzunehmen): Die Passiv-Reflexiv-Form („se aprobó la ley“)
- * und das Zustandspassiv mit „estar“ („está cerrado“) zählen nicht.
+ * Kein Passiv-Verdacht bei Partizipien, die nach „ser“ fast immer Adjektive sind
+ * („es complicado“), und bei „era/eras“ als Substantiv nach Artikel oder Demonstrativ
+ * („la era dorada“).
+ *
+ * Grenzen (hingenommen): Die Passiv-Reflexiv-Form („se aprobó la ley“) und das Zustandspassiv
+ * mit „estar“ („está cerrado“) zählen nicht. Weil das Spanische das Passiv mit „se“ sehr häufig
+ * nutzt, sind die Werte eher zu niedrig (Hinweis in der Oberfläche, passiveNote im Profil).
+ * Alle Listen und Wörter werden in Unicode-NFC verglichen.
  */
 
-const SER_FORMS: ReadonlySet<string> = new Set([
+import { nfcSet } from "./shared";
+
+/** Alle vier Formen eines Partizips oder Adjektivs auf -o (-o, -a, -os, -as). */
+function fourForms(words: string[]): string[] {
+  return words.flatMap((w) => [w, w.slice(0, -1) + "a", w + "s", w.slice(0, -1) + "as"]);
+}
+
+const SER_FORMS: ReadonlySet<string> = nfcSet([
   "ser",
   "es",
   "son",
   "era",
+  "eras",
   "eran",
   "fue",
   "fueron",
@@ -38,7 +52,7 @@ const SER_FORMS: ReadonlySet<string> = new Set([
 ]);
 
 /** Wörter, die zwischen der Form von „ser“ und dem Partizip stehen dürfen (kleingeschrieben). */
-const BETWEEN: ReadonlySet<string> = new Set([
+const BETWEEN: ReadonlySet<string> = nfcSet([
   "no",
   "ya",
   "también",
@@ -57,8 +71,44 @@ const BETWEEN: ReadonlySet<string> = new Set([
   "totalmente",
 ]);
 
+/** „era“/„eras“ nach diesen Wörtern ist das Substantiv („la era dorada“), keine Form von „ser“. */
+const ERA_NOUN_AFTER: ReadonlySet<string> = nfcSet([
+  "la",
+  "una",
+  "esta",
+  "esa",
+  "aquella",
+  "nueva",
+  "las",
+  "unas",
+  "estas",
+  "esas",
+  "aquellas",
+  "nuevas",
+]);
+
+/** Partizipien, die nach „ser“ fast immer Adjektive sind (alle vier Formen). */
+const STATE_ADJECTIVES: ReadonlySet<string> = nfcSet(
+  fourForms([
+    "complicado",
+    "adecuado",
+    "apropiado",
+    "privado",
+    "sagrado",
+    "delicado",
+    "educado",
+    "divertido",
+    "aburrido",
+    "atrevido",
+    "parecido",
+    "honrado",
+    "exagerado",
+    "desgraciado",
+  ])
+);
+
 /** Wörter mit Partizip-Endung, die meist kein Partizip sind. */
-const NON_PARTICIPLES: ReadonlySet<string> = new Set([
+const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
   "estado",
   "estados",
   "partido",
@@ -88,8 +138,8 @@ const NON_PARTICIPLES: ReadonlySet<string> = new Set([
 ]);
 
 /** Unregelmäßige Partizipien. */
-const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set(
-  [
+const IRREGULAR_PARTICIPLES: ReadonlySet<string> = nfcSet(
+  fourForms([
     "hecho",
     "dicho",
     "escrito",
@@ -117,23 +167,43 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set(
     "suscrito",
     "descrito",
     "inscrito",
-  ].flatMap((w) => [w, w.slice(0, -1) + "a", w + "s", w.slice(0, -1) + "as"])
+    "envuelto",
+    "disuelto",
+    "absuelto",
+    "provisto",
+    "predicho",
+    "contradicho",
+    "reescrito",
+    "transcrito",
+    "reabierto",
+    "encubierto",
+  ])
 );
 
 const REGULAR_PARTICIPLE = /^\p{Ll}{2,}(?:ad|id)(?:o|a|os|as)$/u;
 
 /** Mutmaßliches Partizip (kleingeschrieben). */
 export function isParticipleEs(word: string): boolean {
+  word = word.normalize("NFC");
   if (word !== word.toLowerCase()) return false;
   if (IRREGULAR_PARTICIPLES.has(word)) return true;
-  if (NON_PARTICIPLES.has(word)) return false;
+  if (NON_PARTICIPLES.has(word) || STATE_ADJECTIVES.has(word)) return false;
   return REGULAR_PARTICIPLE.test(word);
 }
 
 /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge). */
-export function hasPassiveHintEs(words: string[]): boolean {
+export function hasPassiveHintEs(sentenceWords: string[]): boolean {
+  const words = sentenceWords.map((w) => w.normalize("NFC"));
   for (let i = 0; i < words.length; i++) {
-    if (!SER_FORMS.has(words[i].toLowerCase())) continue;
+    const lower = words[i].toLowerCase();
+    if (!SER_FORMS.has(lower)) continue;
+    if (
+      (lower === "era" || lower === "eras") &&
+      i > 0 &&
+      ERA_NOUN_AFTER.has(words[i - 1].toLowerCase())
+    ) {
+      continue;
+    }
     for (let j = i + 1; j < words.length; j++) {
       if (isParticipleEs(words[j])) return true;
       if (!BETWEEN.has(words[j].toLowerCase())) break;

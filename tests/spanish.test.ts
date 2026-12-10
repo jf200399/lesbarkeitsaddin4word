@@ -108,6 +108,14 @@ describe("Spanische Textregeln", () => {
     expect(countWordSyllables("Dr.", es)).toBe(2);
   });
 
+  it("ergänzte Abkürzungen Sres., Lic., aprox.", () => {
+    const text = "Los Sres. Ruiz y el Lic. Gómez llegaron aprox. a las tres.";
+    expect(splitSentences(text, es.text)).toEqual([text]);
+    expect(countWordSyllables("Sres.", es)).toBe(3);
+    expect(countWordSyllables("Lic.", es)).toBe(4);
+    expect(countWordSyllables("aprox.", es)).toBe(7);
+  });
+
   it("Zahlen und Prozentzeichen sind keine Wörter", () => {
     expect(tokenizeWords("En 2023 el 40 % no vino.", {}, es.text)).toEqual([
       "En",
@@ -133,6 +141,38 @@ describe("Spanische Stil-Hinweise", () => {
     expect(isNominalization("universidad", es.style)).toBe(false);
     expect(isNominalization("experiencias", es.style)).toBe(false);
     expect(isNominalization("canción", es.style)).toBe(false);
+    for (const w of [
+      "sociedades",
+      "cantidad",
+      "propiedad",
+      "voluntades",
+      "Navidad",
+      "televisión",
+      "religiones",
+      "ocasión",
+    ]) {
+      expect(isNominalization(w, es.style), w).toBe(false);
+    }
+  });
+
+  it("Unicode-NFC: zerlegtes „ó“ (o + U+0301) zählt wie vorkomponiertes", () => {
+    const decomposed = "investigacio\u0301n";
+    expect(decomposed).not.toBe("investigación");
+    expect(isNominalization(decomposed, es.style)).toBe(true);
+    // Ausnahmeliste und Silben greifen auch bei zerlegter Schreibweise
+    expect(isNominalization("televisio\u0301n", es.style)).toBe(false);
+    expect(countWordSyllables("ri\u0301o", es)).toBe(2);
+    expect(isParticipleEs("encubierta")).toBe(true);
+    // ganzer Text: Nominalstil, Silben und Passiv-Verdacht wie bei vorkomponiertem Text
+    const text = "La investigacio\u0301n fue aprobada. El ri\u0301o es fri\u0301o.";
+    const composed = text.normalize("NFC");
+    const a = analyzeText(text, {}, es);
+    const b = analyzeText(composed, {}, es);
+    expect(a.syllables).toBe(b.syllables);
+    expect(a.letters).toBe(b.letters);
+    const styleA = analyzeStyle(tokenize(text, {}, es.text), es.style);
+    expect(styleA.nominalWords).toBe(1);
+    expect(styleA.passiveSentences).toBe(1);
   });
 
   it("Füllwörter, auch „o sea“ und „en realidad“", () => {
@@ -158,6 +198,42 @@ describe("Spanische Stil-Hinweise", () => {
     expect(hasPassiveHintEs(words("El problema es que nadie ha terminado."))).toBe(false);
     expect(hasPassiveHintEs(words("Ana aprobó la ley."))).toBe(false);
     expect(hasPassiveHintEs(words("Es un resultado claro."))).toBe(false);
+  });
+
+  it("Adjektive nach „ser“ sind kein Passiv (alle vier Formen)", () => {
+    const words = (s: string) => tokenizeWords(s, {}, es.text);
+    expect(hasPassiveHintEs(words("El tema es complicado."))).toBe(false);
+    expect(hasPassiveHintEs(words("Las clases son aburridas."))).toBe(false);
+    expect(hasPassiveHintEs(words("Los niños son muy educados."))).toBe(false);
+    for (const w of ["adecuada", "privados", "parecidas", "desgraciado"]) {
+      expect(isParticipleEs(w), w).toBe(false);
+    }
+  });
+
+  it("„era/eras“ nach Artikel oder Demonstrativ ist das Substantiv", () => {
+    const words = (s: string) => tokenizeWords(s, {}, es.text);
+    expect(hasPassiveHintEs(words("La era dorada terminó."))).toBe(false);
+    expect(hasPassiveHintEs(words("Esa era pasada fue difícil."))).toBe(false);
+    expect(hasPassiveHintEs(words("Las eras glaciales cambiaron todo."))).toBe(false);
+    // als Form von „ser“ weiterhin Verdacht
+    expect(hasPassiveHintEs(words("El puente era construido por obreros."))).toBe(true);
+  });
+
+  it("ergänzte unregelmäßige Partizipien (alle vier Formen)", () => {
+    for (const w of [
+      "envuelto",
+      "disuelta",
+      "absueltos",
+      "provistas",
+      "predicho",
+      "contradicha",
+      "reescritos",
+      "transcritas",
+      "reabierto",
+      "encubierta",
+    ]) {
+      expect(isParticipleEs(w), w).toBe(true);
+    }
   });
 
   it("analyzeStyle mit spanischen Regeln", () => {

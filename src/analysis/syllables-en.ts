@@ -157,7 +157,7 @@ function countPart(part: string): number {
  * Gibt 0 zurück, wenn das Wort keine Buchstaben enthält.
  */
 export function countSyllablesEn(word: string): number {
-  const key = word.trim().toLowerCase().replace(APOSTROPHES, "");
+  const key = word.trim().normalize("NFC").toLowerCase().replace(APOSTROPHES, "");
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
 

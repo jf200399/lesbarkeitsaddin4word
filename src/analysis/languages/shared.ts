@@ -5,6 +5,16 @@
 import { type FleschBand, lix, lixBand, type LixBand } from "../formulas";
 import type { CardDefinition, FormulaDefinition, LocalizedText } from "./types";
 
+/** Unicode-NFC: vorkomponiert („ó“) und zerlegt („o“ + U+0301) werden gleich verglichen. */
+export function nfc(text: string): string {
+  return text.normalize("NFC");
+}
+
+/** Wortliste als Set in NFC (für Listen, die an Wörtern aus dem Text gemessen werden). */
+export function nfcSet(words: Iterable<string>): ReadonlySet<string> {
+  return new Set([...words].map(nfc));
+}
+
 /** Hinweis zur Begrenzung eines Wertes auf 0–100 (Flesch-Skalen). */
 export function clampedNote(ui: keyof LocalizedText, value: string): string {
   return ui === "de"

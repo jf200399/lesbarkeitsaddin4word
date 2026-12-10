@@ -70,7 +70,7 @@ function countPart(part: string): number {
  * Gibt 0 zurück, wenn das Wort keine Buchstaben enthält.
  */
 export function countSyllables(word: string): number {
-  const key = word.trim().toLowerCase();
+  const key = word.trim().normalize("NFC").toLowerCase();
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
 

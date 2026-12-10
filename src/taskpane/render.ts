@@ -215,7 +215,8 @@ function styleIndicator(
   title: string,
   summary: string,
   explanation: string,
-  content: HTMLElement | null
+  content: HTMLElement | null,
+  note?: string
 ): HTMLElement {
   const details = h(
     "details",
@@ -223,6 +224,7 @@ function styleIndicator(
     h("summary", undefined, h("span", "style-title", title), h("span", "style-value", summary))
   );
   details.append(h("p", "hint", explanation));
+  if (note) details.append(h("p", "style-note", note));
   details.append(content ?? h("p", "hint", t().style.noMatches));
   return details;
 }
@@ -275,7 +277,8 @@ function styleSection(
       m.passive.title,
       m.sentenceShare(style.passiveSentences, sentenceCount, formatPercent(style.passiveShare)),
       localized(rules.explanations.passive),
-      passiveList
+      passiveList,
+      rules.passiveNote ? localized(rules.passiveNote) : undefined
     )
   );
   return section;

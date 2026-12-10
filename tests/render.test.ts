@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeText } from "../src/analysis";
 import { compareWithBaseline, createBaseline } from "../src/analysis/compare";
+import { es } from "../src/analysis/languages/es";
 import { renderComparison, renderResults } from "../src/taskpane/render";
 import { fixtures } from "./fixtures/texts";
 
@@ -95,6 +96,17 @@ describe("Stil-Hinweise", () => {
     expect(onWordClick).toHaveBeenLastCalledWith("eigentlich");
     (passive.querySelector("button") as HTMLButtonElement).click();
     expect(onSentenceClick).toHaveBeenCalledWith("Der Antrag wird geprüft.");
+  });
+
+  it("Spanisch: Hinweis „Passiv mit se wird nicht erkannt.“ beim Passiv-Verdacht", () => {
+    renderResults(container, analyzeText("Se aprobó la ley. La ley fue aprobada.", {}, es), noop);
+    const passive = container.querySelectorAll(".style-indicator")[2];
+    expect(passive.querySelector(".style-note")!.textContent).toBe(
+      "Passiv mit se wird nicht erkannt."
+    );
+    // Deutsch hat keinen solchen Hinweis
+    renderResults(container, analyzeText("Der Antrag wird geprüft."), noop);
+    expect(container.querySelector(".style-note")).toBeNull();
   });
 
   it("zeigt „Keine Fundstellen.“, wenn nichts gefunden wurde", () => {

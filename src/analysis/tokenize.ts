@@ -80,6 +80,8 @@ interface CompiledRules {
   token: RegExp;
   /** Abkürzungen, die als ein Wort zählen (abbreviationWords); null, wenn das Profil keine hat. */
   abbreviationWord: RegExp | null;
+  /** abbreviationWords mit Schlüsseln in NFC. */
+  abbreviationSyllables: ReadonlyMap<string, number>;
 }
 
 /** Zeichen für einen regulären Ausdruck maskieren. */
@@ -125,6 +127,12 @@ function compile(rules: TextRules): CompiledRules {
       "giu"
     ),
     abbreviationWord: abbreviationWordPattern(rules),
+    abbreviationSyllables: new Map(
+      [...(rules.abbreviationWords ?? [])].map(([spelling, syllables]) => [
+        spelling.normalize("NFC"),
+        syllables,
+      ])
+    ),
   };
   compiledCache.set(rules, compiled);
   return compiled;
@@ -135,7 +143,7 @@ function compile(rules: TextRules): CompiledRules {
  * nicht innerhalb eines Wortes, einer Zahl, URL oder E-Mail-Adresse. Längere zuerst.
  */
 function abbreviationWordPattern(rules: TextRules): RegExp | null {
-  const spellings = [...(rules.abbreviationWords?.keys() ?? [])];
+  const spellings = [...(rules.abbreviationWords?.keys() ?? [])].map((s) => s.normalize("NFC"));
   if (spellings.length === 0) return null;
   const alternatives = spellings
     .sort((a, b) => b.length - a.length)
@@ -176,7 +184,7 @@ function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRul
   if (rules.abbreviations.has(token.toLowerCase())) return false;
   // Abkürzungen, die als ein Wort zählen: genaue Schreibweise mit Punkt („Prof.“, „e.g.“).
   // Bekannte Grenze: Am Satzende („… on Main St. The next day …“) trennt das den Satz nicht.
-  if (rules.abbreviationWords?.has(token + ".")) return false;
+  if (compile(rules).abbreviationSyllables.has(token + ".")) return false;
 
   const lastPart = token.split(".").pop() ?? "";
   if (/^\p{L}$/u.test(lastPart)) return false;
@@ -272,6 +280,11 @@ export function tokenize(
   return splitSentences(text, rules)
     .map((sentence) => ({ text: sentence, words: tokenizeWords(sentence, options, rules) }))
     .filter((sentence) => sentence.words.length > 0);
+}
+
+/** Feste Silbenzahl einer Abkürzung aus abbreviationWords (Vergleich in NFC); sonst undefined. */
+export function abbreviationSyllables(word: string, rules: TextRules): number | undefined {
+  return compile(rules).abbreviationSyllables.get(word.normalize("NFC"));
 }
 
 /** Anzahl der Buchstaben eines Wortes (ohne Bindestriche, Apostrophe, Ziffern). */

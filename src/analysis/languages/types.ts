@@ -165,8 +165,10 @@ export interface StyleRules {
   nominalMinLength: number;
   /** Nur großgeschriebene Wörter zählen (de: Substantive). */
   nominalCapitalizedOnly: boolean;
-  /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge). */
+  /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge, NFC-normalisiert). */
   hasPassiveHint(words: string[]): boolean;
+  /** Zusätzlicher, sichtbarer Hinweis beim Passiv-Verdacht (es: „Passiv mit se wird nicht erkannt.“). */
+  passiveNote?: LocalizedText;
   explanations: {
     nominal: LocalizedText;
     filler: LocalizedText;

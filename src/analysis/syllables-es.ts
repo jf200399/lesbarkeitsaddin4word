@@ -70,7 +70,7 @@ function countPart(part: string): number {
  * Zählt die Silben eines spanischen Wortes. Wörter ohne Vokal ergeben 0.
  */
 export function countSyllablesEs(word: string): number {
-  const key = word.trim().toLowerCase();
+  const key = word.trim().normalize("NFC").toLowerCase();
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
 

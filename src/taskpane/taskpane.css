@@ -452,3 +452,12 @@ footer {
   padding: 2px 4px;
   margin: 0 4px;
 }
+
+/* Zusätzlicher Hinweis bei einem Stil-Hinweis (z. B. Grenzen der Passiv-Erkennung) */
+.style-note {
+  margin: 4px 0;
+  padding: 4px 8px;
+  border-left: 3px solid #8a8886;
+  background: #f3f2f1;
+  font-size: 12px;
+}
