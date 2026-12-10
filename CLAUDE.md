@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -41,7 +41,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch, Polnisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch, Polnisch, Tschechisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -354,7 +354,23 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pl/` (Zählrege
 
 **Textregeln:** Apostroph `"joins"`. Anführungszeichen „ ” « » ". Keine Ordnungszahl-Regel (`ordinalDot: false`): „Zahl + Punkt“ beendet den Satz nur vor einem Großbuchstaben („3. maja“ = kein Satzende, Monatsnamen klein). Abkürzungen (`ABBREVIATION_WORDS_PL`, alle bestätigt; Silben der ausgeschriebenen Form): prof. 4, r. 2, np. 3 (README), Prof. 4, Np. 3, dr/Dr 2, mgr 3, inż. 3, ul. 3, nr/Nr 2, tj. 2, tzn. 3, itd. 4, itp. 5, m.in. 5, ok. 3, tys. 3, mln 3, mld 3, godz. 3, wg 2, por. 3, zob. 2, św. 2. Grenze: Abkürzung am Satzende (häufig bei itd., itp.) trennt den Satz nicht.
 
-**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben auf -anie, -enie, -ość, -acja, -izm/-yzm in allen Fällen (inkl. Gen. Pl. -ań/-eń), Ausnahmen `NOMINAL_EXCEPTIONS_PL` (śniadanie, mieszkanie, pytanie, zadanie, ubranie, jedzenie, wiadomość, przyszłość, przeszłość, wakacje, kolacja, Monate auf -eń, tydzień, pierścień). Füllwörter `FILLER_WORDS_PL` plus „tak naprawdę“, „po prostu“, „w zasadzie“, „w sumie“, „tak jakby“; „bardzo“ bewusst nicht. Passiv-Verdacht (`languages/pl-passive.ts`): Form von „być“, „zostać“ oder „zostawać“ direkt vor mutmaßlichem Passivpartizip (-any/-ony/-ęty/-yty/-uty/-ity/-arty mit -y/-a/-e, Personalform -ani/-eni/-ęci/-yci/-uci/-arci), dazwischen nur `BETWEEN`; Adjektive mit gleicher Endung ausgenommen (zielony, drewniany, święty, zmęczony …). Hinweis „Passiv mit się wird nicht erkannt.“ (`passiveNote`). Eigene Zeile „Unpersönliche Form auf -no/-to (Verdacht)“ (`hasImpersonalHintPl`, `secondaryPassive`, bestätigt): Wörter ab 6 Buchstaben auf -ano/-ono/-ęto/-yto/-uto/-ito (am Satzanfang auch großgeschrieben), außer zielono, czerwono, szalono, święto, koryto, kopyto („rano“, „miasto“ fallen ohnehin heraus).
+**Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -anie, -enie, -ość, -acja, -izm/-yzm in allen Fällen (inkl. Gen. Pl. -ań/-eń), Ausnahmen `NOMINAL_EXCEPTIONS_PL` (śniadanie, mieszkanie, pytanie, zadanie, ubranie, jedzenie, wiadomość, przyszłość, przeszłość, wakacje, kolacja, Monate auf -eń, tydzień, pierścień). Füllwörter `FILLER_WORDS_PL` plus „tak naprawdę“, „po prostu“, „w zasadzie“, „w sumie“, „tak jakby“; „bardzo“ bewusst nicht. Passiv-Verdacht (`languages/pl-passive.ts`): Form von „być“, „zostać“ oder „zostawać“ direkt vor mutmaßlichem Passivpartizip (-any/-ony/-ęty/-yty/-uty/-ity/-arty mit -y/-a/-e, Personalform -ani/-eni/-ęci/-yci/-uci/-arci), dazwischen nur `BETWEEN`; Adjektive mit gleicher Endung ausgenommen (zielony, drewniany, święty, zmęczony …). Hinweis „Passiv mit się wird nicht erkannt.“ (`passiveNote`). Eigene Zeile „Unpersönliche Form auf -no/-to (Verdacht)“ (`hasImpersonalHintPl`, `secondaryPassive`, bestätigt): Wörter ab 6 Buchstaben auf -ano/-ono/-ęto/-yto/-uto/-ito (am Satzanfang auch großgeschrieben), außer zielono, czerwono, szalono, święto, koryto, kopyto („rano“, „miasto“ fallen ohnehin heraus).
+
+### Tschechisch (Phase 8 der Roadmap, Profil `cs`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/cs/` (Zählregeln in `README.md`), Test `tests/fixtures-cs.test.ts`; Silbentabelle `tests/syllables-cs.test.ts`, Profil `tests/czech.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch (Bendová) (`fleschBendova`) | 206,835 − 1,388 × ASL − 65,090 × ASW, begrenzt auf 0–100 (Rohwert `fleschBendovaRaw`); Stufen wie Flesch | Bendová & Cinková (2021), TSD 2021, LNCS 12848 | verified | ab 60 / 50 bis unter 60 / unter 50 |
+| Hinweiskarte Schulstufe (`schoolGradeCs`) | keine einfache, anerkannte Formel | – | – | – |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-cs.ts`): Vokale (a á e é ě i í o ó u ú ů y ý) sind Kerne, auch nebeneinander (se-ni-o-ry); ou, au, eu = ein Kern (Grenze: Vorsilbe vor u, po-u-čit). Silbisches r/l zwischen Konsonanten (vlk = 1, Br-no = 2, srd-ce = 2); am Wortende nach Konsonant nur r (ví-tr = 2), l nicht (Vergangenheitsform: pro-běhl = 2, řekl = 1, laut Fixtures). Bindestrich-Teile einzeln, 0 Silben erlaubt (v, k, s, z). Ausnahmeliste `SYLLABLE_EXCEPTIONS_CS` (leer).
+
+**Textregeln:** Apostroph `"joins"`. Anführungszeichen „ “ ‚ ‘ » « ". Keine Ordnungszahl-Regel (wie Polnisch: „28. října“ = kein Satzende, vor Großbuchstaben schon). Abkürzungen (`ABBREVIATION_WORDS_CS`): tzv. 4, např. 3 (README); Vorschlag (Silben der ausgeschriebenen Form): Např. 3, tj. 2, atd. 4, apod. 4, aj. 3, resp. 4, mj. 4, popř. 4, příp. 3, č. 2, str. 2, ul. 3, nám. 3, tel. 3, tis. 2, mil. 4, mld. 3, cca 2, Kč 4, prof. 3, doc. 2, Ing. 3, Mgr. 3, Bc. 3, MUDr./JUDr./PhDr. 2.
+
+**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben auf -ání, -ení, -ost, -ace, -ismus in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_CS` (starost, minulost, budoucnost, přítomnost, mladost, povolání, bydlení). Füllwörter `FILLER_WORDS_CS` plus „v podstatě“, „v zásadě“, „de facto“, „tak nějak“, „tak říkajíc“. Passiv-Verdacht (`languages/cs-passive.ts`): Form von „být“ (auch verneint) direkt vor Partizip-Kurzform (-án/-en/-ěn/-at/-yt/-it/-ut mit -, -a, -o, -i, -y), dazwischen nur `BETWEEN` (Klitika jsem, jsi …, Adverbien); nach dem Futur (budu, bude …) zählen endungslose Formen auf -t nicht (Infinitiv: „bude pracovat“); Langformen („je otevřený“) zählen nicht; Substantive und Zustandsformen ausgenommen (jeden, týden, plán, spokojen, ženat …). Hinweis „Passiv mit se wird nicht erkannt.“ (`passiveNote`).
 
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
@@ -384,6 +400,7 @@ src/
     syllables-fr.ts    # Silbenzählung Französisch
     syllables-pt.ts    # Silbenzählung Portugiesisch
     syllables-pl.ts    # Silbenzählung Polnisch
+    syllables-cs.ts    # Silbenzählung Tschechisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -409,6 +426,8 @@ src/
       pt-passive.ts    # Passiv-Heuristik Portugiesisch
       pl.ts            # Sprachprofil Polnisch
       pl-passive.ts    # Passiv-Heuristik Polnisch
+      cs.ts            # Sprachprofil Tschechisch
+      cs-passive.ts    # Passiv-Heuristik Tschechisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -464,6 +483,9 @@ tests/
   syllables-pl.test.ts # polnische Silbentabelle
   polish.test.ts       # polnisches Profil
   fixtures-pl.test.ts  # polnische Fixtures (tests/fixtures/pl/)
+  syllables-cs.test.ts # tschechische Silbentabelle
+  czech.test.ts        # tschechisches Profil
+  fixtures-cs.test.ts  # tschechische Fixtures (tests/fixtures/cs/)
   fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml

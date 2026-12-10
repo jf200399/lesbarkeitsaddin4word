@@ -1,5 +1,5 @@
 /*
- * Passiv-Verdacht für polnische Sätze – bewusst einfache Heuristik (Entwurf, noch zu prüfen).
+ * Passiv-Verdacht für polnische Sätze – bewusst einfache Heuristik (geprüft).
  *
  * 1. Passiv-Verdacht (hasPassiveHintPl): Form von „być“ oder „zostać“ (auch „zostawać“), direkt
  *    gefolgt von einem mutmaßlichen Passivpartizip („został przeprowadzony“, „są wydawane“,

@@ -42,24 +42,26 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
 
 describe("Register der Analysesprachen", () => {
   it("bietet alle freigeschalteten Sprachen an", () => {
-    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en", "es", "it", "nl", "fr", "pt", "pl"]);
+    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en", "es", "it", "nl", "fr", "pt", "pl", "cs"]);
     expect(getProfile("de")).toBe(de);
   });
 
   it("schaltet alle Sprachen mit Profil frei (Fixtures grün)", () => {
-    expect(ALL_LANGUAGES).toEqual(["de", "en", "es", "it", "nl", "fr", "pt", "pl"]);
+    expect(ALL_LANGUAGES).toEqual(["de", "en", "es", "it", "nl", "fr", "pt", "pl", "cs"]);
     expect(isAvailableLanguage("nl")).toBe(true);
     expect(isAvailableLanguage("en")).toBe(true);
     expect(isAvailableLanguage("de")).toBe(true);
     expect(isAvailableLanguage("pl")).toBe(true);
-    expect(isAvailableLanguage("cs")).toBe(false);
+    expect(isAvailableLanguage("cs")).toBe(true);
+    expect(isAvailableLanguage("ru")).toBe(false);
     expect(initialLanguage("en", "de")).toBe("en");
   });
 
   it("erkennt gültige Sprachcodes", () => {
     expect(isLanguageCode("de")).toBe(true);
     expect(isLanguageCode("pl")).toBe(true);
-    expect(isLanguageCode("cs")).toBe(false);
+    expect(isLanguageCode("cs")).toBe(true);
+    expect(isLanguageCode("ru")).toBe(false);
     expect(isLanguageCode("toString")).toBe(false);
     expect(isLanguageCode(42)).toBe(false);
   });

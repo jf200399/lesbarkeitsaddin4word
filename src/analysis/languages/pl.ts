@@ -53,7 +53,7 @@ export const ABBREVIATION_WORDS_PL: ReadonlyMap<string, number> = new Map([
   ["św.", 2], // świę-ty
 ]);
 
-/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung) – Entwurf; „bardzo“ bewusst nicht. */
+/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung); geprüft, „bardzo“ bewusst nicht. */
 export const FILLER_WORDS_PL: ReadonlySet<string> = new Set([
   "właściwie",
   "naprawdę",

@@ -492,3 +492,15 @@ const FOG_PL_BANDS: Band<FogPlBand>[] = [
 export function fogPlBand(value: number): FogPlBand {
   return bandOf(value, FOG_PL_BANDS);
 }
+
+/*
+ * 17. Flesch nach Bendová (Tschechisch) – verified (Roadmap)
+ * Quelle: Bendová, Klára; Cinková, Silvie (2021): Adaptation of Classic Readability Metrics to
+ *         Czech. In: Text, Speech, and Dialogue (TSD 2021), Lecture Notes in Computer Science 12848,
+ *         Springer, S. 159–171.
+ * F = 206,835 − 1,388 × ASL − 65,090 × ASW. Höher = leichter; begrenzt wird im Sprachprofil
+ * (0–100); Stufen wie Flesch.
+ */
+export function fleschBendova(asl: number, asw: number): number {
+  return 206.835 - 1.388 * asl - 65.09 * asw;
+}

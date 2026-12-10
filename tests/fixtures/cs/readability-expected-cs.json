@@ -1,0 +1,58 @@
+{
+  "_info": {
+    "sprache": "Tschechisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschBendova": "206.835 - 1.388*ASL - 65.090*ASW, auf 0..100 begrenzt",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 27,
+    "syllables": 41,
+    "letters": 96,
+    "longWords": 2,
+    "polysyllabicWords": 1,
+    "monosyllabicWords": 8,
+    "zeroSyllableWords": 3,
+    "avgSentenceLength": 6.75,
+    "avgSyllablesPerWord": 1.519,
+    "fleschBendovaRaw": 98.63,
+    "fleschBendova": 98.63,
+    "lix": 14.16,
+    "sentenceWordCounts": [
+      7,
+      7,
+      7,
+      6
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 39,
+    "syllables": 94,
+    "letters": 227,
+    "longWords": 14,
+    "polysyllabicWords": 17,
+    "monosyllabicWords": 5,
+    "zeroSyllableWords": 3,
+    "avgSentenceLength": 9.75,
+    "avgSyllablesPerWord": 2.41,
+    "fleschBendovaRaw": 36.42,
+    "fleschBendova": 36.42,
+    "lix": 45.65,
+    "sentenceWordCounts": [
+      11,
+      11,
+      10,
+      7
+    ]
+  }
+}

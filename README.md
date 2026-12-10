@@ -20,6 +20,7 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   | Französisch | Flesch nach Kandel & Moles (vorläufig), LIX |
   | Portugiesisch | Flesch nach Martins, LIX |
   | Polnisch | FOG-PL, LIX |
+  | Tschechisch | Flesch nach Bendová, LIX |
 
 - **Rohwerte**: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.
 - **Details**: alle Formeln mit eingesetzten Werten.

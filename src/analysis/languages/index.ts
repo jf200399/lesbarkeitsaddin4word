@@ -12,11 +12,12 @@ import { nl } from "./nl";
 import { fr } from "./fr";
 import { pt } from "./pt";
 import { pl } from "./pl";
+import { cs } from "./cs";
 import type { FormulaDefinition, LanguageCode, LanguageProfile } from "./types";
 
 export type * from "./types";
 
-const PROFILES: Record<LanguageCode, LanguageProfile> = { de, en, es, it, nl, fr, pt, pl };
+const PROFILES: Record<LanguageCode, LanguageProfile> = { de, en, es, it, nl, fr, pt, pl, cs };
 
 /** Standardsprache der Analyse, solange keine andere gewählt ist. */
 export const DEFAULT_LANGUAGE: LanguageCode = "de";
@@ -37,6 +38,7 @@ export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = [
   "fr",
   "pt",
   "pl",
+  "cs",
 ];
 
 export function getProfile(code: LanguageCode): LanguageProfile {
