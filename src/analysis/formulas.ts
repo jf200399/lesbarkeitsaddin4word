@@ -90,7 +90,34 @@ export function fleschAmstad(asl: number, asw: number): FleschRating {
  * @param es Prozentanteil einsilbiger Wörter
  */
 export function wienerSachtextformel1(ms: number, sl: number, iw: number, es: number): Rating {
-  const value = 0.1935 * ms + 0.1672 * sl + 0.1297 * iw - 0.0327 * es - 0.875;
+  return schoolGrade(0.1935 * ms + 0.1672 * sl + 0.1297 * iw - 0.0327 * es - 0.875);
+}
+
+/*
+ * Zweite bis vierte Wiener Sachtextformel (gleiche Quelle wie WSTF1).
+ * Nur für die Details-Ansicht; WSTF1 ist die Hauptformel.
+ * WSTF2 = 0,2007 × MS + 0,1682 × SL + 0,1373 × IW − 2,779
+ * WSTF3 = 0,2963 × MS + 0,1905 × SL − 1,1144
+ * WSTF4 = 0,2744 × MS + 0,2656 × SL − 1,693
+ */
+
+/** @see wienerSachtextformel1 für die Parameter */
+export function wienerSachtextformel2(ms: number, sl: number, iw: number): Rating {
+  return schoolGrade(0.2007 * ms + 0.1682 * sl + 0.1373 * iw - 2.779);
+}
+
+/** @see wienerSachtextformel1 für die Parameter */
+export function wienerSachtextformel3(ms: number, sl: number): Rating {
+  return schoolGrade(0.2963 * ms + 0.1905 * sl - 1.1144);
+}
+
+/** @see wienerSachtextformel1 für die Parameter */
+export function wienerSachtextformel4(ms: number, sl: number): Rating {
+  return schoolGrade(0.2744 * ms + 0.2656 * sl - 1.693);
+}
+
+/** Einordnung der Wiener Sachtextformeln als ungefähre Schulstufe, ohne farbige Stufe. */
+function schoolGrade(value: number): Rating {
   return { value, label: `≈ Schulstufe ${Math.round(value)}`, difficulty: null };
 }
 

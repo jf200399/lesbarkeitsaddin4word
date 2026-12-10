@@ -178,6 +178,7 @@ src/
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
+    compare.ts         # Ausgangswert anlegen/prüfen, Vorher-Nachher-Vergleich
     abbreviations.ts   # Abkürzungsliste
     fillerWords.ts     # Füllwortliste (V2)
   taskpane/
@@ -189,6 +190,8 @@ tests/
   syllables.test.ts
   tokenize.test.ts
   formulas.test.ts
+  analyze.test.ts
+  compare.test.ts
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

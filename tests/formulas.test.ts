@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { fleschAmstad, lix, wienerSachtextformel1 } from "../src/analysis/formulas";
+import {
+  fleschAmstad,
+  lix,
+  wienerSachtextformel1,
+  wienerSachtextformel2,
+  wienerSachtextformel3,
+  wienerSachtextformel4,
+} from "../src/analysis/formulas";
 
 describe("fleschAmstad", () => {
   it("berechnet 180 − ASL − 58,5 × ASW", () => {
@@ -49,6 +56,27 @@ describe("wienerSachtextformel1", () => {
     // = 3,87 + 2,508 + 3,891 − 1,635 − 0,875 = 7,759
     const result = wienerSachtextformel1(20, 15, 30, 50);
     expect(result.value).toBeCloseTo(7.759, 10);
+    expect(result.label).toBe("≈ Schulstufe 8");
+    expect(result.difficulty).toBeNull();
+  });
+});
+
+describe("wienerSachtextformel2–4", () => {
+  // MS = 20, SL = 15, IW = 30
+  it("WSTF2 = 0,2007·MS + 0,1682·SL + 0,1373·IW − 2,779", () => {
+    // 4,014 + 2,523 + 4,119 − 2,779 = 7,877
+    expect(wienerSachtextformel2(20, 15, 30).value).toBeCloseTo(7.877, 10);
+  });
+
+  it("WSTF3 = 0,2963·MS + 0,1905·SL − 1,1144", () => {
+    // 5,926 + 2,8575 − 1,1144 = 7,6691
+    expect(wienerSachtextformel3(20, 15).value).toBeCloseTo(7.6691, 10);
+  });
+
+  it("WSTF4 = 0,2744·MS + 0,2656·SL − 1,693", () => {
+    // 5,488 + 3,984 − 1,693 = 7,779
+    const result = wienerSachtextformel4(20, 15);
+    expect(result.value).toBeCloseTo(7.779, 10);
     expect(result.label).toBe("≈ Schulstufe 8");
     expect(result.difficulty).toBeNull();
   });
