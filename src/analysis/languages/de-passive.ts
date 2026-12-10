@@ -3,6 +3,24 @@
  * Bewusst einfache Heuristik – Regeln und Grenzen siehe CLAUDE.md, Abschnitt „Stil-Hinweise“.
  */
 
+/**
+ * Konjunktionen, an denen der Satz für den Passiv-Verdacht in Teilsätze geteilt wird (dazu Komma
+ * und Semikolon, siehe style.ts): „Es wird klar, | dass das viel bedeutet“ = kein Treffer.
+ */
+export const CLAUSE_CONJUNCTIONS_DE: ReadonlySet<string> = new Set([
+  "dass",
+  "weil",
+  "wenn",
+  "als",
+  "obwohl",
+  "damit",
+  "während",
+  "aber",
+  "und",
+  "oder",
+  "denn",
+]);
+
 /** Formen von „werden“ (Präsens, Präteritum, Konjunktiv II, Partizip „worden“). */
 const WERDEN_FORMS = new Set([
   "werde",
@@ -67,8 +85,9 @@ export function isParticiple(word: string): boolean {
 }
 
 /**
- * Passiv-Verdacht: Der Satz enthält eine Form von „werden“ und ein mutmaßliches
+ * Passiv-Verdacht: Der Teilsatz enthält eine Form von „werden“ und ein mutmaßliches
  * Partizip II – in beliebiger Reihenfolge („wird gebaut“, „…, weil es gebaut wird“).
+ * Ohne Teilsätze (direkter Aufruf) gilt die Liste als ein Teilsatz.
  */
 export function hasPassiveHint(words: string[]): boolean {
   const lower = words.map((w) => w.toLowerCase());

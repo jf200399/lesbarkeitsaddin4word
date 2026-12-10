@@ -8,11 +8,12 @@ import { de } from "./de";
 import { en } from "./en";
 import { es } from "./es";
 import { it } from "./it";
+import { nl } from "./nl";
 import type { FormulaDefinition, LanguageCode, LanguageProfile } from "./types";
 
 export type * from "./types";
 
-const PROFILES: Record<LanguageCode, LanguageProfile> = { de, en, es, it };
+const PROFILES: Record<LanguageCode, LanguageProfile> = { de, en, es, it, nl };
 
 /** Standardsprache der Analyse, solange keine andere gewählt ist. */
 export const DEFAULT_LANGUAGE: LanguageCode = "de";
@@ -24,7 +25,7 @@ export const ALL_LANGUAGES: readonly LanguageCode[] = Object.keys(PROFILES) as L
  * Freigeschaltete Analysesprachen in Anzeigereihenfolge (Auswahlfeld). Eine Sprache kommt
  * erst dazu, wenn ihre Fixtures mit Referenzwerten (tests/fixtures/<code>/) grün sind.
  */
-export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = ["de", "en", "es", "it"];
+export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = ["de", "en", "es", "it", "nl"];
 
 export function getProfile(code: LanguageCode): LanguageProfile {
   return PROFILES[code];

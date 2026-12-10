@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -41,7 +41,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -289,13 +289,30 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/it/` (Zählrege
 
 **Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -zione, -sione, -mento, -ità, -ezza, -anza, -enza (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_IT` (u. a. stazione, documento, momento, televisione, occasione, nazione, pensione, pavimento, monumento – je mit Plural). Füllwörter `FILLER_WORDS_IT` plus „in pratica“, „di fatto“, „per così dire“, „in un certo senso“. Passiv-Verdacht (`languages/it-passive.ts`): Form von „essere“ oder „venire“ direkt vor mutmaßlichem Partizip (-ato/-ito/-uto in vier Formen, unregelmäßige wie fatto, scritto, preso), dazwischen nur Wörter aus `BETWEEN` (non, già, anche, sempre, mai, stato/stata/stati/state, Adverbien aus der Liste); nicht als Partizip: stato …, Substantive (mercato, risultato …), Adjektive (complicato, sposato …). „essere“ ist auch Perfekt-Hilfsverb: Partizipien aus `INTRANSITIVE_ESSERE` (andato, arrivato, nato, tornato, cambiato, aumentato, migliorato … – je vier Formen) zählen direkt nach „essere“ nicht, nach „venire“ und nach „stato/stata …“ schon („I prezzi sono aumentati“ = kein Treffer, „Il sistema è stato migliorato“ = Treffer); ein Reflexivpronomen direkt vor der essere-Form (mi, ti, si, ci, vi, auch elidiert s') = kein Treffer („Lei si è svegliata presto“). Grenzen: Passiv mit „si“ und „andare“ zählen nicht; Hinweis „Passiv mit si wird nicht erkannt.“ (`passiveNote`).
 
+### Niederländisch (Phase 4 der Roadmap, Profil `nl`)
+
+Stand: umgesetzt und freigeschaltet („overheidsbrieven“ = 5 Silben, Fixtures korrigiert). Fixtures in `tests/fixtures/nl/` (Zählregeln in `README.md`), Test `tests/fixtures-nl.test.ts`; Silbentabelle `tests/syllables-nl.test.ts`, Profil `tests/dutch.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch-Douma (`fleschDouma`) | 206,84 − 0,93 × ASL − 77 × ASW, begrenzt auf 0–100 (Rohwert `fleschDoumaRaw`); 206,84 statt 206,83 (beides Rundung von 206,835). Eigene Skala nach Douma: unter 30 sehr schwer (Universität), 30–45 schwer, 45–60 ziemlich schwer, 60–70 normal, 70–80 ziemlich leicht, 80–90 leicht, ab 90 sehr leicht | Douma (1960), Bulletin 17, Landbouwhogeschool Wageningen; Skala: Onze Taal 1977 (DBNL) | verified | ab 60 / 45 bis unter 60 / unter 45 |
+| Hinweiskarte Schulstufe (`schoolGradeNl`) | CLIB (Staphorsius) u. a. brauchen Worthäufigkeitslisten | – | – | – |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+| nur Details: Leesindex Brouwer (`brouwer`) | 195 − 2 × ASL − 67 × ASW, begrenzt auf 0–100 (Rohwert `brouwerRaw`); keine Einordnung (belegt nur die Ränder 80–100 / 0–25), in den Details der Satz „0–100, höher = leichter.“ | Brouwer (1963), Pedagogische Studiën 40 | verified | keine |
+
+**Silbenzählung** (`src/analysis/syllables-nl.ts`): Vokaleinheiten, längste zuerst: aai, ooi, oei, ieu, eeu, aa, ee, oo, uu, ie, oe, eu, ui, ei, ij, ou, au und (Vorschlag, nicht in der Roadmap) ai = je eine Silbe; jede andere Vokalfolge getrennt (re-a-lis-tisch). Trema beginnt eine neue Silbe (Bel-gi-ë, ru-ï-ne, ma-ïs). Apostrophe zählen nicht, 0 Silben erlaubt. Ausnahmeliste `SYLLABLE_EXCEPTIONS_NL` (leer).
+
+**Textregeln:** Apostroph `"joins"` (auto's = 1 Wort). Ein Apostroph im Wort gehört auch beim Satzende zum Token vor dem Punkt (alle Sprachen): „auto's.“ und „it's.“ beenden den Satz, das „s“ gilt nicht als Initiale. Anführungszeichen „ “ ” ‘ ’ " '. Keine Ordnungszahl-Regel. Abkürzungen (`ABBREVIATION_WORDS_NL`, alle bestätigt; mehrteilige Kürzel wie o.a., d.w.z., m.a.w. = 1 Wort mit den Silben der gesprochenen Langform): dr. 2, bijv. 3 (README), Dr. 2, Bijv. 3, bv. 3, enz. 3, o.a. 5, d.w.z. 4, m.a.w. 6, i.p.v. 3, t.o.v. 5, m.b.t. 5, blz. 3, nr. 2, ca. 2, evt. 4, vgl. 3, prof./Prof. 3, mevr./Mevr. 2, dhr./Dhr. 2.
+
+**Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben auf -ing, -heid, -tie, -teit, -isme, -nis (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_NL` (u. a. woning, overheid, vakantie, universiteit, regering, rekening, richting, afdeling, vergadering, kleding, omgeving, verzekering, opleiding, ervaring – je mit Plural). Füllwörter `FILLER_WORDS_NL` plus „in principe“, „in feite“, „als het ware“, „op zich“; ein Füllwort direkt nach „een“ oder „geen“ zählt nicht (Adjektiv: „een natuurlijk product“, `fillerWordsNotAfter`), „op zich“ nicht mit einer Form von „nemen“ im Satz („hij nam de taak op zich“, `fillerPhrasesNotInSentenceWith`). Passiv-Verdacht (`languages/nl-passive.ts`) **je Teilsatz** (`CLAUSE_CONJUNCTIONS_NL`: Komma, Semikolon, dat, die, omdat, als, wanneer, terwijl, hoewel, zodat, want, maar, en, of), Reihenfolge im Teilsatz egal: Form von „worden“ + mutmaßliches Partizip, oder Form von „zijn“ + Partizip (Perfekt-Passiv „is gebouwd“); Partizipien von Verben mit Perfekt auf „zijn“ zählen nicht (gekomen, gegaan, gebeurd …); steht eine Form von „hebben“ im Teilsatz, zählt nur die Form „zijn“ nicht (Possessivpronomen: „Hij heeft zijn werk gedaan“), is/was/ben/bent/waren schon. Substantiv-Plurale auf ge…en (gevolgen, gebouwen …), Adjektive (gespannen, gemotiveerd …) und Partizip Präsens sind keine Partizipien; starke Partizipien mit be-/ver-/ont-/onder-/over- über eine Liste (besproken, begrepen, overwogen …). Grenzen: Zustandsformen („De winkel is gesloten“) zählen mit.
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
 
 - **Nominalstil**: großgeschriebene Wörter ab 5 Buchstaben mit Endung `-ung, -heit, -keit, -ität, -ion, -ismus, -nis` (auch Plural: `-ungen, -heiten, -keiten, -itäten, -ionen, -ismen, -nisse, -nissen`); bei Bindestrich-Komposita zählt der letzte Teil. Kennzahl: Anteil an allen Wörtern.
 - **Füllwörter**: Liste in `src/analysis/fillerWords.ts` (einzelne Wörter, Vergleich ohne Groß-/Kleinschreibung). Mehrdeutige Partikeln wie „ja, doch, mal, eben, halt“ stehen bewusst nicht darin. Kennzahl: Anteil an allen Wörtern.
-- **Passiv-Verdacht**: Satz enthält eine Form von „werden“ (inkl. „würde“, „worden“) **und** ein mutmaßliches Partizip II, Reihenfolge egal. Partizip II = kleingeschrieben und
+- **Passiv-Verdacht**: Ein **Teilsatz** enthält eine Form von „werden“ (inkl. „würde“, „worden“) **und** ein mutmaßliches Partizip II, Reihenfolge egal. Teilsätze: Der Satz wird an Komma, Semikolon und den Konjunktionen dass, weil, wenn, als, obwohl, damit, während, aber, und, oder, denn geteilt (`CLAUSE_CONJUNCTIONS_DE`, allgemein `StyleRules.passiveClauseConjunctions` und `passiveClauses` in style.ts): „Es wird klar, dass das viel bedeutet“ = kein Treffer. Englisch, Spanisch, Italienisch prüfen weiter den ganzen Satz (dort muss das Partizip ohnehin direkt folgen). Partizip II = kleingeschrieben und
   - `ge…t` / `ge…en`, optional nach trennbarer Vorsilbe (gebaut, gefunden, angepasst, eingegriffen) – außer Infinitiven wie „gehen, geben, aufgeben“ und Adjektiven wie „gesamt…, gemeinsam…“,
   - oder untrennbare Vorsilbe `be-, er-, ver-, zer-, ent-, emp-, miss-` + `…t` (verletzt, erkannt) – außer „bereit, ernst, bekannt …“,
   - oder Fremdwort auf `-iert`.
@@ -313,6 +330,7 @@ src/
     syllables-en.ts    # Silbenzählung Englisch
     syllables-es.ts    # Silbenzählung Spanisch
     syllables-it.ts    # Silbenzählung Italienisch
+    syllables-nl.ts    # Silbenzählung Niederländisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -330,6 +348,8 @@ src/
       es-passive.ts    # Passiv-Heuristik Spanisch
       it.ts            # Sprachprofil Italienisch
       it-passive.ts    # Passiv-Heuristik Italienisch
+      nl.ts            # Sprachprofil Niederländisch
+      nl-passive.ts    # Passiv-Heuristik Niederländisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -373,6 +393,9 @@ tests/
   syllables-it.test.ts # italienische Silbentabelle
   italian.test.ts      # italienisches Profil
   fixtures-it.test.ts  # italienische Fixtures (tests/fixtures/it/)
+  syllables-nl.test.ts # niederländische Silbentabelle
+  dutch.test.ts        # niederländisches Profil
+  fixtures-nl.test.ts  # niederländische Fixtures (tests/fixtures/nl/)
   fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml

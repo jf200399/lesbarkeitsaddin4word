@@ -86,7 +86,7 @@ ASL = Wörter/Sätze, ASW = Silben/Wörter. Flesch-Skalen: 0–100, höher = lei
 | en | Flesch Reading Ease: 206,835 − 1,015·ASL − 84,6·ASW (verified) | Flesch-Kincaid Grade: 0,39·ASL + 11,8·ASW − 15,59 (verified) | LIX |
 | es | Flesch-Szigriszt: 206,835 − 62,3·ASW − ASL (verified) | Crawford: Schuljahre = −0,205·OF + 0,049·SP − 3,407 (OF = Sätze/100 Wörter, SP = Silben/100 Wörter) – Hinweis „kalibriert an Grundschultexten“, ohne Ampel (verified) | LIX |
 | it | Flesch-Vacca: 206 − 60·ASW − ASL (Original: 206 − 0,6·Silben pro 100 Wörter − Wörter pro Satz) (verified). Achtung: Manche Open-Source-Bibliotheken verwenden für Italienisch fälschlich die russischen Oborneva-Koeffizienten – nicht übernehmen. | **Gulpease** (Lucisano & Piemontese 1988): 89 + (300·Sätze − 10·Buchstaben) / Wörter (verified). Skala 0–100, höher = leichter; Einordnung nach Schulstufe (elementare/mittlere/höhere Schule) – Grenzwerte der Interpretationsskala **unverified**, gegen Quelle prüfen | LIX |
-| nl | Flesch-Douma (1960): 206,84 − 0,93·ASL − 77·ASW (verified). Optional in Details: Leesindex Brouwer (1963): 195 − 2·ASL − 67·ASW (verified), Skala in sechs Stufen von „sehr leicht“ (80–100) bis „sehr schwer“ (0–25) | Hinweis: Die niederländischen Schulstufen-Formeln (z. B. CLIB von Staphorsius) brauchen Worthäufigkeitslisten, die das Add-in nicht enthält | LIX |
+| nl | Flesch-Douma (1960): 206,84 − 0,93·ASL − 77·ASW (verified); eigene Skala nach Douma (Onze Taal 1977): unter 30 sehr schwer (Universität), 30–45 schwer, 45–60 ziemlich schwer, 60–70 normal, 70–80 ziemlich leicht, 80–90 leicht, ab 90 sehr leicht. In Details: Leesindex Brouwer (1963): 195 − 2·ASL − 67·ASW (verified), begrenzt auf 0–100; belegt sind nur die Ränder der Skala (sehr leicht 80–100, sehr schwer 0–25), daher ohne Einordnung und Ampel | Hinweis: Die niederländischen Schulstufen-Formeln (z. B. CLIB von Staphorsius) brauchen Worthäufigkeitslisten, die das Add-in nicht enthält | LIX |
 | fr | Kandel & Moles: 207 − 1,015·ASL − 73,6·ASW (**unverified**) | Hinweis: keine einfache, anerkannte Formel | LIX |
 | pt | Martins et al.: 248,835 − 1,015·ASL − 84,6·ASW (**unverified**) | Hinweis | LIX |
 | pl | Hinweis: keine etablierte Flesch-Anpassung | FOG-PL: 0,4·(ASL + % Wörter mit ≥ 4 Silben) (**unverified**, Schwelle 4 Silben prüfen) | LIX |
@@ -99,7 +99,9 @@ Optional nur für en (Details-Ansicht): Gunning Fog, Coleman-Liau (0,0588·L −
 
 | Karte | Grün | Gelb | Rot |
 |---|---|---|---|
-| Flesch-Typ (de, en, it, nl, fr, pt, cs, ru) | ≥ 60 | 50 bis < 60 | < 50 |
+| Flesch-Typ (de, en, it, fr, pt, cs, ru) | ≥ 60 | 50 bis < 60 | < 50 |
+| Flesch-Douma (nl, passend zu Doumas Skala) | ≥ 60 | 45 bis < 60 | < 45 |
+| Brouwer (nl, nur Details) | keine Ampel, keine Einordnung | | |
 | Gulpease (it) – vorläufig, nach Prüfung der Interpretationsskala anpassen | ≥ 60 | 40 bis < 60 | < 40 |
 | Flesch-Szigriszt (es, INFLESZ) | ≥ 55 | 40 bis < 55 | < 40 |
 | WSTF1, Flesch-Kincaid, FOG-PL | < 8 | 8 bis < 11 | ≥ 11 |

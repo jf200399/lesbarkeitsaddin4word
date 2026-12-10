@@ -1,0 +1,65 @@
+{
+  "_info": {
+    "sprache": "Niederländisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschDouma": "206.84 - 0.93*ASL - 77*ASW, auf 0..100 begrenzt",
+      "brouwer": "195 - 2*ASL - 67*ASW, auf 0..100 begrenzt (Rohwert in brouwerRaw)",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 35,
+    "syllables": 42,
+    "letters": 133,
+    "longWords": 2,
+    "polysyllabicWords": 0,
+    "monosyllabicWords": 28,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 8.75,
+    "avgSyllablesPerWord": 1.2,
+    "fleschDoumaRaw": 106.3,
+    "fleschDouma": 100,
+    "brouwerRaw": 97.1,
+    "brouwer": 97.1,
+    "lix": 14.46,
+    "sentenceWordCounts": [
+      9,
+      10,
+      9,
+      7
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 6,
+    "words": 51,
+    "syllables": 105,
+    "letters": 305,
+    "longWords": 18,
+    "polysyllabicWords": 16,
+    "monosyllabicWords": 23,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 8.5,
+    "avgSyllablesPerWord": 2.059,
+    "fleschDoumaRaw": 40.41,
+    "fleschDouma": 40.41,
+    "brouwerRaw": 40.06,
+    "brouwer": 40.06,
+    "lix": 43.79,
+    "sentenceWordCounts": [
+      15,
+      13,
+      6,
+      11,
+      3,
+      3
+    ]
+  }
+}

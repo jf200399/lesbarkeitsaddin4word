@@ -16,6 +16,7 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   | Englisch | Flesch Reading Ease, Flesch-Kincaid Grade, LIX; in den Details Coleman-Liau und ARI |
   | Spanisch | Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX |
   | Italienisch | Flesch-Vacca, Gulpease, LIX |
+  | Niederländisch | Flesch-Douma, LIX; in den Details Leesindex Brouwer |
 
 - **Rohwerte**: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.
 - **Details**: alle Formeln mit eingesetzten Werten.

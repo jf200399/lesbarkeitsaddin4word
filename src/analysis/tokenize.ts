@@ -32,8 +32,11 @@ export interface Sentence {
 // eslint-disable-next-line no-control-regex -- Steuerzeichen aus Word-Text sind hier gewollt
 const PARAGRAPH_BREAK = /[\r\n\v\f\u0007\u2028\u2029]+/;
 
-/** Token direkt vor einem Punkt: Buchstaben, Ziffern und innere Punkte („z.B“, „24.12“, „usw“). */
-const TOKEN_BEFORE_DOT = /[\p{L}\p{N}.]+$/u;
+/**
+ * Token direkt vor einem Punkt: Buchstaben, Ziffern und innere Punkte („z.B“, „24.12“, „usw“),
+ * auch mit Apostroph im Wort („auto’s“, „it’s“) – sonst gälte das „s“ als Initiale.
+ */
+const TOKEN_BEFORE_DOT = /[\p{L}\p{N}.]+(?:['’][\p{L}\p{N}.]+)*$/u;
 
 /*
  * Ein Token ist (in dieser Vorrangreihenfolge) E-Mail-Adresse, URL, Wort oder Zahl.

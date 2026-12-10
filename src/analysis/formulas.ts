@@ -362,3 +362,48 @@ const GULPEASE_BANDS: Band<GulpeaseBand>[] = [
 export function gulpeaseBand(value: number): GulpeaseBand {
   return bandOf(value, GULPEASE_BANDS);
 }
+
+/*
+ * 12. Flesch-Douma (Niederländisch)
+ * Quelle: Douma, W. H. (1960): De leesbaarheid van landbouwbladen. Een onderzoek naar en een
+ *         toepassing van leesbaarheidsformules. Bulletin 17, Afdeling Sociologie en Sociografie,
+ *         Landbouwhogeschool Wageningen.
+ * F = 206,84 − 0,93 × ASL − 77 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ * Die Konstante wird auch als 206,83 zitiert; beides rundet Fleschs 206,835 (Unterschied
+ * innerhalb der Testtoleranz) – 206,84 wie in Roadmap und Fixtures.
+ * Interpretationsskala nach Douma (Onze Taal 1977, via DBNL): eigene Stufen, nicht die von Amstad.
+ */
+export function fleschDouma(asl: number, asw: number): number {
+  return 206.84 - 0.93 * asl - 77 * asw;
+}
+
+/** Stufen der Douma-Skala, von schwer nach leicht. */
+export type DoumaBand =
+  "veryDifficult" | "difficult" | "fairlyDifficult" | "normal" | "fairlyEasy" | "easy" | "veryEasy";
+
+const DOUMA_BANDS: Band<DoumaBand>[] = [
+  { min: 0, band: "veryDifficult" }, // unter 30: sehr schwer (Universität)
+  { min: 30, band: "difficult" }, // 30 bis unter 45
+  { min: 45, band: "fairlyDifficult" }, // 45 bis unter 60
+  { min: 60, band: "normal" }, // 60 bis unter 70
+  { min: 70, band: "fairlyEasy" }, // 70 bis unter 80
+  { min: 80, band: "easy" }, // 80 bis unter 90
+  { min: 90, band: "veryEasy" }, // ab 90
+];
+
+/** Douma-Stufe eines (begrenzten) Wertes. */
+export function doumaBand(value: number): DoumaBand {
+  return bandOf(value, DOUMA_BANDS);
+}
+
+/*
+ * 13. Leesindex A nach Brouwer (Niederländisch)
+ * Quelle: Brouwer, R. H. M. (1963): Onderzoek naar de leesmoeilijkheden van Nederlands proza.
+ *         Pedagogische Studiën 40, S. 454–464.
+ * L = 195 − 2 × ASL − 67 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ * Belegt sind nur die Ränder der Interpretationsskala (sehr leicht 80–100, sehr schwer 0–25),
+ * deshalb keine Einordnungstexte und keine Ampel (nur Details-Ansicht).
+ */
+export function brouwer(asl: number, asw: number): number {
+  return 195 - 2 * asl - 67 * asw;
+}

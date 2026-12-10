@@ -13,7 +13,7 @@
 import type { TrafficLight } from "../formulas";
 
 /** Analysesprachen mit Sprachprofil (angeboten werden nur die freigeschalteten, siehe index.ts). */
-export type LanguageCode = "de" | "en" | "es" | "it";
+export type LanguageCode = "de" | "en" | "es" | "it" | "nl";
 
 /** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
 export type UiLanguage = "de" | "en";
@@ -163,6 +163,17 @@ export interface StyleRules {
   fillerPhrases?: readonly (readonly string[])[];
   /** Mehrwort-Füller zählt nicht nach diesen Wörtern (en: Artikel – „a kind of tree“). */
   fillerPhrasesNotAfter?: ReadonlySet<string>;
+  /**
+   * Einzelnes Füllwort zählt nicht direkt nach diesen Wörtern (nl: „een“, „geen“ –
+   * „een natuurlijk product“ ist ein Adjektiv). Kleingeschrieben.
+   */
+  fillerWordsNotAfter?: ReadonlySet<string>;
+  /**
+   * Mehrwort-Füller zählt nicht, wenn eines dieser Wörter im selben Satz steht
+   * (nl: „op zich“ nicht mit „nemen“ – „hij nam de taak op zich“). Schlüssel = Füller mit
+   * Leerzeichen, alles kleingeschrieben.
+   */
+  fillerPhrasesNotInSentenceWith?: ReadonlyMap<string, ReadonlySet<string>>;
   /** Endungen von Nominalisierungen (kleingeschrieben, inkl. Plural). */
   nominalEndings: readonly string[];
   /** Wörter mit passender Endung, die nicht zählen (kleingeschrieben, inkl. Plural; en: „question“). */
@@ -171,8 +182,18 @@ export interface StyleRules {
   nominalMinLength: number;
   /** Nur großgeschriebene Wörter zählen (de: Substantive). */
   nominalCapitalizedOnly: boolean;
-  /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge, NFC-normalisiert). */
+  /**
+   * Passiv-Verdacht für einen Satz oder Teilsatz (Wörter in Textreihenfolge, NFC-normalisiert).
+   * Mit passiveClauseConjunctions bekommt die Funktion einzelne Teilsätze.
+   */
   hasPassiveHint(words: string[]): boolean;
+  /**
+   * Passiv je Teilsatz prüfen (de, nl): Der Satz wird an Komma, Semikolon und diesen
+   * Konjunktionen geteilt; Hilfsverb und Partizip müssen im selben Teilsatz stehen
+   * („Es wird klar, dass das viel bedeutet“ = kein Treffer). Kleingeschrieben.
+   * Fehlt das Feld, gilt der ganze Satz.
+   */
+  passiveClauseConjunctions?: ReadonlySet<string>;
   /** Zusätzlicher, sichtbarer Hinweis beim Passiv-Verdacht (es: „Passiv mit se wird nicht erkannt.“). */
   passiveNote?: LocalizedText;
   explanations: {

@@ -15,7 +15,7 @@ import {
   wienerSachtextformel4,
 } from "../formulas";
 import { countSyllables } from "../syllables";
-import { hasPassiveHint } from "./de-passive";
+import { CLAUSE_CONJUNCTIONS_DE, hasPassiveHint } from "./de-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText, TextStatistics } from "./types";
 
@@ -216,6 +216,8 @@ export const de: LanguageProfile = {
     nominalMinLength: 5,
     nominalCapitalizedOnly: true,
     hasPassiveHint,
+    // Hilfsverb und Partizip müssen im selben Teilsatz stehen
+    passiveClauseConjunctions: CLAUSE_CONJUNCTIONS_DE,
     explanations: {
       nominal: {
         de:

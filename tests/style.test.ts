@@ -7,6 +7,7 @@ import {
   hasPassiveHint,
   isNominalization,
   isParticiple,
+  passiveClauses,
 } from "../src/analysis/style";
 import { tokenize } from "../src/analysis/tokenize";
 
@@ -115,6 +116,34 @@ describe("hasPassiveHint", () => {
     ["Wir gehen heute ins Kino.", "kein „werden“"],
   ])("erkennt kein Passiv: %s (%s)", (text) => {
     expect(hasPassiveHint(words(text))).toBe(false);
+  });
+});
+
+describe("Passiv-Verdacht je Teilsatz", () => {
+  const passive = (text: string) => analyzeStyle(tokenize(text)).passiveSentences;
+
+  it.each([
+    "Es wird klar, dass das viel bedeutet.",
+    "Es wurde deutlich, dass er verletzt war.",
+    "Er wurde krank; der Arzt hat ihn besucht.",
+  ])("kein Treffer, wenn Hilfsverb und Partizip in verschiedenen Teilsätzen stehen: %s", (text) => {
+    expect(passive(text)).toBe(0);
+  });
+
+  it.each([
+    "Wir wissen, dass das Gesetz geändert wurde.",
+    "Der Antrag, den wir gestellt haben, wird geprüft.",
+    "Der Antrag wird geprüft und genehmigt.",
+    "Das Haus wird gebaut, weil es gebraucht wird.",
+  ])("Treffer im selben Teilsatz: %s", (text) => {
+    expect(passive(text)).toBe(1);
+  });
+
+  it("teilt an Komma und Konjunktion", () => {
+    expect(passiveClauses(tokenize("Es wird klar, dass das viel bedeutet.")[0])).toEqual([
+      ["Es", "wird", "klar"],
+      ["das", "viel", "bedeutet"],
+    ]);
   });
 });
 

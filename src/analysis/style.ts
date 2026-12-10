@@ -56,6 +56,9 @@ interface NormalizedStyleRules {
   fillerNotBefore: ReadonlyMap<string, ReadonlySet<string>>;
   fillerPhrases: readonly (readonly string[])[];
   fillerPhrasesNotAfter: ReadonlySet<string>;
+  fillerWordsNotAfter: ReadonlySet<string>;
+  fillerPhrasesNotInSentenceWith: ReadonlyMap<string, ReadonlySet<string>>;
+  passiveClauseConjunctions: ReadonlySet<string> | null;
   nominalEndings: readonly string[];
   nominalExceptions: ReadonlySet<string>;
 }
@@ -77,6 +80,16 @@ function normalized(rules: StyleRules): NormalizedStyleRules {
     ),
     fillerPhrases: (rules.fillerPhrases ?? []).map((p) => p.map(nfc)),
     fillerPhrasesNotAfter: set(rules.fillerPhrasesNotAfter),
+    fillerWordsNotAfter: set(rules.fillerWordsNotAfter),
+    fillerPhrasesNotInSentenceWith: new Map(
+      [...(rules.fillerPhrasesNotInSentenceWith ?? [])].map(([phrase, words]) => [
+        nfc(phrase),
+        set(words),
+      ])
+    ),
+    passiveClauseConjunctions: rules.passiveClauseConjunctions
+      ? set(rules.passiveClauseConjunctions)
+      : null,
     nominalEndings: rules.nominalEndings.map(nfc),
     nominalExceptions: set(rules.nominalExceptions),
   };
@@ -111,8 +124,9 @@ export function isFillerWord(word: string, rules: StyleRules = de.style): boolea
 
 /**
  * Füllwörter eines Satzes in Textreihenfolge, in der Schreibweise des Textes.
- * Berücksichtigt Mehrwort-Füller („kind of“, nicht nach einem Artikel) und Ausnahmen
- * für das folgende Wort („rather than“). Ein Mehrwort-Füller zählt als ein Füllwort.
+ * Berücksichtigt Mehrwort-Füller („kind of“, nicht nach einem Artikel; „op zich“ nicht mit
+ * „nemen“ im Satz), Ausnahmen für das folgende Wort („rather than“) und das vorige Wort
+ * („een natuurlijk product“). Ein Mehrwort-Füller zählt als ein Füllwort.
  */
 export function findFillers(words: string[], rules: StyleRules = de.style): string[] {
   const n = normalized(rules);
@@ -122,18 +136,63 @@ export function findFillers(words: string[], rules: StyleRules = de.style): stri
   while (i < words.length) {
     const phrase = n.fillerPhrases.find((p) => p.every((part, k) => lower[i + k] === part));
     if (phrase) {
-      if (!(i > 0 && n.fillerPhrasesNotAfter.has(lower[i - 1]))) {
+      const notWith = n.fillerPhrasesNotInSentenceWith.get(phrase.join(" "));
+      const excluded =
+        (i > 0 && n.fillerPhrasesNotAfter.has(lower[i - 1])) ||
+        (notWith !== undefined && lower.some((w) => notWith.has(w)));
+      if (!excluded) {
         found.push(words.slice(i, i + phrase.length).join(" "));
       }
       i += phrase.length;
       continue;
     }
-    if (n.fillerWords.has(lower[i]) && !n.fillerNotBefore.get(lower[i])?.has(lower[i + 1] ?? "")) {
+    if (
+      n.fillerWords.has(lower[i]) &&
+      !n.fillerNotBefore.get(lower[i])?.has(lower[i + 1] ?? "") &&
+      !(i > 0 && n.fillerWordsNotAfter.has(lower[i - 1]))
+    ) {
       found.push(words[i]);
     }
     i++;
   }
   return found;
+}
+
+// ---------------------------------------------------------------------------
+// Passiv: Teilsätze
+// ---------------------------------------------------------------------------
+
+/** Satzzeichen, die Teilsätze trennen. */
+const CLAUSE_PUNCTUATION = /[,;]/;
+
+/**
+ * Teilt einen Satz für den Passiv-Verdacht in Teilsätze (Wörter in Textreihenfolge, NFC):
+ * an Komma und Semikolon zwischen zwei Wörtern und an den Konjunktionen des Profils
+ * (die Konjunktion selbst gehört zu keinem Teilsatz). Ohne passiveClauseConjunctions
+ * ist der ganze Satz ein Teilsatz.
+ */
+export function passiveClauses(sentence: Sentence, rules: StyleRules = de.style): string[][] {
+  const words = sentence.words.map(nfc);
+  const conjunctions = normalized(rules).passiveClauseConjunctions;
+  if (!conjunctions) return [words];
+
+  const text = nfc(sentence.text);
+  const clauses: string[][] = [[]];
+  let cursor = 0;
+  for (const word of words) {
+    // Satzzeichen zwischen dem vorigen und diesem Wort suchen (Wörter stehen in Textreihenfolge)
+    const start = text.indexOf(word, cursor);
+    if (start >= 0) {
+      if (CLAUSE_PUNCTUATION.test(text.slice(cursor, start))) clauses.push([]);
+      cursor = start + word.length;
+    }
+    if (conjunctions.has(word.toLowerCase())) {
+      clauses.push([]);
+      continue;
+    }
+    clauses[clauses.length - 1].push(word);
+  }
+  return clauses.filter((clause) => clause.length > 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -161,7 +220,9 @@ export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style
   const allWords = sentences.flatMap((s) => s.words);
   const nominal = allWords.filter((w) => isNominalization(w, rules));
   const fillers = sentences.flatMap((s) => findFillers(s.words, rules));
-  const passive = sentences.filter((s) => rules.hasPassiveHint(s.words.map(nfc)));
+  const passive = sentences.filter((s) =>
+    passiveClauses(s, rules).some((clause) => rules.hasPassiveHint(clause))
+  );
 
   return {
     nominalWords: nominal.length,
