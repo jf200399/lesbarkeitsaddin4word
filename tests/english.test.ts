@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeText, computeIndex } from "../src/analysis";
+import { analyzeText, computeIndex, countWordSyllables } from "../src/analysis";
 import { fleschKincaidGrade, fleschReadingEase } from "../src/analysis/formulas";
 import { getFormula } from "../src/analysis/languages";
 import { en } from "../src/analysis/languages/en";
@@ -104,6 +104,52 @@ describe("Englische Textregeln", () => {
       "He said “Stop.”",
       "Then he left.",
     ]);
+  });
+});
+
+describe("Abkürzungen als ein Wort (README-en.md)", () => {
+  const words = (s: string) => tokenizeWords(s, {}, en.text);
+
+  it("e.g., i.e., U.S., p.m., Dr., Mr. sind je ein Wort", () => {
+    expect(words("Dr. Jones and Mr. Brown, e.g. in the U.S. at 5 p.m., i.e. late.")).toEqual([
+      "Dr.",
+      "Jones",
+      "and",
+      "Mr.",
+      "Brown",
+      "e.g.",
+      "in",
+      "the",
+      "U.S.",
+      "at",
+      "p.m.",
+      "i.e.",
+      "late",
+    ]);
+  });
+
+  it("Groß-/Kleinschreibung zählt: „us.“ und „DR.“ sind keine Abkürzungen aus der Liste", () => {
+    expect(words("Tell us. Then go.")).toEqual(["Tell", "us", "Then", "go"]);
+    expect(words("DR. NO")).toEqual(["DR", "NO"]);
+  });
+
+  it("nicht innerhalb von Wörtern, URLs oder E-Mail-Adressen", () => {
+    expect(words("See www.e.g.example.com or ted@e.g.com today.")).toEqual(["See", "or", "today"]);
+    expect(words("Mr.Smith")).toEqual(["Mr", "Smith"]);
+  });
+
+  it("feste Silbenzahl und nur Buchstaben als Zeichen", () => {
+    const r = analyzeText("Dr. Smith lives in the U.S. now.", {}, en);
+    // Dr.(2) Smith(1) lives(1) in(1) the(1) U.S.(2) now(1)
+    expect(r.words).toBe(7);
+    expect(r.syllables).toBe(9);
+    expect(r.sentences).toBe(1);
+    expect(countWordSyllables("etc.", en)).toBe(4);
+    expect(countWordSyllables("Ms.", en)).toBe(1);
+  });
+
+  it("Deutsch bleibt unverändert: „z. B.“ sind zwei Wörter", () => {
+    expect(tokenizeWords("Obst, z. B. Äpfel.")).toEqual(["Obst", "z", "B", "Äpfel"]);
   });
 });
 

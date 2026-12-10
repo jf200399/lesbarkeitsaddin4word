@@ -19,10 +19,10 @@ export const DEFAULT_LANGUAGE: LanguageCode = "de";
 export const ALL_LANGUAGES: readonly LanguageCode[] = Object.keys(PROFILES) as LanguageCode[];
 
 /**
- * Freigeschaltete Analysesprachen in Anzeigereihenfolge (Auswahlfeld).
- * Englisch folgt, sobald die Fixtures mit Referenzwerten (tests/fixtures/en/) vorliegen und grün sind.
+ * Freigeschaltete Analysesprachen in Anzeigereihenfolge (Auswahlfeld). Eine Sprache kommt
+ * erst dazu, wenn ihre Fixtures mit Referenzwerten (tests/fixtures/<code>/) grün sind.
  */
-export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = ["de"];
+export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = ["de", "en"];
 
 export function getProfile(code: LanguageCode): LanguageProfile {
   return PROFILES[code];

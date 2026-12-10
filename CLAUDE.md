@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile gibt es für `de` und `en`; freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`) ist nur `de` – eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -40,7 +40,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (vorerst Deutsch; Englisch nach den Fixtures). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -215,7 +215,7 @@ Hintergrund: Trennmuster finden Wortfugen und schwierige Fälle zuverlässig (Bi
 
 ### Englisch (Phase 1 der Roadmap, Profil `en`)
 
-Stand: umgesetzt und getestet, aber **noch nicht freigeschaltet** – es fehlen die Fixtures mit Referenzwerten (`tests/fixtures/en/`).
+Stand: umgesetzt und freigeschaltet. Fixtures mit Referenzwerten in `tests/fixtures/en/` (Texte, `readability-expected-en.json`, `syllables-expected-en.json`, Zählregeln in `README-en.md`), Test `tests/fixtures-en.test.ts`: Zählwerte exakt, Indizes und Durchschnitte ±0,05, Flesch roh und begrenzt. Die Fixture-Dateien nicht ändern (auch nicht umformatieren, `.prettierignore`); bei Abweichungen Rückfrage.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -223,14 +223,16 @@ Stand: umgesetzt und getestet, aber **noch nicht freigeschaltet** – es fehlen 
 | Flesch-Kincaid Grade (`fleschKincaid`) | 0,39 × ASL + 11,8 × ASW − 15,59; „≈ US-Klassenstufe N“ | Kincaid et al. (1975), Research Branch Report 8-75 | verified | unter 8 / 8 bis unter 11 / ab 11 |
 | LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
 
-Gunning Fog, Coleman-Liau und ARI (optional laut Roadmap) sind nicht umgesetzt.
+Gunning Fog, Coleman-Liau und ARI (optional laut Roadmap) sind nicht umgesetzt; für Coleman-Liau und ARI stehen Sollwerte in den Fixtures bereit.
 
 **Silbenzählung** (`src/analysis/syllables-en.ts`, Tests `tests/syllables-en.test.ts`): gezählt werden gesprochene Silben wie im Wörterbuch (Merriam-Webster), nicht geschriebene.
 - Kleinschreiben, Apostrophe entfernen, an Bindestrichen aufteilen; Ausnahmeliste (`SYLLABLE_EXCEPTIONS_EN`, ganzes Wort oder Trennsegment) hat Vorrang.
 - Trennmuster `hyphen/en-us`, je Segment Vokalgruppen (a e i o u, auch mit Akzent). y ist Vokal, außer vor einem Vokal (yes, play|er); u nach q bzw. nach g vor Vokal ist kein Vokal (queen, guess). ia, io, iu, ua zählen doppelt (radio, lion), außer i nach c, g, s, t, x (social, region, nation). Trema beginnt eine neue Silbe (naïve).
 - Stummes End-e (Konsonant + e) zählt nicht, außer Konsonant + -le am Wortende (table). -ed am Wortende nur nach t/d eine Silbe (jumped 1, wanted 2). -es am Wortende nur nach s, x, z, c, g, ch, sh oder Konsonant + l eine Silbe (makes 1, boxes 2, tables 2). -sm am Wortende +1 (prism). Mindestens 1 je Segment.
 
-**Textregeln:** Abkürzungen Mr., Mrs., Ms., Dr., Prof., St., Jr., Sr., vs., etc., e.g., i.e., U.S., U.K., cf., fig., vol., approx. (`ABBREVIATIONS_EN` in `en.ts`); Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
+**Abkürzungen als ein Wort** (`TextRules.abbreviationWords`, im Englischen `ABBREVIATION_WORDS_EN`): Dr. (2), Mr. (2), Mrs. (2), Ms. (1), e.g. (2), i.e. (2), etc. (4), U.S. (2), a.m. (2), p.m. (2) zählen in genau dieser Schreibweise (Groß-/Kleinschreibung zählt) als **ein** Wort mit fester Silbenzahl (gesprochene Form, `countWordSyllables`); als Buchstaben zählen nur die Buchstaben (U.S. = 2). Nicht innerhalb von Wörtern, URLs oder E-Mail-Adressen. Deutsch hat keine solche Liste (`z. B.` = 2 Wörter, unverändert).
+
+**Textregeln:** Abkürzungen ohne Satzende Mr., Mrs., Ms., Dr., Prof., St., Jr., Sr., vs., etc., e.g., i.e., U.S., U.K., a.m., p.m., cf., fig., vol., approx. (`ABBREVIATIONS_EN` in `en.ts`); Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
 
 **Stil-Hinweise:** Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch Plural). Füllwörter `FILLER_WORDS_EN` in `en.ts`. Passiv-Verdacht (`languages/en-passive.ts`): Form von „be“ (auch isn't, wasn't …) und in den nächsten drei Wörtern ein mutmaßliches Partizip (kleingeschrieben, auf -ed ab 4 Buchstaben außer need, speed, hundred …, oder aus der Liste unregelmäßiger Partizipien). Grenzen: Adjektive auf -ed („was tired“) geben Fehltreffer, get-Passiv und „it's done“ werden nicht erkannt.
 
@@ -267,7 +269,7 @@ src/
       index.ts         # Register: getProfile, AVAILABLE_LANGUAGES
       de.ts            # Sprachprofil Deutsch
       de-passive.ts    # Passiv-Heuristik Deutsch
-      en.ts            # Sprachprofil Englisch (noch nicht freigeschaltet)
+      en.ts            # Sprachprofil Englisch
       en-passive.ts    # Passiv-Heuristik Englisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
@@ -304,7 +306,8 @@ tests/
   core.test.ts         # sprachneutrale Kernlogik: Schriften, geschützte Leerzeichen
   analysis-language.test.ts # Analysesprache: Vorbelegung, Ausgangswert, kein Vergleich über Sprachgrenzen
   syllables-en.test.ts # englische Silbentabelle
-  english.test.ts      # englisches Profil: Formeln, Ampel, Textregeln, Stil-Hinweise
+  english.test.ts      # englisches Profil: Formeln, Ampel, Textregeln, Abkürzungen, Stil-Hinweise
+  fixtures-en.test.ts  # englische Fixtures (tests/fixtures/en/) mit Referenzwerten
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

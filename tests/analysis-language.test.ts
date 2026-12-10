@@ -39,10 +39,14 @@ describe("Vorbelegung der Analysesprache", () => {
     expect(initialLanguage(null, "de")).toBe("de");
   });
 
-  it("sonst Deutsch (Englisch ist noch nicht freigeschaltet)", () => {
-    expect(initialLanguage(undefined, "en")).toBe("de");
-    expect(initialLanguage("xx", "en")).toBe("de");
-    expect(initialLanguage(42, "en")).toBe("de");
+  it("englische Oberfläche → Englisch, wenn nichts gespeichert ist", () => {
+    expect(initialLanguage(undefined, "en")).toBe("en");
+    expect(initialLanguage("xx", "en")).toBe("en");
+    expect(initialLanguage(42, "en")).toBe("en");
+  });
+
+  it("sonst Deutsch", () => {
+    expect(initialLanguage(undefined, "fr")).toBe("de");
   });
 });
 

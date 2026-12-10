@@ -1,0 +1,2 @@
+# Von Hand gelieferte Fixtures (Texte, Sollwerte, README) nicht umformatieren
+tests/fixtures/*/

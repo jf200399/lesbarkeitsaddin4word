@@ -1,0 +1,91 @@
+{
+  "_info": {
+    "beschreibung": "Englische Referenzwerte. Zählregeln siehe README-en.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschReadingEase": "206.835 - 1.015*ASL - 84.6*ASW, auf 0..100 begrenzt (Rohwert in fleschReadingEaseRaw)",
+      "fleschKincaidGrade": "0.39*ASL + 11.8*ASW - 15.59",
+      "lix": "ASL + 100*longWords/words (long = more than 6 letters)",
+      "colemanLiau": "0.0588*L - 0.296*S - 15.8 (L = letters per 100 words, S = sentences per 100 words)",
+      "ari": "4.71*letters/words + 0.5*ASL - 21.43"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 6,
+    "words": 49,
+    "syllables": 54,
+    "letters": 193,
+    "longWords": 4,
+    "polysyllabicWords": 1,
+    "monosyllabicWords": 45,
+    "avgSentenceLength": 8.17,
+    "avgSyllablesPerWord": 1.102,
+    "fleschReadingEaseRaw": 105.31,
+    "fleschReadingEase": 100,
+    "fleschKincaidGrade": 0.6,
+    "lix": 16.33,
+    "colemanLiau": 3.74,
+    "ari": 1.2,
+    "sentenceWordCounts": [
+      7,
+      6,
+      9,
+      10,
+      9,
+      8
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 63,
+    "syllables": 164,
+    "letters": 455,
+    "longWords": 37,
+    "polysyllabicWords": 34,
+    "monosyllabicWords": 20,
+    "avgSentenceLength": 15.75,
+    "avgSyllablesPerWord": 2.603,
+    "fleschReadingEaseRaw": -29.38,
+    "fleschReadingEase": 0,
+    "fleschKincaidGrade": 21.27,
+    "lix": 74.48,
+    "colemanLiau": 24.79,
+    "ari": 20.46,
+    "sentenceWordCounts": [
+      17,
+      13,
+      17,
+      16
+    ]
+  },
+  "special-cases": {
+    "file": "special-cases.txt",
+    "sentences": 5,
+    "words": 41,
+    "syllables": 57,
+    "letters": 174,
+    "longWords": 6,
+    "polysyllabicWords": 1,
+    "monosyllabicWords": 26,
+    "avgSentenceLength": 8.2,
+    "avgSyllablesPerWord": 1.39,
+    "fleschReadingEaseRaw": 80.9,
+    "fleschReadingEase": 80.9,
+    "fleschKincaidGrade": 4.01,
+    "lix": 22.83,
+    "colemanLiau": 5.54,
+    "ari": 2.66,
+    "sentenceWordCounts": [
+      8,
+      13,
+      5,
+      2,
+      13
+    ]
+  }
+}

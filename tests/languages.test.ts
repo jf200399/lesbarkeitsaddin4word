@@ -40,18 +40,17 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
 }
 
 describe("Register der Analysesprachen", () => {
-  it("bietet vorerst nur Deutsch an", () => {
-    expect(AVAILABLE_LANGUAGES).toEqual(["de"]);
+  it("bietet Deutsch und Englisch an", () => {
+    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en"]);
     expect(getProfile("de")).toBe(de);
   });
 
-  it("kennt Englisch, schaltet es aber erst mit den Fixtures frei", () => {
+  it("schaltet alle Sprachen mit Profil frei (Fixtures grün)", () => {
     expect(ALL_LANGUAGES).toEqual(["de", "en"]);
-    expect(isLanguageCode("en")).toBe(true);
-    expect(isAvailableLanguage("en")).toBe(false);
+    expect(isAvailableLanguage("en")).toBe(true);
     expect(isAvailableLanguage("de")).toBe(true);
-    // gespeichertes oder aus der Oberfläche abgeleitetes „en“ fällt auf Deutsch zurück
-    expect(initialLanguage("en", "en")).toBe("de");
+    expect(isAvailableLanguage("fr")).toBe(false);
+    expect(initialLanguage("en", "de")).toBe("en");
   });
 
   it("erkennt gültige Sprachcodes", () => {

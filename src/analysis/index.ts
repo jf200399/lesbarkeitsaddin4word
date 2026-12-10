@@ -135,6 +135,14 @@ function percent(part: number, total: number): number {
 }
 
 /**
+ * Silben eines gezählten Wortes: Abkürzungen mit fester Silbenzahl (en: „e.g.“ = 2)
+ * gehen der Silbenzählung des Profils vor.
+ */
+export function countWordSyllables(word: string, profile: LanguageProfile): number {
+  return profile.text.abbreviationWords?.get(word) ?? profile.countSyllables(word);
+}
+
+/**
  * Analysiert einen Text.
  * Hinweis: Mit countNumbers/countUrls/countEmails gezählte Tokens ohne Buchstaben
  * haben 0 Silben und 0 Buchstaben und senken damit ASW und den Anteil langer Wörter.
@@ -157,7 +165,7 @@ export function analyzeText(
 
   for (const sentence of sentences) {
     for (const word of sentence.words) {
-      const wordSyllables = profile.countSyllables(word);
+      const wordSyllables = countWordSyllables(word, profile);
       const letters = countLetters(word);
       letterCount += letters;
       const isLong = letters >= LONG_WORD_MIN_LETTERS;

@@ -127,6 +127,12 @@ export type CardDefinition =
 export interface TextRules {
   /** Abkürzungen ohne Schlusspunkt, kleingeschrieben, mehrteilige ohne Leerzeichen („z.b“). */
   abbreviations: ReadonlySet<string>;
+  /**
+   * Abkürzungen, die als ein Wort zählen, mit fester Silbenzahl (gesprochene Form).
+   * Schlüssel = genaue Schreibweise mit Punkten, Groß-/Kleinschreibung zählt („e.g.“, „U.S.“, „Dr.“).
+   * Fehlt das Feld, gilt jeder Buchstabenteil als eigenes Wort (de: „z. B.“ = 2 Wörter).
+   */
+  abbreviationWords?: ReadonlyMap<string, number>;
   /** "joins": Apostroph gehört zum Wort (geht’s); "splits": Elision trennt (l’homme = 2 Wörter). */
   apostrophe: "joins" | "splits";
   /** Zeichen, mit denen ein Satz zusätzlich zu Großbuchstaben beginnen kann (es: ¿ ¡). */

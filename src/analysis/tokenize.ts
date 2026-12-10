@@ -78,6 +78,13 @@ interface CompiledRules {
   nextSentenceStart: RegExp;
   /** E-Mail, URL, Wort oder Zahl (siehe TOKEN_PARTS). */
   token: RegExp;
+  /** Abkürzungen, die als ein Wort zählen (abbreviationWords); null, wenn das Profil keine hat. */
+  abbreviationWord: RegExp | null;
+}
+
+/** Zeichen für einen regulären Ausdruck maskieren. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 const compiledCache = new WeakMap<TextRules, CompiledRules>();
@@ -117,9 +124,27 @@ function compile(rules: TextRules): CompiledRules {
       ].join("|"),
       "giu"
     ),
+    abbreviationWord: abbreviationWordPattern(rules),
   };
   compiledCache.set(rules, compiled);
   return compiled;
+}
+
+/**
+ * Muster für Abkürzungen, die als ein Wort zählen: genaue Schreibweise (ohne Flag i),
+ * nicht innerhalb eines Wortes, einer Zahl, URL oder E-Mail-Adresse. Längere zuerst.
+ */
+function abbreviationWordPattern(rules: TextRules): RegExp | null {
+  const spellings = [...(rules.abbreviationWords?.keys() ?? [])];
+  if (spellings.length === 0) return null;
+  const alternatives = spellings
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join("|");
+  return new RegExp(
+    String.raw`(?<![\p{L}\p{N}._%+@/-])(?:` + alternatives + String.raw`)(?![\p{L}\p{N}@])`,
+    "gu"
+  );
 }
 
 /**
@@ -201,7 +226,23 @@ export function tokenizeWords(
   rules: TextRules = de.text
 ): string[] {
   const words: string[] = [];
-  for (const match of normalize(text).matchAll(compile(rules).token)) {
+  const normalized = normalize(text);
+  const compiled = compile(rules);
+  // Abkürzungen, die als ein Wort zählen, verdrängen die Buchstabenteile („e.g.“ statt „e“ + „g“)
+  const abbreviations = compiled.abbreviationWord
+    ? [...normalized.matchAll(compiled.abbreviationWord)].map((m) => ({
+        start: m.index,
+        end: m.index + m[0].length,
+        text: m[0],
+      }))
+    : [];
+  let next = 0;
+  for (const match of normalized.matchAll(compiled.token)) {
+    while (next < abbreviations.length && abbreviations[next].end <= match.index) {
+      words.push(abbreviations[next++].text);
+    }
+    const inside = abbreviations.some((a) => match.index >= a.start && match.index < a.end);
+    if (inside) continue;
     const groups = match.groups ?? {};
     if (
       groups.word !== undefined ||
@@ -212,6 +253,7 @@ export function tokenizeWords(
       words.push(match[0]);
     }
   }
+  while (next < abbreviations.length) words.push(abbreviations[next++].text);
   return words;
 }
 

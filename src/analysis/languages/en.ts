@@ -34,10 +34,30 @@ export const ABBREVIATIONS_EN: ReadonlySet<string> = new Set([
   "i.e",
   "u.s",
   "u.k",
+  "a.m",
+  "p.m",
   "cf",
   "fig",
   "vol",
   "approx",
+]);
+
+/**
+ * Abkürzungen, die als **ein** Wort zählen, mit fester Silbenzahl der gesprochenen Form
+ * (Zählregeln in tests/fixtures/en/README-en.md). Groß-/Kleinschreibung zählt.
+ * Buchstaben: nur die Buchstaben („U.S.“ = 2).
+ */
+export const ABBREVIATION_WORDS_EN: ReadonlyMap<string, number> = new Map([
+  ["Dr.", 2], // doc-tor
+  ["Mr.", 2], // mis-ter
+  ["Mrs.", 2], // mis-sus
+  ["Ms.", 1], // miz
+  ["e.g.", 2], // e-g (Buchstaben)
+  ["i.e.", 2], // i-e (Buchstaben)
+  ["etc.", 4], // et cet-er-a
+  ["U.S.", 2], // U-S (Buchstaben)
+  ["a.m.", 2], // a-m (Buchstaben)
+  ["p.m.", 2], // p-m (Buchstaben)
 ]);
 
 /**
@@ -126,6 +146,7 @@ export const en: LanguageProfile = {
 
   text: {
     abbreviations: ABBREVIATIONS_EN,
+    abbreviationWords: ABBREVIATION_WORDS_EN,
     apostrophe: "joins",
     sentenceStartChars: "",
     openingQuotes: "\"'“‘",
