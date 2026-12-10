@@ -14,25 +14,25 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   |---|---|
   | Deutsch | Flesch nach Amstad, Wiener Sachtextformel (WSTF1, in den Details auch WSTF2–4), LIX |
   | Englisch | Flesch Reading Ease, Flesch-Kincaid Grade, LIX; in den Details Coleman-Liau und ARI |
-  | Spanisch | Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX |
+  | Französisch | Flesch nach Kandel & Moles (vorläufig), LIX |
   | Italienisch | Flesch-Vacca, Gulpease, LIX |
   | Niederländisch | Flesch-Douma, LIX; in den Details Leesindex Brouwer |
-  | Französisch | Flesch nach Kandel & Moles (vorläufig), LIX |
-  | Portugiesisch | Flesch nach Martins, LIX |
   | Polnisch | FOG-PL, LIX |
-  | Tschechisch | Flesch nach Bendová, LIX |
+  | Portugiesisch | Flesch nach Martins, LIX |
   | Russisch | Flesch nach Oborneva, LIX |
+  | Spanisch | Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX |
+  | Tschechisch | Flesch nach Bendová, LIX |
 
 - **Rohwerte**: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.
 - **Details**: alle Formeln mit eingesetzten Werten.
 - **Ursachen**: die längsten Sätze und die häufigsten langen Wörter. Ein Klick markiert die Stelle im Dokument.
-- **Stil-Hinweise**: Nominalstil, Füllwörter, Passiv-Verdacht. Das sind einfache Heuristiken, keine Fehler.
+- **Stil-Hinweise**: Nominalstil, Füllwörter, Passiv-Verdacht, je nach Sprache mit eigenen Wortlisten; im Portugiesischen, Polnischen und Russischen zusätzlich eine Zeile für dort typische unpersönliche Formen. Das sind einfache Heuristiken, keine Fehler.
 - **Lange Sätze hervorheben**: alle Sätze ab einer einstellbaren Wortzahl im Dokument gelb markieren und die Markierungen wieder entfernen.
 - **Vorher-Nachher-Vergleich**: ein Ergebnis als Ausgangswert merken und nach dem Überarbeiten vergleichen. Der Ausgangswert wird im Dokument gespeichert.
 - **Export** des Ergebnisses als Markdown oder Text in die Zwischenablage.
 - Option **„Überschriften und Listen ausschließen“**.
 
-Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf Englisch. Die Sprache des Textes wählt man im Aufgabenbereich.
+Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf Englisch. Die Sprache des Textes wählt man im Aufgabenbereich; sie wird im Dokument gespeichert. Eine automatische Spracherkennung gibt es nicht.
 
 ## Voraussetzungen
 
@@ -86,7 +86,7 @@ Zeigt Word eine alte Version, hilft es, den Office-Cache zu leeren:
 ## Wie gerechnet wird
 
 - **Wörter** sind Buchstabenfolgen. Bindestrich-Wörter („E-Mail-Adresse“) zählen als ein Wort, Zahlen, URLs und E-Mail-Adressen zählen nicht.
-- **Sätze** enden an `.`, `!`, `?`, `…` vor einem Großbuchstaben und an Absatzumbrüchen. Abkürzungen („z. B.“, „Dr.“, „etc.“) und Ordnungszahlen („3. Oktober“) beenden keinen Satz.
+- **Sätze** enden an `.`, `!`, `?`, `…` vor einem Großbuchstaben und an Absatzumbrüchen. Abkürzungen („z. B.“, „Dr.“) und Initialen („J. K. Rowling“) beenden keinen Satz; Abkürzungen am Ende einer Aufzählung („usw.“, „etc.“) schon, wenn ein Großbuchstabe folgt. Im Deutschen beenden auch Ordnungszahlen („3. Oktober“) keinen Satz.
 - **Silben** werden je Sprache eigens gezählt. Im Deutschen geschieht das mit Silbentrennmustern und Vokalgruppen, in den anderen Sprachen nach den Regeln der jeweiligen Sprache.
 - Unter 100 Wörtern weist das Add-in darauf hin, dass die Indizes wenig aussagekräftig sind.
 
@@ -105,6 +105,6 @@ npm run lint     # Linting
 npm run build    # Produktionsbuild nach dist/
 ```
 
-Die Berechnung (`src/analysis/`) ist reines TypeScript ohne Office.js und lässt sich ohne Word testen. Die Anbindung an Word steckt in `src/taskpane/word.ts`. Die Oberflächentexte stehen in `src/i18n/`.
+Die Berechnung (`src/analysis/`) ist reines TypeScript ohne Office.js und lässt sich ohne Word testen. Jede Analysesprache ist ein Sprachprofil in `src/analysis/languages/`, geprüft gegen Beispieltexte mit Referenzwerten in `tests/fixtures/`. Die Anbindung an Word steckt in `src/taskpane/word.ts`, die Oberflächentexte stehen in `src/i18n/`. Projektregeln und Details zu allen Formeln: [CLAUDE.md](CLAUDE.md); Ausbau der Sprachen: [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md).
 
 **Veröffentlichung:** Jeder Push auf `main` startet den Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Er führt Tests, Linting und Typprüfung aus, baut das Add-in und veröffentlicht `dist/` auf GitHub Pages. Schlägt ein Schritt fehl, bleibt die bisherige Version online. Die Adresse für den Produktionsbuild steht in `webpack.config.js` (`urlProd`).

@@ -2,18 +2,18 @@
 
 ## Ziel des Projekts
 
-Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit deutschsprachiger Texte** berechnet und anzeigt – wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
+Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit von Texten** berechnet und anzeigt – in zehn Analysesprachen (Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch, Tschechisch), wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
 
 Vorbild ist das Blablameter, aber mit **offengelegten, nachvollziehbaren Formeln**. Jede angezeigte Kennzahl muss im Add-in erklärt werden können (Formel + Rohwerte).
 
-Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release geplant, Verteilung per Sideloading.
+Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das Add-in liegt auf GitHub Pages und wird über eine Manifest-Datei eingebunden (Sideloading, siehe README).
 
-**Mehrsprachigkeit:** Der schrittweise Ausbau auf weitere Oberflächen- und Analysesprachen ist in [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md) beschrieben. Phasen strikt nacheinander umsetzen; nach jeder Phase anhalten und auf Freigabe warten.
+**Mehrsprachigkeit:** Der Ausbau ist in [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md) beschrieben; alle Phasen (0–9) sind umgesetzt. Eine weitere Sprache folgt demselben Ablauf: Fixtures mit Referenzwerten, Profil mit Formeln, Silbenzählung und Textregeln, Stil-Listen als Entwurf (im Bericht vollständig zeigen), zusätzliche Abkürzungen als „Vorschlag“ markieren. Danach anhalten und auf Freigabe warten.
 
 ## Grundsätze
 
 - **Alles läuft lokal.** Kein Text verlässt das Gerät, keine externen APIs, kein Tracking, keine KI-Dienste.
-- **Deutsch zuerst.** Formeln, Silbenzählung und Satzerkennung sind auf Deutsch ausgelegt. Weitere Analysesprachen kommen schrittweise als Sprachprofil dazu (ROADMAP-Sprachen.md), zuerst Englisch.
+- **Regeln je Sprache, Kern sprachneutral.** Formeln, Silbenzählung, Abkürzungen und Stil-Hinweise stehen im Sprachprofil; Satz- und Worterkennung sind sprachneutral. Deutsch ist Standard und Rückfall.
 - **Transparenz.** Neben jedem Index werden die Rohwerte angezeigt (Sätze, Wörter, Silben, Ø Satzlänge usw.).
 - **Ehrliche Einordnung.** Die Indizes messen nur Satz- und Wortlänge. Das Add-in soll zeigen, wo diese auffällig sind, aber nicht suggerieren, dass ein besserer Wert automatisch einen besseren Text bedeutet. Formulierungen im UI entsprechend vorsichtig wählen (z. B. „längere Sätze als …“ statt „schlechter Text“).
 - **Berechnungslogik ist von Office.js getrennt** und als reines TypeScript-Modul testbar (läuft auch in Node ohne Word).
@@ -24,14 +24,15 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - Projekt erzeugt mit dem Yeoman-Generator: `yo office` → „Office Add-in Task Pane project“, **TypeScript**, Anwendung **Word**.
 - **Manifest: XML (add-in only manifest)**, nicht das Unified Manifest (für Word noch Preview).
 - Build: webpack (wie vom Generator vorgegeben), Dev-Server über HTTPS (`npm start`).
-- Tests: **Jest** (oder Vitest) für das Berechnungsmodul.
-- UI: schlichtes HTML/CSS, optional Fluent UI Web Components. Kein schweres Framework nötig; React nur, falls die UI deutlich wächst.
+- Tests: **Vitest** (`npm test`), DOM-Tests mit jsdom. Unter Windows Vitest in PowerShell starten, nicht in Git Bash.
+- UI: schlichtes HTML/CSS ohne Framework.
 - Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
+- **Veröffentlichung:** Jeder Push auf `main` startet `.github/workflows/deploy.yml` (Tests, Linting, Typprüfung, Build) und veröffentlicht `dist/` auf GitHub Pages. Ein Push ist also eine Veröffentlichung: nur auf ausdrückliche Anweisung pushen. Prüfen, ob die neue Version online ist: `curl https://jf200399.github.io/lesbarkeitsaddin4word/taskpane.js | grep <Merkmal>`. Die Produktionsadresse steht in `webpack.config.js` (`urlProd`); die `manifest.xml` im Repo ist die Entwicklerversion (localhost).
 
-### Sprachprofile (Phase 0b der Roadmap)
+### Sprachprofile
 
 - Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
-- Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
+- Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `abbreviationWords`, `trailingAbbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`, `dialogueDash`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte, optional mit `tooltip`, oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (`StyleRules`: Füllwörter und ihre Ausnahmen, Nominal-Endungen und -Ausnahmen, Passiv-Heuristik, optional `secondaryPassive`, Erklärtexte; siehe „Stil-Hinweise“).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
 - `unverified`-Formeln zeigen in Karte, Details und Export „vorläufig“. Ist nur die Einordnung ungeprüft (`ratingStatus: "unverified"` bei geprüfter Formel), steht unter der Karte einmal die kleine Zeile „Einordnung und Ampel vorläufig“ mit Tooltip „Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht.“ (Klasse `.card-rating-preliminary`); die Ampelfarbe bleibt, der Export hängt „(Einordnung und Ampel vorläufig)“ an die Einordnung. Hinweiskarten sind grau, ohne Wert und Ampel.
@@ -39,14 +40,14 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - Die deutschen Formeln selbst stehen weiter in `formulas.ts`; das deutsche Profil ruft sie auf. LIX ist für alle Sprachen gemeinsam (`languages/shared.ts`), die Passiv-Heuristik liegt in `languages/de-passive.ts`.
 - Vorher-Nachher: Formel-IDs sind die Schlüssel im Ausgangswert (de: `fleschAmstad`, `wstf1`–`wstf4`, `lix` wie bisher, ältere Ausgangswerte bleiben gültig).
 
-### Auswahl der Analysesprache (Phase 0d der Roadmap)
+### Auswahl der Analysesprache
 
 - Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES`, alphabetisch nach ihrem Namen in der Oberflächensprache (`sortedLanguageCodes` in `format.ts`; de: Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch, Tschechisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
 
-### Oberflächensprache (Phase 0a der Roadmap)
+### Oberflächensprache
 
 - UI-Sprache = Office-Anzeigesprache (`Office.context.displayLanguage`), Rückfall `navigator.language`. Beginnt der Wert mit `de` → Deutsch, sonst Englisch. Keine manuelle Umschaltung.
 - Alle sichtbaren Texte in `src/i18n/de.ts` und `src/i18n/en.ts`. Der Typ `Messages` wird aus `de` abgeleitet; `en` muss dieselben Schlüssel haben (TypeScript-Fehler sonst). Keine fest verdrahteten Texte in HTML oder TS: Feste HTML-Texte tragen `data-i18n="schlüssel"` (Schlüssel unter `html`), der Test prüft, dass kein Text außerhalb solcher Elemente steht.
@@ -59,7 +60,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ## Funktionsumfang
 
-### Version 1 (MVP)
+### Grundfunktionen
 
 1. **Analysebereich wählen**: Umschalter „Markierung“ / „Gesamtes Dokument“.
    - Markierung: `context.document.getSelection()` → `.text`
@@ -69,7 +70,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 2. **Button „Analysieren“** startet die Berechnung.
 3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
 4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen (ohne Leerzeichen, wie die Word-Statistik); Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
-5. **Details-Ansicht** (aufklappbar): WSTF2–4 (siehe unten) und die Formeln mit eingesetzten Rohwerten.
+5. **Details-Ansicht** (aufklappbar): Formeln, die nur dort stehen (de: WSTF2–4, en: Coleman-Liau, ARI, nl: Brouwer), und alle Formeln mit eingesetzten Rohwerten.
 6. **Hinweis bei kurzen Texten**: Unter 100 Wörtern einen Hinweis anzeigen, dass die Indizes bei kurzen Texten wenig aussagekräftig sind. Die Werte werden trotzdem angezeigt.
 7. **Ursachen-Ansicht**:
    - die 5 längsten Sätze: Satzanfang + Wortzahl
@@ -80,22 +81,27 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
    - Danach zeigt jede Analyse pro Kennzahl **Ausgangswert, aktuellen Wert und Differenz**. Annahme: Wer erneut prüft, kennt weder die früheren Werte noch den früheren Text – der Vergleich muss also für sich allein verständlich sein, nicht nur ein „+3,2“.
    - Zum Ausgangswert werden mitgespeichert und angezeigt: Datum/Uhrzeit, Analysebereich (Markierung / gesamtes Dokument), Wortzahl und der Textanfang (ca. 80 Zeichen), damit erkennbar ist, worauf sich der Vergleich bezieht.
    - Weicht der aktuelle Analysebereich vom Bereich des Ausgangswerts ab, einen Hinweis anzeigen („Ausgangswert bezieht sich auf …“).
-   - Farbe nach besser/schlechter nur bei den Indizes: Bei FRE ist **höher** besser, bei WSTF1–4 und LIX ist **niedriger** besser. Rohwerte (Wörter, Sätze usw.) zeigen die Differenz ohne Wertung.
+   - Farbe nach besser/schlechter nur bei den Indizes, nach der Richtung der Formel (`easier`: bei Flesch-Formeln ist **höher** leichter, bei WSTF, LIX, FOG-PL **niedriger**). Rohwerte (Wörter, Sätze usw.) und Stil-Hinweise zeigen die Differenz ohne Wertung.
    - Gespeichert wird ein Versionsfeld mit, damit ein späteres, geändertes Format erkannt wird. Ausgangswert kann verworfen werden.
 
-### Version 2 (Ausbau, erst nach stabilem MVP)
+### Erweiterungen
 
-- **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
-- **Satz-Hervorhebung** (umgesetzt): alle langen Sätze im **gesamten Dokument** dauerhaft hervorheben – mit Funktion zum Entfernen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht (V1) hinaus.
+- **Satz-Hervorhebung**: alle langen Sätze im **gesamten Dokument** dauerhaft hervorheben – mit Funktion zum Entfernen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht hinaus.
   - Lang = mindestens N Wörter; N im Task Pane einstellbar (5–100), Voreinstellung 25 (`DEFAULT_LONG_SENTENCE_WORDS`).
   - Jeder Satz bekommt ein unsichtbares Inhaltssteuerelement mit Tag `lesbarkeit-langer-satz` und gelbe Hervorhebung. „Entfernen“ löscht nur Steuerelemente mit diesem Tag (Inhalt bleibt) und deren Hervorhebung – eigene Hervorhebungen bleiben unberührt.
   - Sätze, die schon (ganz oder teilweise) farbig hervorgehoben sind, werden übersprungen. Erneutes Hervorheben entfernt zuerst die bisherigen Markierungen des Add-ins.
   - Sätze über 255 Zeichen: Anfang und Ende getrennt suchen (Ende im selben Absatz, nach dem Anfang) und mit `expandTo` verbinden. Gleiche Sätze werden über die Trefferposition einzeln markiert.
   - Planung rein in `src/taskpane/highlight.ts` (getestet), Word-Zugriff in `word.ts`.
-- **„Blabla“-Indikatoren / Stil-Hinweise** – umgesetzt in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“ unten.
-- **Export** (umgesetzt): Buttons „Als Markdown kopieren“ / „Als Text kopieren“ nach einer Analyse. Inhalt: Zeitpunkt, Bereich, ausgeschlossene Absätze, Indizes mit Ampel, Rohwerte, Formeln mit eingesetzten Werten, Ursachen, Stil-Hinweise und – falls ein Ausgangswert gemerkt ist – der Vorher-Nachher-Vergleich. Beide Formate entstehen aus derselben Blockstruktur in `src/taskpane/export.ts` (rein, getestet); Dokumenttext wird im Markdown maskiert. Kopiert wird über `navigator.clipboard`, ersatzweise `execCommand("copy")`; scheitert beides, erscheint der Text in einem Feld zum manuellen Kopieren.
+- **Stil-Hinweise** („Blabla“-Indikatoren) in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“.
+- **Export**: Buttons „Als Markdown kopieren“ / „Als Text kopieren“ nach einer Analyse. Inhalt: Zeitpunkt, Bereich, ausgeschlossene Absätze, Indizes mit Ampel, Rohwerte, Formeln mit eingesetzten Werten, Ursachen, Stil-Hinweise und – falls ein Ausgangswert gemerkt ist – der Vorher-Nachher-Vergleich. Beide Formate entstehen aus derselben Blockstruktur in `src/taskpane/export.ts` (rein, getestet); Dokumenttext wird im Markdown maskiert. Kopiert wird über `navigator.clipboard`, ersatzweise `execCommand("copy")`; scheitert beides, erscheint der Text in einem Feld zum manuellen Kopieren.
 
-## Kennzahlen und Formeln
+### Offen (nicht umgesetzt)
+
+- **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
+
+## Kennzahlen und Formeln (Deutsch)
+
+Die Formeln der übrigen Sprachen stehen in ihren Abschnitten unter „Analysesprachen außer Deutsch“.
 
 Definitionen:
 - **ASL** = Wörter / Sätze (durchschnittliche Satzlänge)
@@ -161,19 +167,19 @@ Die Textstufen (z. B. Flesch „mittelschwer“, LIX „sehr schwer (Fachtext)�
 
 Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im Kommentar.
 
-## Textverarbeitung (der schwierige Teil)
+## Textverarbeitung
 
 ### Tokenisierung von Wörtern
 - Wort = Folge von Buchstaben inkl. Umlauten und ß, Bindestrich-Komposita zählen als **ein** Wort („E-Mail-Adresse“).
-- Zahlen, reine Satzzeichen, URLs und E-Mail-Adressen **nicht** als Wörter zählen (konfigurierbar).
+- Zahlen, reine Satzzeichen, URLs und E-Mail-Adressen **nicht** als Wörter zählen (`TokenizeOptions` könnte sie zuschalten; das Add-in nutzt das nicht).
 - Unicode-sicher arbeiten: Regex mit `\p{L}` und Flag `u`. Text und Wortlisten werden vor jedem Vergleich in **Unicode-NFC** gebracht (alle Sprachen): `tokenize.ts` normalisiert den Text, `style.ts` die Stil-Listen und die Wörter, `tokenize.ts` die Abkürzungen, die Silbenzählungen und Passiv-Heuristiken ihre Eingaben (Hilfen `nfc`, `nfcSet` in `languages/shared.ts`). „ción“ mit vorkomponiertem ó und mit o + U+0301 zählt gleich (Test in `spanish.test.ts`).
 
 ### Satzerkennung
 - Satzende: `.`, `!`, `?`, `…` gefolgt von Leerraum + Großbuchstabe oder Textende; außerdem Absatz- und Zeilenumbrüche als Satzgrenze (Überschriften, Listenpunkte). Aus Word kommen dabei `\r` (Absatz), `\v` (manueller Zeilenumbruch), `\f` (Seitenumbruch) und `\u0007` (Tabellenzellen-Ende).
 - Satzende-Zeichen dürfen schließende Anführungszeichen/Klammern folgen; der nächste Satz darf mit einem öffnenden Anführungszeichen beginnen.
-- Sprachneutral (Phase 0c): Satzanfang ist jeder Großbuchstabe (`\p{Lu}`, also auch Ł, Č, Ř, kyrillisch, griechisch), Wörter bestehen aus `\p{L}`. Geschützte Leerzeichen (U+00A0, U+202F) vor `? ! : ;` stören nicht: Satzende-Zeichen werden unabhängig vom Zeichen davor erkannt, Leerraum zählt nie als Wort oder Zeichen. Zwischen Satzende und schließendem Anführungszeichen sowie nach einem öffnenden Anführungszeichen ist ein geschütztes Leerzeichen erlaubt (« Bonjour ! »), ein normales Leerzeichen dort nicht. Tests in `tests/core.test.ts`.
+- Sprachneutral: Satzanfang ist jeder Großbuchstabe (`\p{Lu}`, also auch Ł, Č, Ř, kyrillisch, griechisch), Wörter bestehen aus `\p{L}`. Geschützte Leerzeichen (U+00A0, U+202F) vor `? ! : ;` stören nicht: Satzende-Zeichen werden unabhängig vom Zeichen davor erkannt, Leerraum zählt nie als Wort oder Zeichen. Zwischen Satzende und schließendem Anführungszeichen sowie nach einem öffnenden Anführungszeichen ist ein geschütztes Leerzeichen erlaubt (« Bonjour ! »), ein normales Leerzeichen dort nicht. Tests in `tests/core.test.ts`.
 - **Abkürzungen nicht als Satzende werten** (`src/analysis/abbreviations.ts`): Abkürzungen fallen in zwei Klassen (alle Sprachen): **Nachgestellte** (Aufzählungsende, `TextRules.trailingAbbreviations`: de usw., etc.; en, es, fr, pt etc.; it ecc.; nl enz.; pl itd., itp.; cs atd., apod., aj.) beenden einen Satz, wenn danach Leerraum und ein Großbuchstabe folgen („… Birnen usw. Danach …“ = 2 Sätze). Alle **übrigen** (vorangestellte Titel und Anreden wie Dr., Prof., Ing., M., Mme, Sr., dott.) beenden nie einen Satz; steht eine davon am echten Satzende, wird der Satz mit dem Folgesatz zusammengezogen (bekannte Grenze). Einzelbuchstaben mit Punkt (Initialen, Teile von „z. B.“) gelten nie als Satzende, auch vor einem Großbuchstaben und in allen Schriften („J. K. Rowling“, „А. С. Пушкин“ = 1 Satz); Vorrang hat nur eine nachgestellte Abkürzung des Profils (ru „г.“). Liste pflegen, z. B. `z. B., d. h., u. a., usw., bzw., ca., Dr., Prof., Nr., S., vgl., ggf., evtl., inkl., etc., Abs., Art., Hr., Fr.`
-- Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten. Heuristik: Zahl mit höchstens 3 Ziffern vor dem Punkt = kein Satzende; Jahreszahlen (4 Ziffern, „im Jahr 2024.“) beenden den Satz.
+- Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten (nur Deutsch, `ordinalDot: true`; die anderen Profile werten „Zahl + Punkt“ nur vor einem Großbuchstaben als Satzende). Heuristik: Zahl mit höchstens 3 Ziffern vor dem Punkt = kein Satzende; Jahreszahlen (4 Ziffern, „im Jahr 2024.“) beenden den Satz.
 - Leere Sätze verwerfen; ebenso Sätze ohne gezählte Wörter (z. B. nur eine Zahl oder „***“).
 
 ### Silbenzählung (Deutsch)
@@ -214,9 +220,29 @@ Hintergrund: Trennmuster finden Wortfugen und schwierige Fälle zuverlässig (Bi
 | Familie | 3 |
 | Linie | 2 |
 
-### Englisch (Phase 1 der Roadmap, Profil `en`)
+## Stil-Hinweise („Blabla“-Indikatoren)
 
-Stand: umgesetzt und freigeschaltet. Fixtures mit Referenzwerten in `tests/fixtures/en/` (Texte, `readability-expected-en.json`, `syllables-expected-en.json`, Zählregeln in `README-en.md`), Test `tests/fixtures-en.test.ts`: Zählwerte exakt, Indizes und Durchschnitte ±0,05, Flesch roh und begrenzt. Die Fixture-Dateien nicht ändern (auch nicht umformatieren, `.prettierignore`); bei Abweichungen Rückfrage.
+Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich. Die Regeln stehen je Sprache im Profil (`StyleRules`); hier die deutschen, die übrigen in den Sprachabschnitten.
+
+Allgemeine Bausteine (`StyleRules`): Füllwort-Ausnahmen `fillerNotBefore`, `fillerNotAfter`, `fillerWordsNotAfter`, Mehrwort-Füller `fillerPhrases` mit `fillerPhrasesNotAfter`, `fillerPhrasesNotBefore`, `fillerPhrasesNotInSentenceWith`; Nominalstil `nominalEndings`, `nominalExceptions`, `nominalConditional`, `nominalMinLength`, `nominalCapitalizedOnly`; Passiv `hasPassiveHint`, `passiveClauseConjunctions`, `passiveNote` (Hinweis unter der aufgeklappten Liste, Klasse `.style-note`) und `secondaryPassive` (eigene Zeile unter dem Passiv-Verdacht mit Titel, Erklärung, Hinweis; nicht mitgezählt, nicht im Vorher-Nachher-Vergleich, aber im Export; pt -se, pl -no/-to, ru kurzes Partizip).
+
+- **Nominalstil**: großgeschriebene Wörter ab 5 Buchstaben mit Endung `-ung, -heit, -keit, -ität, -ion, -ismus, -nis` (auch Plural: `-ungen, -heiten, -keiten, -itäten, -ionen, -ismen, -nisse, -nissen`); bei Bindestrich-Komposita zählt der letzte Teil. Kennzahl: Anteil an allen Wörtern.
+- **Füllwörter**: Liste in `src/analysis/fillerWords.ts` (einzelne Wörter, Vergleich ohne Groß-/Kleinschreibung). Mehrdeutige Partikeln wie „ja, doch, mal, eben, halt“ stehen bewusst nicht darin. Kennzahl: Anteil an allen Wörtern.
+- **Passiv-Verdacht**: Ein **Teilsatz** enthält eine Form von „werden“ (inkl. „würde“, „worden“) **und** ein mutmaßliches Partizip II, Reihenfolge egal. Teilsätze: Der Satz wird an Komma, Semikolon und den Konjunktionen dass, weil, wenn, als, obwohl, damit, während, aber, und, oder, denn geteilt (`CLAUSE_CONJUNCTIONS_DE`, allgemein `StyleRules.passiveClauseConjunctions` und `passiveClauses` in style.ts): „Es wird klar, dass das viel bedeutet“ = kein Treffer. Niederländisch prüft ebenfalls je Teilsatz; die übrigen Sprachen prüfen den ganzen Satz (dort muss das Partizip ohnehin direkt auf das Hilfsverb folgen). Partizip II = kleingeschrieben und
+  - `ge…t` / `ge…en`, optional nach trennbarer Vorsilbe (gebaut, gefunden, angepasst, eingegriffen) – außer Infinitiven wie „gehen, geben, aufgeben“ und Adjektiven wie „gesamt…, gemeinsam…“,
+  - oder untrennbare Vorsilbe `be-, er-, ver-, zer-, ent-, emp-, miss-` + `…t` (verletzt, erkannt) – außer „bereit, ernst, bekannt …“,
+  - oder Fremdwort auf `-iert`.
+  - Grenzen: Partizipien wie „beschlossen, vergessen“ werden nicht erkannt (gleich dem Infinitiv); finite Formen wie „erzählt“ können Fehltreffer geben. Zustandspassiv („ist gebaut“) zählt nicht.
+  - Kennzahl: Anteil der Sätze.
+- Je Indikator eine aufklappbare Liste der Fundstellen (max. 10); Klick markiert die Stelle im Dokument.
+
+## Analysesprachen außer Deutsch
+
+Je Sprache: Formeln mit Quelle, Status und Ampel, Silbenzählung, Textregeln und Stil-Hinweise. Fixtures mit Referenzwerten liegen in `tests/fixtures/<code>/` (Zählregeln in der README dort), geprüft über `fixtureSuite` (`tests/fixture-suite.ts`): Zählwerte exakt, Indizes und Durchschnitte ±0,05. **Fixture-Dateien nicht ändern** (auch nicht umformatieren, `.prettierignore`); bei Abweichungen nachfragen.
+
+### Englisch (Profil `en`)
+
+Fixtures in `tests/fixtures/en/` (Texte, `readability-expected-en.json`, `syllables-expected-en.json`, Zählregeln in `README-en.md`), Test `tests/fixtures-en.test.ts` (Flesch roh und begrenzt).
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -254,9 +280,9 @@ Bekannter, hingenommener Fehler: Steht eine vorangestellte Abkürzung am Satzend
 - **Füllwörter:** `FILLER_WORDS_EN` (actually, basically, essentially, literally, really, very, quite, rather, somewhat, simply, totally, definitely, certainly, obviously, practically, virtually, absolutely, extremely). „rather“ zählt nicht vor „than“ (`fillerNotBefore`). Mehrwort-Füller „kind of“, „sort of“ (`fillerPhrases`) zählen als **ein** Füllwort, aber nicht nach einem Artikel oder Begleiter (a, an, the, this, that, what, which, any, some, every, each, no, another, same, my, your, his, her, its, our, their – „a kind of tree“). Allgemein in `findFillers` (style.ts); Deutsch nutzt diese Felder nicht.
 - **Passiv-Verdacht** (`languages/en-passive.ts`, in der UI „Passiv-Verdacht“, nicht „Passiv“): Form von „be“ (am, is, are, was, were, be, been, being, isn't, aren't, wasn't, weren't), **direkt** gefolgt von einem mutmaßlichen Partizip. Dazwischen dürfen nur stehen: not, n't, never, always, also, often, usually, already, still, just, really, rarely, generally, typically, being, been, then, now, sometimes, frequently, quickly, carefully, recently, currently, fully, widely, clearly – jedes andere Wort unterbricht („The problem is that we needed more time“ = kein Treffer). Partizip = kleingeschrieben und aus der Liste unregelmäßiger Partizipien (inkl. shed) oder auf -ed ab 4 Buchstaben, außer need, speed, hundred … und Zustandsadjektiven (tired, interested, bored, excited, worried, pleased, satisfied, surprised, concerned, married, retired, experienced, qualified, ashamed, crowded, detailed, advanced, sophisticated, complicated, supposed). Hingenommene Grenzen: get-Passiv und Kurzformen („it's done“) werden nicht erkannt; Grundformen wie cut, put, set, read, left können Fehltreffer geben.
 
-### Spanisch (Phase 2 der Roadmap, Profil `es`)
+### Spanisch (Profil `es`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/es/` (Zählregeln in `README.md`), Test `tests/fixtures-es.test.ts`; eigene Silbentabelle `tests/syllables-es.test.ts`, Profil `tests/spanish.test.ts`.
+Fixtures in `tests/fixtures/es/` (Zählregeln in `README.md`), Test `tests/fixtures-es.test.ts`; eigene Silbentabelle `tests/syllables-es.test.ts`, Profil `tests/spanish.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -273,9 +299,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/es/` (Zählrege
 - Füllwörter `FILLER_WORDS_ES` (realmente, básicamente, simplemente, sencillamente, literalmente, prácticamente, totalmente, absolutamente, verdaderamente, francamente, obviamente, evidentemente, ciertamente, definitivamente, digamos) plus „o sea“, „en realidad“; „muy“ bewusst nicht.
 - Passiv-Verdacht (`languages/es-passive.ts`): Form von „ser“ (inkl. era, eras) direkt vor mutmaßlichem Partizip (-ado/-ada/-ido/-ida …, unregelmäßige wie hecho, escrito, envuelto, encubierto – je vier Formen), dazwischen nur Wörter aus `BETWEEN` (no, ya, también, siempre, nunca, sido, Adverbien auf -mente aus der Liste). Nicht als Partizip: Adjektive nach „ser“ (complicado, adecuado, apropiado, privado, sagrado, delicado, educado, divertido, aburrido, atrevido, parecido, honrado, exagerado, desgraciado – je vier Formen) und Substantive wie estado, resultado. „era/eras“ nach la, una, esta, esa, aquella, nueva (und Pluralformen) ist das Substantiv („La era dorada terminó.“ = kein Treffer). Grenzen: Passiv mit „se“ und „estar“ + Partizip zählen nicht; weil das Passiv mit „se“ im Spanischen sehr häufig ist, zeigt der aufgeklappte Passiv-Verdacht den Hinweis „Passiv mit se wird nicht erkannt.“ (`StyleRules.passiveNote`, Klasse `.style-note`).
 
-### Italienisch (Phase 3 der Roadmap, Profil `it`)
+### Italienisch (Profil `it`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/it/` (Zählregeln in `README.md`), Test `tests/fixtures-it.test.ts`; Silbentabelle `tests/syllables-it.test.ts`, Profil `tests/italian.test.ts`.
+Fixtures in `tests/fixtures/it/` (Zählregeln in `README.md`), Test `tests/fixtures-it.test.ts`; Silbentabelle `tests/syllables-it.test.ts`, Profil `tests/italian.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -289,9 +315,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/it/` (Zählrege
 
 **Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -zione, -sione, -mento, -ità, -ezza, -anza, -enza (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_IT` (u. a. stazione, documento, momento, televisione, occasione, nazione, pensione, pavimento, monumento – je mit Plural). Füllwörter `FILLER_WORDS_IT` plus „in pratica“, „di fatto“, „per così dire“, „in un certo senso“. Passiv-Verdacht (`languages/it-passive.ts`): Form von „essere“ oder „venire“ direkt vor mutmaßlichem Partizip (-ato/-ito/-uto in vier Formen, unregelmäßige wie fatto, scritto, preso), dazwischen nur Wörter aus `BETWEEN` (non, già, anche, sempre, mai, stato/stata/stati/state, Adverbien aus der Liste); nicht als Partizip: stato …, Substantive (mercato, risultato …), Adjektive (complicato, sposato …). „essere“ ist auch Perfekt-Hilfsverb: Partizipien aus `INTRANSITIVE_ESSERE` (andato, arrivato, nato, tornato, cambiato, aumentato, migliorato … – je vier Formen) zählen direkt nach „essere“ nicht, nach „venire“ und nach „stato/stata …“ schon („I prezzi sono aumentati“ = kein Treffer, „Il sistema è stato migliorato“ = Treffer); ein Reflexivpronomen direkt vor der essere-Form (mi, ti, si, ci, vi, auch elidiert s') = kein Treffer („Lei si è svegliata presto“). Grenzen: Passiv mit „si“ und „andare“ zählen nicht; Hinweis „Passiv mit si wird nicht erkannt.“ (`passiveNote`).
 
-### Niederländisch (Phase 4 der Roadmap, Profil `nl`)
+### Niederländisch (Profil `nl`)
 
-Stand: umgesetzt und freigeschaltet („overheidsbrieven“ = 5 Silben, Fixtures korrigiert). Fixtures in `tests/fixtures/nl/` (Zählregeln in `README.md`), Test `tests/fixtures-nl.test.ts`; Silbentabelle `tests/syllables-nl.test.ts`, Profil `tests/dutch.test.ts`.
+Fixtures in `tests/fixtures/nl/` (Zählregeln in `README.md`), Test `tests/fixtures-nl.test.ts`; Silbentabelle `tests/syllables-nl.test.ts`, Profil `tests/dutch.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -300,15 +326,15 @@ Stand: umgesetzt und freigeschaltet („overheidsbrieven“ = 5 Silben, Fixtures
 | LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
 | nur Details: Leesindex Brouwer (`brouwer`) | 195 − 2 × ASL − 67 × ASW, begrenzt auf 0–100 (Rohwert `brouwerRaw`); keine Einordnung (belegt nur die Ränder 80–100 / 0–25), in den Details der Satz „0–100, höher = leichter.“ | Brouwer (1963), Pedagogische Studiën 40 | verified | keine |
 
-**Silbenzählung** (`src/analysis/syllables-nl.ts`): Vokaleinheiten, längste zuerst: aai, ooi, oei, ieu, eeu, aa, ee, oo, uu, ie, oe, eu, ui, ei, ij, ou, au und (Vorschlag, nicht in der Roadmap) ai = je eine Silbe; jede andere Vokalfolge getrennt (re-a-lis-tisch). Trema beginnt eine neue Silbe (Bel-gi-ë, ru-ï-ne, ma-ïs). Apostrophe zählen nicht, 0 Silben erlaubt. Ausnahmeliste `SYLLABLE_EXCEPTIONS_NL` (leer).
+**Silbenzählung** (`src/analysis/syllables-nl.ts`): Vokaleinheiten, längste zuerst: aai, ooi, oei, ieu, eeu, aa, ee, oo, uu, ie, oe, eu, ui, ei, ij, ou, au, ai = je eine Silbe; jede andere Vokalfolge getrennt (re-a-lis-tisch). Trema beginnt eine neue Silbe (Bel-gi-ë, ru-ï-ne, ma-ïs). Apostrophe zählen nicht, 0 Silben erlaubt. Ausnahmeliste `SYLLABLE_EXCEPTIONS_NL` (leer).
 
 **Textregeln:** Apostroph `"joins"` (auto's = 1 Wort). Ein Apostroph im Wort gehört auch beim Satzende zum Token vor dem Punkt (alle Sprachen): „auto's.“ und „it's.“ beenden den Satz, das „s“ gilt nicht als Initiale. Anführungszeichen „ “ ” ‘ ’ " '. Keine Ordnungszahl-Regel. Abkürzungen (`ABBREVIATION_WORDS_NL`, alle bestätigt; mehrteilige Kürzel wie o.a., d.w.z., m.a.w. = 1 Wort mit den Silben der gesprochenen Langform): dr. 2, bijv. 3 (README), Dr. 2, Bijv. 3, bv. 3, enz. 3, o.a. 5, d.w.z. 4, m.a.w. 6, i.p.v. 3, t.o.v. 5, m.b.t. 5, blz. 3, nr. 2, ca. 2, evt. 4, vgl. 3, prof./Prof. 3, mevr./Mevr. 2, dhr./Dhr. 2.
 
 **Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben auf -ing, -heid, -tie, -teit, -isme, -nis (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_NL` (u. a. woning, overheid, vakantie, universiteit, regering, rekening, richting, afdeling, vergadering, kleding, omgeving, verzekering, opleiding, ervaring – je mit Plural). Füllwörter `FILLER_WORDS_NL` plus „in principe“, „in feite“, „als het ware“, „op zich“; ein Füllwort direkt nach „een“ oder „geen“ zählt nicht (Adjektiv: „een natuurlijk product“, `fillerWordsNotAfter`), „op zich“ nicht mit einer Form von „nemen“ im Satz („hij nam de taak op zich“, `fillerPhrasesNotInSentenceWith`). Passiv-Verdacht (`languages/nl-passive.ts`) **je Teilsatz** (`CLAUSE_CONJUNCTIONS_NL`: Komma, Semikolon, dat, die, omdat, als, wanneer, terwijl, hoewel, zodat, want, maar, en, of), Reihenfolge im Teilsatz egal: Form von „worden“ + mutmaßliches Partizip, oder Form von „zijn“ + Partizip (Perfekt-Passiv „is gebouwd“); Partizipien von Verben mit Perfekt auf „zijn“ zählen nicht (gekomen, gegaan, gebeurd …); steht eine Form von „hebben“ im Teilsatz, zählt nur die Form „zijn“ nicht (Possessivpronomen: „Hij heeft zijn werk gedaan“), is/was/ben/bent/waren schon. Substantiv-Plurale auf ge…en (gevolgen, gebouwen …), Adjektive (gespannen, gemotiveerd …) und Partizip Präsens sind keine Partizipien; starke Partizipien mit be-/ver-/ont-/onder-/over- über eine Liste (besproken, begrepen, overwogen …). Grenzen: Zustandsformen („De winkel is gesloten“) zählen mit.
 
-### Französisch (Phase 5 der Roadmap, Profil `fr`)
+### Französisch (Profil `fr`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/fr/` (Zählregeln in `README.md`), Test `tests/fixtures-fr.test.ts`; Silbentabelle `tests/syllables-fr.test.ts`, Profil `tests/french.test.ts`.
+Fixtures in `tests/fixtures/fr/` (Zählregeln in `README.md`), Test `tests/fixtures-fr.test.ts`; Silbentabelle `tests/syllables-fr.test.ts`, Profil `tests/french.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -322,9 +348,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/fr/` (Zählrege
 
 **Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben auf -tion, -sion, -ité, -isme, -ance, -ence (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_FR` (u. a. question, société, expérience, silence, enfance). Dazu -ment bedingt (`StyleRules.nominalConditional`, weil Adverbien auch auf -ment enden): Plural -ments zählt immer, Singular nur direkt nach einem Begleiter (le, la, l', les, un, une, des, du, au, aux, ce, cet, cette, ces, son, sa, ses, leur, leurs, mon, ma, mes, notre, nos, votre, vos) – „le gouvernement“ ja, „rapidement“ nein; Ausnahmen moment, comment, appartement, élément, document, monument, instrument, aliment, vêtement, bâtiment (je mit Plural). `isNominalization` bekommt dafür das vorige Wort. Füllwörter `FILLER_WORDS_FR` plus „en fait“, „du coup“, „en quelque sorte“, „pour ainsi dire“, „quand même“. Passiv-Verdacht (`languages/fr-passive.ts`): Form von „être“ oder „été“ direkt vor mutmaßlichem Partizip (-é/-i/-u in vier Formen, unregelmäßige wie fait, écrit, pris, ouvert), dazwischen nur Wörter aus `BETWEEN` (pas, plus, jamais, déjà, encore, été, Adverbien); Partizipien aus `INTRANSITIVE_ETRE` (arrivé, parti, né, resté …) zählen nach „être“ nicht, nach „été“ schon; Reflexivpronomen direkt vor être (me, te, se, m', t', s'; nous/vous nur doppelt) = kein Treffer. Keine Partizipien: kurze Wörter wie du, tu, lui, qui, oui, ceci, celui, ami(e)(s) und Wörter auf -ci/-là (celle-ci, celui-là). être-Perfekt auch mit re- (retombé, remonté, redescendu, ressorti, réapparu). Grenzen: Passiv mit „se“ und Sätze mit „on“; Hinweis „Passiv mit se und Sätze mit on werden nicht erkannt.“ (`passiveNote`).
 
-### Portugiesisch (Phase 6 der Roadmap, Profil `pt`)
+### Portugiesisch (Profil `pt`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pt/` (Zählregeln in `README.md`), Test `tests/fixtures-pt.test.ts`; Silbentabelle `tests/syllables-pt.test.ts`, Profil `tests/portuguese.test.ts`.
+Fixtures in `tests/fixtures/pt/` (Zählregeln in `README.md`), Test `tests/fixtures-pt.test.ts`; Silbentabelle `tests/syllables-pt.test.ts`, Profil `tests/portuguese.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -340,9 +366,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pt/` (Zählrege
 
 **Passiv mit -se (Verdacht)** (`hasSePassiveHintPt` in `pt-passive.ts`, allgemein `StyleRules.secondaryPassive`, Ergebnis `StyleResult.secondaryPassive`): eigene Zeile unter dem Passiv-Verdacht (Stil-Hinweise, aufklappbar, auch im Export), nicht mit ihm zusammengezählt und nicht im Vorher-Nachher-Vergleich. Treffer: Verb + Bindestrich + „se“ („vendem-se“, „recomenda-se“, „aprovou-se“). Kein Treffer, wenn direkt „de“ folgt („trata-se de“, „precisa-se de“: unbestimmtes Subjekt), und bei typisch reflexiven Verben in allen Formen (Stämme cham-, lembr-, esquec-/esqueç-, sent- (sentar, sentir), levant-, queix-, arrepend-, torn-, encontr-, deit-, vest-, preocup-; dar über eine Formenliste). Die vorangestellte Form („Aqui se vendem casas“) wird nicht erkannt; Hinweis „Passiv mit vorangestelltem se wird nicht erkannt.“
 
-### Polnisch (Phase 7 der Roadmap, Profil `pl`)
+### Polnisch (Profil `pl`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pl/` (Zählregeln in `README.md`), Test `tests/fixtures-pl.test.ts`; Silbentabelle `tests/syllables-pl.test.ts`, Profil `tests/polish.test.ts`.
+Fixtures in `tests/fixtures/pl/` (Zählregeln in `README.md`), Test `tests/fixtures-pl.test.ts`; Silbentabelle `tests/syllables-pl.test.ts`, Profil `tests/polish.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -356,9 +382,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pl/` (Zählrege
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -anie, -enie, -ość, -acja, -izm/-yzm in allen Fällen (inkl. Gen. Pl. -ań/-eń), Ausnahmen `NOMINAL_EXCEPTIONS_PL` (śniadanie, mieszkanie, pytanie, zadanie, ubranie, jedzenie, wiadomość, przyszłość, przeszłość, wakacje, kolacja, Monate auf -eń, tydzień, pierścień). Füllwörter `FILLER_WORDS_PL` plus „tak naprawdę“, „po prostu“, „w zasadzie“, „w sumie“, „tak jakby“; „bardzo“ bewusst nicht. Passiv-Verdacht (`languages/pl-passive.ts`): Form von „być“, „zostać“ oder „zostawać“ direkt vor mutmaßlichem Passivpartizip (-any/-ony/-ęty/-yty/-uty/-ity/-arty mit -y/-a/-e, Personalform -ani/-eni/-ęci/-yci/-uci/-arci), dazwischen nur `BETWEEN`; Adjektive mit gleicher Endung ausgenommen (zielony, drewniany, święty, zmęczony …). Hinweis „Passiv mit się wird nicht erkannt.“ (`passiveNote`). Eigene Zeile „Unpersönliche Form auf -no/-to (Verdacht)“ (`hasImpersonalHintPl`, `secondaryPassive`, bestätigt): Wörter ab 6 Buchstaben auf -ano/-ono/-ęto/-yto/-uto/-ito (am Satzanfang auch großgeschrieben), außer zielono, czerwono, szalono, święto, koryto, kopyto („rano“, „miasto“ fallen ohnehin heraus).
 
-### Tschechisch (Phase 8 der Roadmap, Profil `cs`)
+### Tschechisch (Profil `cs`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/cs/` (Zählregeln in `README.md`), Test `tests/fixtures-cs.test.ts`; Silbentabelle `tests/syllables-cs.test.ts`, Profil `tests/czech.test.ts`.
+Fixtures in `tests/fixtures/cs/` (Zählregeln in `README.md`), Test `tests/fixtures-cs.test.ts`; Silbentabelle `tests/syllables-cs.test.ts`, Profil `tests/czech.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -372,9 +398,9 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/cs/` (Zählrege
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ání, -ení, -ost, -ace, -ismus in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_CS` (je mit Kasusformen: starost, minulost, budoucnost, přítomnost, mladost, povolání, bydlení, zaměstnání, vzdělání, umění, místnost, radost, společnost, situace, organizace). Füllwörter `FILLER_WORDS_CS` plus „v podstatě“, „v zásadě“, „de facto“, „tak nějak“, „tak říkajíc“. Passiv-Verdacht (`languages/cs-passive.ts`): Form von „být“ (auch verneint) direkt vor Partizip-Kurzform (-án/-en/-ěn/-at/-yt/-it/-ut mit -, -a, -o, -i, -y), dazwischen nur `BETWEEN` (Klitika jsem, jsi …, Adverbien); nach dem Futur (budu, bude …) zählen endungslose Formen auf -t nicht (Infinitiv: „bude pracovat“); Langformen („je otevřený“) zählen nicht; mindestens zwei Buchstaben vor der Endung; ausgenommen jen, ten, den, sen, onen, Substantive (jeden, týden, plán …) und Zustandsformen (spokojen, unaven, ženat, nemocen, vinen, svoboden, bohat …). Hinweis „Passiv mit se wird nicht erkannt.“ (`passiveNote`).
 
-### Russisch (Phase 9 der Roadmap, Profil `ru`)
+### Russisch (Profil `ru`)
 
-Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/ru/` (Zählregeln in `README.md`), Test `tests/fixtures-ru.test.ts`; Silbentabelle `tests/syllables-ru.test.ts`, Profil `tests/russian.test.ts`.
+Fixtures in `tests/fixtures/ru/` (Zählregeln in `README.md`), Test `tests/fixtures-ru.test.ts`; Silbentabelle `tests/syllables-ru.test.ts`, Profil `tests/russian.test.ts`.
 
 | Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
 |---|---|---|---|---|
@@ -388,139 +414,73 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/ru/` (Zählrege
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ние, -ость, -ция, -изм in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_RU` (здание, задание, желание, название, расписание, свидание, внимание, мнение, растение, образование, собрание, настроение, новость, радость, молодость, старость, крепость, станция, полиция, лекция, секция, порция, организация, редакция – je alle Kasus). Füllwörter `FILLER_WORDS_RU` plus „как бы“, „в принципе“, „на самом деле“, „так сказать“, „в общем“, „в некотором роде“; „очень“ bewusst nicht. „просто“ zählt nicht direkt nach это, было, не, очень, так, совсем, довольно (`StyleRules.fillerNotAfter`), „как бы“ nicht vor „ни“ (`fillerPhrasesNotBefore`). Passiv-Verdacht (`languages/ru-passive.ts`): Form von „быть“ direkt vor kurzem Partizip (-ан/-ян/-ен/-ён/-ыт/-ит/-ят/-ут/-ат, ohne Endung oder -а/-о/-ы), dazwischen nur `BETWEEN` (не, бы, уже …); Substantive (план, страна, цена, результат, опыт …) und Kurzadjektive (должен, нужен, интересен, занят, богат, женат, виноват, силён, умён, голоден, склонен, равен, верен, благодарен, ответствен …; auch mit „не-“: недоволен, неуверен) ausgenommen. Hinweis „Passiv mit -ся wird nicht erkannt.“ Eigene Zeile „Kurzes Partizip ohne Hilfsverb (Verdacht)“ (`hasShortParticipleHintRu`, `secondaryPassive`): Neutrum auf -ано/-яно/-ено/-ёно/-ато/-ято/-ыто/-ито/-уто (Vokal vor н/т, am Satzanfang auch groß: „Принято решение“), übrige Formen mit denselben Ausschlusslisten; endungslos auf -ит/-ят/-ут/-ат nur aus `BARE_T_PARTICIPLES` (принят, взят, убит, начат …), weil Verbformen so enden (говорит, идут); kein Treffer, wenn davor (ggf. über `BETWEEN`) eine Form von „быть“ steht.
 
-### Stil-Hinweise („Blabla“-Indikatoren)
+## Projektstruktur
 
-Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
-
-- **Nominalstil**: großgeschriebene Wörter ab 5 Buchstaben mit Endung `-ung, -heit, -keit, -ität, -ion, -ismus, -nis` (auch Plural: `-ungen, -heiten, -keiten, -itäten, -ionen, -ismen, -nisse, -nissen`); bei Bindestrich-Komposita zählt der letzte Teil. Kennzahl: Anteil an allen Wörtern.
-- **Füllwörter**: Liste in `src/analysis/fillerWords.ts` (einzelne Wörter, Vergleich ohne Groß-/Kleinschreibung). Mehrdeutige Partikeln wie „ja, doch, mal, eben, halt“ stehen bewusst nicht darin. Kennzahl: Anteil an allen Wörtern.
-- **Passiv-Verdacht**: Ein **Teilsatz** enthält eine Form von „werden“ (inkl. „würde“, „worden“) **und** ein mutmaßliches Partizip II, Reihenfolge egal. Teilsätze: Der Satz wird an Komma, Semikolon und den Konjunktionen dass, weil, wenn, als, obwohl, damit, während, aber, und, oder, denn geteilt (`CLAUSE_CONJUNCTIONS_DE`, allgemein `StyleRules.passiveClauseConjunctions` und `passiveClauses` in style.ts): „Es wird klar, dass das viel bedeutet“ = kein Treffer. Englisch, Spanisch, Italienisch prüfen weiter den ganzen Satz (dort muss das Partizip ohnehin direkt folgen). Partizip II = kleingeschrieben und
-  - `ge…t` / `ge…en`, optional nach trennbarer Vorsilbe (gebaut, gefunden, angepasst, eingegriffen) – außer Infinitiven wie „gehen, geben, aufgeben“ und Adjektiven wie „gesamt…, gemeinsam…“,
-  - oder untrennbare Vorsilbe `be-, er-, ver-, zer-, ent-, emp-, miss-` + `…t` (verletzt, erkannt) – außer „bereit, ernst, bekannt …“,
-  - oder Fremdwort auf `-iert`.
-  - Grenzen: Partizipien wie „beschlossen, vergessen“ werden nicht erkannt (gleich dem Infinitiv); finite Formen wie „erzählt“ können Fehltreffer geben. Zustandspassiv („ist gebaut“) zählt nicht.
-  - Kennzahl: Anteil der Sätze.
-- Je Indikator eine aufklappbare Liste der Fundstellen (max. 10); Klick markiert die Stelle im Dokument.
-
-## Projektstruktur (Ziel)
+`<code>` steht für de, en, es, fr, it, nl, pl, pt, cs, ru.
 
 ```
 src/
-  analysis/            # reine Logik, kein Office.js
-    tokenize.ts        # Wörter, Sätze
-    syllables.ts       # Silbenzählung
-    syllables-en.ts    # Silbenzählung Englisch
-    syllables-es.ts    # Silbenzählung Spanisch
-    syllables-it.ts    # Silbenzählung Italienisch
-    syllables-nl.ts    # Silbenzählung Niederländisch
-    syllables-fr.ts    # Silbenzählung Französisch
-    syllables-pt.ts    # Silbenzählung Portugiesisch
-    syllables-pl.ts    # Silbenzählung Polnisch
-    syllables-cs.ts    # Silbenzählung Tschechisch
-    syllables-ru.ts    # Silbenzählung Russisch
-    formulas.ts        # Amstad, WSTF1, LIX
-    style.ts           # Nominalstil, Füllwörter, Passiv (V2)
-    index.ts           # analyzeText(text): AnalysisResult
-    compare.ts         # Ausgangswert anlegen/prüfen, Vorher-Nachher-Vergleich
-    abbreviations.ts   # Abkürzungsliste
-    fillerWords.ts     # Füllwortliste (V2)
+  analysis/              # reine Logik, kein Office.js
+    tokenize.ts          # Wörter, Sätze
+    syllables.ts         # Silbenzählung Deutsch
+    syllables-<code>.ts  # Silbenzählung der übrigen Sprachen
+    formulas.ts          # Formeln und Einordnungen (alle Sprachen)
+    style.ts             # Nominalstil, Füllwörter, Passiv-Verdacht
+    index.ts             # analyzeText(text, profile): AnalysisResult
+    compare.ts           # Ausgangswert anlegen/prüfen, Vorher-Nachher-Vergleich
+    abbreviations.ts     # deutsche Abkürzungsliste
+    fillerWords.ts       # deutsche Füllwortliste
     languages/
-      types.ts         # LanguageProfile und zugehörige Typen
-      index.ts         # Register: getProfile, AVAILABLE_LANGUAGES
-      de.ts            # Sprachprofil Deutsch
-      de-passive.ts    # Passiv-Heuristik Deutsch
-      en.ts            # Sprachprofil Englisch
-      en-passive.ts    # Passiv-Heuristik Englisch
-      es.ts            # Sprachprofil Spanisch
-      es-passive.ts    # Passiv-Heuristik Spanisch
-      it.ts            # Sprachprofil Italienisch
-      it-passive.ts    # Passiv-Heuristik Italienisch
-      nl.ts            # Sprachprofil Niederländisch
-      nl-passive.ts    # Passiv-Heuristik Niederländisch
-      fr.ts            # Sprachprofil Französisch
-      fr-passive.ts    # Passiv-Heuristik Französisch
-      pt.ts            # Sprachprofil Portugiesisch
-      pt-passive.ts    # Passiv-Heuristik Portugiesisch
-      pl.ts            # Sprachprofil Polnisch
-      pl-passive.ts    # Passiv-Heuristik Polnisch
-      cs.ts            # Sprachprofil Tschechisch
-      cs-passive.ts    # Passiv-Heuristik Tschechisch
-      ru.ts            # Sprachprofil Russisch
-      ru-passive.ts    # Passiv-Heuristik Russisch
-      shared.ts        # gemeinsame Formeln (LIX)
+      types.ts           # LanguageProfile und zugehörige Typen
+      index.ts           # Register: getProfile, AVAILABLE_LANGUAGES, initialLanguage
+      <code>.ts          # Sprachprofil
+      <code>-passive.ts  # Passiv-Heuristik (und secondaryPassive, wo vorhanden)
+      shared.ts          # LIX, nfc-Hilfen
   i18n/
-    de.ts              # deutsche UI-Texte; daraus der Typ Messages
-    en.ts              # englische UI-Texte (Typ Messages)
-    index.ts           # UI-Sprache ermitteln, t() liefert die aktiven Texte
+    de.ts                # deutsche UI-Texte; daraus der Typ Messages
+    en.ts                # englische UI-Texte (Typ Messages)
+    index.ts             # UI-Sprache ermitteln, t() liefert die aktiven Texte
   taskpane/
-    taskpane.html
-    taskpane.css
-    taskpane.ts        # Steuerung: Bedienelemente, Analyse, Vergleich
-    word.ts            # einzige Office.js-Schicht: Text lesen, markieren, Einstellungen
-    render.ts          # Anzeige (DOM), Dokumenttext nur per textContent
-    format.ts          # Zahlen-/Formelformatierung (rein, getestet)
-    search.ts          # Suchtexte für body.search (rein, getestet)
-    highlight.ts       # Planung der Satz-Hervorhebung (rein, getestet)
-    paragraphs.ts      # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
-    export.ts          # Export als Markdown/Text (rein, getestet)
-  commands/            # Ribbon-Befehle (vom Generator)
+    taskpane.html, taskpane.css
+    taskpane.ts          # Steuerung: Bedienelemente, Analyse, Vergleich
+    word.ts              # einzige Office.js-Schicht: Text lesen, markieren, Einstellungen
+    render.ts            # Anzeige (DOM), Dokumenttext nur per textContent
+    format.ts            # Zahlen-/Formelformatierung, Sprachnamen (rein, getestet)
+    search.ts            # Suchtexte für body.search (rein, getestet)
+    highlight.ts         # Planung der Satz-Hervorhebung (rein, getestet)
+    paragraphs.ts        # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
+    export.ts            # Export als Markdown/Text (rein, getestet)
+  commands/              # Ribbon-Befehle (vom Generator)
 tests/
-  syllables.test.ts
-  tokenize.test.ts
-  formulas.test.ts
-  analyze.test.ts
-  compare.test.ts
-  style.test.ts
-  taskpane.test.ts     # format.ts, search.ts
-  render.test.ts       # Anzeige mit jsdom
-  highlight.test.ts
-  paragraphs.test.ts
-  export.test.ts
-  i18n.test.ts         # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
-  languages.test.ts    # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
-  languages-ui.test.ts # „vorläufig“ und Hinweiskarten (Testprofil)
-  core.test.ts         # sprachneutrale Kernlogik: Schriften, geschützte Leerzeichen
-  analysis-language.test.ts # Analysesprache: Vorbelegung, Ausgangswert, kein Vergleich über Sprachgrenzen
-  syllables-en.test.ts # englische Silbentabelle
-  english.test.ts      # englisches Profil: Formeln, Ampel, Textregeln, Abkürzungen, Stil-Hinweise
-  fixtures-en.test.ts  # englische Fixtures (tests/fixtures/en/) mit Referenzwerten
-  syllables-es.test.ts # spanische Silbentabelle
-  spanish.test.ts      # spanisches Profil: Formeln, INFLESZ, Textregeln, Stil-Hinweise
-  fixtures-es.test.ts  # spanische Fixtures (tests/fixtures/es/)
-  syllables-it.test.ts # italienische Silbentabelle
-  italian.test.ts      # italienisches Profil
-  fixtures-it.test.ts  # italienische Fixtures (tests/fixtures/it/)
-  syllables-nl.test.ts # niederländische Silbentabelle
-  dutch.test.ts        # niederländisches Profil
-  fixtures-nl.test.ts  # niederländische Fixtures (tests/fixtures/nl/)
-  syllables-fr.test.ts # französische Silbentabelle
-  french.test.ts       # französisches Profil
-  fixtures-fr.test.ts  # französische Fixtures (tests/fixtures/fr/)
-  syllables-pt.test.ts # portugiesische Silbentabelle
-  portuguese.test.ts   # portugiesisches Profil
-  fixtures-pt.test.ts  # portugiesische Fixtures (tests/fixtures/pt/)
-  syllables-pl.test.ts # polnische Silbentabelle
-  polish.test.ts       # polnisches Profil
-  fixtures-pl.test.ts  # polnische Fixtures (tests/fixtures/pl/)
-  syllables-cs.test.ts # tschechische Silbentabelle
-  czech.test.ts        # tschechisches Profil
-  fixtures-cs.test.ts  # tschechische Fixtures (tests/fixtures/cs/)
-  syllables-ru.test.ts # russische Silbentabelle
-  russian.test.ts      # russisches Profil
-  fixtures-ru.test.ts  # russische Fixtures (tests/fixtures/ru/)
-  fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
-  fixtures/            # Beispieltexte mit erwarteten Werten
-manifest.xml
+  syllables.test.ts, tokenize.test.ts, formulas.test.ts, analyze.test.ts,
+  compare.test.ts, style.test.ts            # Deutsch und Kernlogik
+  core.test.ts           # sprachneutrale Kernlogik: Schriften, geschützte Leerzeichen
+  taskpane.test.ts       # format.ts, search.ts
+  render.test.ts         # Anzeige mit jsdom
+  highlight.test.ts, paragraphs.test.ts, export.test.ts
+  i18n.test.ts           # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
+  languages.test.ts      # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
+  languages-ui.test.ts   # „vorläufig“ und Hinweiskarten (Testprofil)
+  analysis-language.test.ts # Analysesprache: Vorbelegung, Reihenfolge, Ausgangswert, kein Vergleich über Sprachgrenzen
+  syllables-<code>.test.ts  # Silbentabelle je Sprache
+  english.test.ts, spanish.test.ts, italian.test.ts, dutch.test.ts, french.test.ts,
+  portuguese.test.ts, polish.test.ts, czech.test.ts, russian.test.ts  # Profil je Sprache
+  fixtures-<code>.test.ts   # Fixtures je Sprache
+  fixture-suite.ts       # gemeinsamer Fixture-Test (fixtureSuite)
+  fixtures/              # <code>/ mit Texten und Referenzwerten; texts.ts mit deutschen Beispieltexten
+.github/workflows/deploy.yml  # Tests, Build, Veröffentlichung auf GitHub Pages
+manifest.xml             # Entwicklerversion (localhost)
 ```
 
 `AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, fourPlusSyllableWords, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
 
 ## Arbeitsweise
 
-1. Zuerst `src/analysis/` mit Tests vollständig umsetzen und grün bekommen – ohne Word.
-2. Danach Task Pane anbinden und in Word per `npm start` testen.
-3. Kleine, überprüfbare Schritte. Nach jeder Änderung an der Analyse: `npm test`.
-4. Bei Unsicherheit zu einer Formel oder einem Grenzwert: nachfragen statt raten, und die Quelle im Code angeben.
+1. Änderungen an der Analyse zuerst in `src/analysis/` mit Tests umsetzen (ohne Word), danach die Anzeige.
+2. Kleine, überprüfbare Schritte. Nach jeder Änderung `npm test`, `npm run lint` und `npx tsc --noEmit`; vor einer Veröffentlichung auch `npm run build`.
+3. Bei Unsicherheit zu einer Formel oder einem Grenzwert: nachfragen statt raten, und die Quelle im Code angeben. Formeln mit Status `unverified` bleiben so, bis die Quelle geprüft ist.
+4. Erwartungswerte in Tests (Silbentabellen, Fixtures) nur nach Rücksprache ändern.
+5. CLAUDE.md und README bei neuen Funktionen oder Sprachen nachziehen.
 
 ## Befehle
 
@@ -529,7 +489,7 @@ npm install          # Abhängigkeiten
 npm start            # Dev-Server + Word mit Sideloading starten
 npm stop             # Sideloading beenden
 npm run build        # Produktionsbuild
-npm test             # Unit-Tests (Analyse)
+npm test             # Tests (Vitest)
 npm run validate     # Manifest prüfen
 npm run lint         # Linting
 ```
@@ -539,7 +499,7 @@ npm run lint         # Linting
 - Immer `Word.run(async (context) => { … await context.sync(); })` verwenden; Eigenschaften vor dem Lesen mit `.load("text")` laden.
 - Große Dokumente: Text über `body.text` in einem Rutsch lesen statt Absatz für Absatz synchronisieren.
 - Fehler (z. B. Dokument gesperrt, keine Berechtigung) abfangen und verständlich im Task Pane anzeigen.
-- Für die Ursachen-Ansicht (V1) und die Satz-Hervorhebung (V2): `body.search()` hat eine Längenbegrenzung des Suchstrings (255 Zeichen) – bei langen Sätzen nur den Satzanfang suchen, ggf. über Absatz-Ranges lokalisieren.
+- Für die Ursachen-Ansicht und die Satz-Hervorhebung: `body.search()` hat eine Längenbegrenzung des Suchstrings (255 Zeichen) – bei langen Sätzen nur den Satzanfang suchen, ggf. über Absatz-Ranges lokalisieren.
 - Ausgangswert für den Vorher-Nachher-Vergleich: `Office.context.document.settings.set(…)` + `saveAsync()`; die Einstellungen werden erst beim Speichern des Dokuments dauerhaft.
 
 ## Nicht-Ziele
