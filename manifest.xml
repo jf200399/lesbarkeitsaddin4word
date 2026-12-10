@@ -3,9 +3,22 @@
   <Id>22f76f76-005e-4047-92f4-4669a653bbbe</Id>
   <Version>1.0.0.0</Version>
   <ProviderName>Lesbarkeits-Add-in</ProviderName>
-  <DefaultLocale>de-DE</DefaultLocale>
-  <DisplayName DefaultValue="Lesbarkeit"/>
-  <Description DefaultValue="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+  <!-- Englisch als Standard, Deutsch als Override (Office-Anzeigesprache de-* → Deutsch, sonst Englisch). -->
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Readability">
+    <Override Locale="de-DE" Value="Lesbarkeit"/>
+    <Override Locale="de-AT" Value="Lesbarkeit"/>
+    <Override Locale="de-CH" Value="Lesbarkeit"/>
+    <Override Locale="de-LU" Value="Lesbarkeit"/>
+    <Override Locale="de-LI" Value="Lesbarkeit"/>
+  </DisplayName>
+  <Description DefaultValue="Checks the readability of German texts (Flesch according to Amstad, Wiener Sachtextformel, LIX). The analysis runs entirely on your device.">
+    <Override Locale="de-DE" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-AT" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-CH" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-LU" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-LI" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+  </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
   <SupportUrl DefaultValue="https://localhost:3000/taskpane.html"/>
@@ -74,13 +87,43 @@
         <bt:Url id="Taskpane.Url" DefaultValue="https://localhost:3000/taskpane.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="GetStarted.Title" DefaultValue="Lesbarkeit prüfen"/>
-        <bt:String id="LesbarkeitGroup.Label" DefaultValue="Lesbarkeit"/>
-        <bt:String id="TaskpaneButton.Label" DefaultValue="Lesbarkeit prüfen"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Check readability">
+          <bt:Override Locale="de-DE" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-AT" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-CH" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-LU" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-LI" Value="Lesbarkeit prüfen"/>
+        </bt:String>
+        <bt:String id="LesbarkeitGroup.Label" DefaultValue="Readability">
+          <bt:Override Locale="de-DE" Value="Lesbarkeit"/>
+          <bt:Override Locale="de-AT" Value="Lesbarkeit"/>
+          <bt:Override Locale="de-CH" Value="Lesbarkeit"/>
+          <bt:Override Locale="de-LU" Value="Lesbarkeit"/>
+          <bt:Override Locale="de-LI" Value="Lesbarkeit"/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="Check readability">
+          <bt:Override Locale="de-DE" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-AT" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-CH" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-LU" Value="Lesbarkeit prüfen"/>
+          <bt:Override Locale="de-LI" Value="Lesbarkeit prüfen"/>
+        </bt:String>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
-        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+        <bt:String id="GetStarted.Description" DefaultValue="The add-in has been loaded. You will find the “Check readability” button on the Home tab.">
+          <bt:Override Locale="de-DE" Value="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
+          <bt:Override Locale="de-AT" Value="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
+          <bt:Override Locale="de-CH" Value="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
+          <bt:Override Locale="de-LU" Value="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
+          <bt:Override Locale="de-LI" Value="Das Add-in wurde geladen. Auf der Registerkarte „Start“ finden Sie die Schaltfläche „Lesbarkeit prüfen“."/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Opens the pane for analyzing the readability of the selection or the entire document.">
+          <bt:Override Locale="de-DE" Value="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+          <bt:Override Locale="de-AT" Value="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+          <bt:Override Locale="de-CH" Value="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+          <bt:Override Locale="de-LU" Value="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+          <bt:Override Locale="de-LI" Value="Öffnet den Bereich zur Lesbarkeitsanalyse für die Markierung oder das gesamte Dokument."/>
+        </bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

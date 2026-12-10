@@ -48,7 +48,7 @@ describe("exportMarkdown", () => {
   it("enthält Index-Tabelle mit Ampel", () => {
     expect(md).toContain("| Index | Wert | Einordnung | Ampel |");
     expect(md).toContain("| --- | --- | --- | --- |");
-    expect(md).toMatch(/\| Flesch \(Amstad\) \| [\d,]+ \| .+ \| (grün|gelb|rot) \|/);
+    expect(md).toMatch(/\| Flesch \(Amstad\) \| [\d,]+ \| .+ \| (leicht|mittel|schwer) \|/);
     expect(md).toMatch(/\| LIX \| [\d,]+ \|/);
   });
 
@@ -116,7 +116,7 @@ describe("exportText", () => {
     expect(text).toContain("Rohwerte\n--------");
     expect(text).toMatch(/^Sätze: \d+$/m);
     expect(text).toMatch(
-      /^Flesch \(Amstad\): Wert [\d,]+ · Einordnung .+ · Ampel (grün|gelb|rot)$/m
+      /^Flesch \(Amstad\): Wert [\d,]+ · Einordnung .+ · Ampel (leicht|mittel|schwer)$/m
     );
     expect(text).not.toContain("|");
     expect(text).not.toContain("##");

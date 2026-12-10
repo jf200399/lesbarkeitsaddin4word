@@ -16,32 +16,32 @@
   </head>
 
   <body>
+    <!-- Texte mit data-i18n werden beim Start in der Oberflächensprache gesetzt (src/i18n). -->
     <header>
-      <h1>Lesbarkeit</h1>
+      <h1 data-i18n="title">Lesbarkeit</h1>
     </header>
 
-    <section id="sideload-msg" class="notice">
-      Dieses Add-in läuft nur in Microsoft Word. Bitte über Word öffnen (z. B. mit
-      <code>npm start</code>).
+    <section id="sideload-msg" class="notice" data-i18n="sideload">
+      Dieses Add-in läuft nur in Microsoft Word. Bitte über Word öffnen (z. B. mit npm start).
     </section>
 
     <main id="app-body" hidden>
       <fieldset class="scope">
-        <legend>Analysieren</legend>
+        <legend data-i18n="scopeLegend">Analysieren</legend>
         <label
           ><input type="radio" name="scope" id="scope-selection" value="selection" checked />
-          Markierung</label
+          <span data-i18n="scopeSelection">Markierung</span></label
         >
         <label
-          ><input type="radio" name="scope" id="scope-document" value="document" /> Gesamtes
-          Dokument</label
+          ><input type="radio" name="scope" id="scope-document" value="document" />
+          <span data-i18n="scopeDocument">Gesamtes Dokument</span></label
         >
       </fieldset>
       <label class="option">
         <input type="checkbox" id="exclude-headings" />
-        Überschriften und Listen ausschließen
+        <span data-i18n="excludeHeadings">Überschriften und Listen ausschließen</span>
       </label>
-      <button type="button" id="analyze" class="primary">Analysieren</button>
+      <button type="button" id="analyze" class="primary" data-i18n="analyze">Analysieren</button>
 
       <p id="status" class="status" role="status" hidden></p>
 
@@ -50,19 +50,21 @@
       <section id="comparison"></section>
 
       <section id="export" class="export" hidden>
-        <h2>Ergebnis exportieren</h2>
+        <h2 data-i18n="exportHeading">Ergebnis exportieren</h2>
         <div class="actions">
-          <button type="button" id="export-markdown" class="secondary">
+          <button type="button" id="export-markdown" class="secondary" data-i18n="exportMarkdown">
             Als Markdown kopieren
           </button>
-          <button type="button" id="export-text" class="secondary">Als Text kopieren</button>
+          <button type="button" id="export-text" class="secondary" data-i18n="exportText">
+            Als Text kopieren
+          </button>
         </div>
-        <p class="hint">
+        <p class="hint" data-i18n="exportHint">
           Kopiert die letzte Analyse in die Zwischenablage, mit Vorher-Nachher-Vergleich, wenn ein
           Ausgangswert gemerkt ist.
         </p>
         <div id="export-fallback" hidden>
-          <p class="hint">
+          <p class="hint" data-i18n="exportFallback">
             Die Zwischenablage ist hier nicht erreichbar. Bitte den Text markieren (Strg+A) und
             kopieren (Strg+C):
           </p>
@@ -71,28 +73,28 @@
       </section>
 
       <section id="highlight" class="highlight">
-        <h2>Lange Sätze hervorheben</h2>
+        <h2 data-i18n="highlightHeading">Lange Sätze hervorheben</h2>
         <label class="threshold">
-          Sätze ab
+          <span data-i18n="highlightBefore">Sätze ab</span>
           <input type="number" id="highlight-min-words" min="5" max="100" step="1" />
-          Wörtern
+          <span data-i18n="highlightAfter">Wörtern</span>
         </label>
         <div class="actions">
-          <button type="button" id="highlight-apply" class="secondary">
+          <button type="button" id="highlight-apply" class="secondary" data-i18n="highlightApply">
             Im Dokument hervorheben
           </button>
-          <button type="button" id="highlight-remove" class="secondary">
+          <button type="button" id="highlight-remove" class="secondary" data-i18n="highlightRemove">
             Hervorhebungen entfernen
           </button>
         </div>
-        <p class="hint">
+        <p class="hint" data-i18n="highlightHint">
           Gilt für das gesamte Dokument (gelb), bei aktiver Option ohne Überschriften und Listen.
           Sätze, die schon farbig hervorgehoben sind, werden übersprungen. „Entfernen“ nimmt nur die
           Hervorhebungen dieses Add-ins zurück.
         </p>
       </section>
 
-      <footer>
+      <footer data-i18n="footer">
         Die Indizes messen nur Satz- und Wortlänge. Sie zeigen, wo Sätze oder Wörter auffällig lang
         sind – ein besserer Wert bedeutet nicht automatisch einen besseren Text. Die Analyse läuft
         vollständig lokal; kein Text verlässt das Gerät.

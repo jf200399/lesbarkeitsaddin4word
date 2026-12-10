@@ -3,7 +3,7 @@
  * Texte aus dem Dokument werden ausschließlich über textContent eingefügt (kein innerHTML).
  */
 
-/* global document, HTMLElement, HTMLButtonElement, Node */
+/* global document, Document, HTMLElement, HTMLButtonElement, Node */
 
 import {
   type AnalysisResult,
@@ -13,19 +13,45 @@ import {
   type WordCount,
 } from "../analysis";
 import { type Baseline, type Comparison, textStart } from "../analysis/compare";
+import { type Messages, t } from "../i18n";
 import type { ExcludedParagraphs } from "./paragraphs";
 import {
   assessmentLabel,
+  excludedSummary,
+  fleschLabel,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
-  excludedSummary,
   formulaLines,
+  lixLabel,
+  metricLabel,
   rawValueRows,
+  schoolGradeLabel,
   scopeLabel,
   trafficColor,
+  trafficLabel,
 } from "./format";
+
+/** Schlüssel der festen HTML-Texte (Attribut data-i18n). */
+export type StaticTextKey = keyof Messages["html"];
+
+/**
+ * Setzt die festen Texte im HTML (Elemente mit data-i18n="schlüssel"), den Titel und
+ * das lang-Attribut in der aktuellen Oberflächensprache. Liefert unbekannte Schlüssel zurück.
+ */
+export function applyStaticTexts(doc: Document): string[] {
+  const m = t();
+  const unknown: string[] = [];
+  doc.documentElement.lang = m.htmlLang;
+  doc.title = m.html.title;
+  for (const element of Array.from(doc.querySelectorAll<HTMLElement>("[data-i18n]"))) {
+    const key = element.dataset.i18n ?? "";
+    if (key in m.html) element.textContent = m.html[key as StaticTextKey];
+    else unknown.push(key);
+  }
+  return unknown;
+}
 
 type Child = Node | string | null | undefined | false;
 
@@ -62,18 +88,22 @@ export interface ResultHandlers {
   onWordClick: (word: string) => void;
 }
 
-function indexCard(
-  name: string,
-  rating: Rating,
-  valueText: string,
-  explanation: string
-): HTMLElement {
+function indexCard(name: string, rating: Rating, label: string, explanation: string): HTMLElement {
   const card = h(
     "div",
     "card",
-    h("div", "card-name", name),
-    h("div", "card-value", valueText),
-    h("div", "card-label", rating.label),
+    h(
+      "div",
+      "card-head",
+      h("span", "card-name", name),
+      h(
+        "span",
+        `card-traffic ${rating.traffic}`,
+        `${t().trafficLabel}: ${trafficLabel(rating.traffic)}`
+      )
+    ),
+    h("div", "card-value", formatNumber(rating.value, 1)),
+    h("div", "card-label", label),
     h("div", "card-explanation", explanation)
   );
   card.style.borderLeftColor = trafficColor(rating.traffic);
@@ -90,7 +120,7 @@ function rawValuesTable(r: AnalysisResult): HTMLElement {
 }
 
 function detailsSection(r: AnalysisResult): HTMLElement {
-  const details = h("details", "details", h("summary", undefined, "Details: Formeln und WSTF 2–4"));
+  const details = h("details", "details", h("summary", undefined, t().formulas.detailsSummary));
   for (const line of formulaLines(r)) {
     details.append(
       h(
@@ -103,58 +133,37 @@ function detailsSection(r: AnalysisResult): HTMLElement {
       )
     );
   }
-  details.append(
-    h(
-      "p",
-      "hint",
-      "MS = Anteil Wörter mit ≥ 3 Silben, SL = ASL = Ø Wörter pro Satz, IW = Anteil Wörter mit > 6 Buchstaben, " +
-        "ES = Anteil einsilbiger Wörter (jeweils in Prozent). Eingesetzte Werte sind gerundet. " +
-        "WSTF 2–4 sind Varianten der Wiener Sachtextformel mit weniger Größen; maßgeblich ist WSTF 1."
-    )
-  );
+  details.append(h("p", "hint", t().formulas.legend));
   return details;
 }
 
 function causesSection(r: AnalysisResult, handlers: ResultHandlers): HTMLElement {
-  const section = h("section", "causes", h("h2", undefined, "Wo fällt etwas auf?"));
-  section.append(h("p", "hint", "Ein Klick markiert die Stelle im Dokument (erster Treffer)."));
+  const m = t();
+  const section = h("section", "causes", h("h2", undefined, m.results.causesHeading));
+  section.append(h("p", "hint", m.results.causesHint));
 
-  section.append(h("h3", undefined, "Längste Sätze"));
+  section.append(h("h3", undefined, m.results.longestSentences));
   const sentences = h("ol", "cause-list");
   for (const s of r.longestSentences) {
-    const b = button(
-      "",
-      "cause",
-      () => handlers.onSentenceClick(s.text),
-      "Satz im Dokument markieren"
-    );
+    const b = button("", "cause", () => handlers.onSentenceClick(s.text), m.results.markSentence);
     b.append(
       h("span", "cause-text", textStart(s.text, 70)),
-      h("span", "cause-count", `${formatNumber(s.words, 0)} Wörter`)
+      h("span", "cause-count", m.words(s.words))
     );
     sentences.append(h("li", undefined, b));
   }
   section.append(sentences);
 
-  section.append(h("h3", undefined, "Häufigste lange Wörter"));
+  section.append(h("h3", undefined, m.results.frequentLongWords));
   if (r.frequentLongWords.length === 0) {
-    section.append(h("p", "hint", "Keine Wörter mit ≥ 3 Silben oder > 6 Buchstaben."));
+    section.append(h("p", "hint", m.results.noLongWords));
   } else {
     const words = h("ol", "cause-list");
     for (const w of r.frequentLongWords) {
-      const b = button(
-        "",
-        "cause",
-        () => handlers.onWordClick(w.word),
-        "Wort im Dokument markieren"
-      );
+      const b = button("", "cause", () => handlers.onWordClick(w.word), m.results.markWord);
       b.append(
         h("span", "cause-text", w.word),
-        h(
-          "span",
-          "cause-count",
-          `${formatNumber(w.count, 0)}× · ${w.syllables} Silben · ${w.letters} Buchstaben`
-        )
+        h("span", "cause-count", m.results.longWordInfo(w.count, w.syllables, w.letters))
       );
       words.append(h("li", undefined, b));
     }
@@ -167,11 +176,8 @@ function causesSection(r: AnalysisResult, handlers: ResultHandlers): HTMLElement
 function wordList(words: WordCount[], onClick: (word: string) => void): HTMLElement {
   const list = h("ol", "cause-list");
   for (const w of words) {
-    const b = button("", "cause", () => onClick(w.word), "Wort im Dokument markieren");
-    b.append(
-      h("span", "cause-text", w.word),
-      h("span", "cause-count", `${formatNumber(w.count, 0)}×`)
-    );
+    const b = button("", "cause", () => onClick(w.word), t().results.markWord);
+    b.append(h("span", "cause-text", w.word), h("span", "cause-count", t().times(w.count)));
     list.append(h("li", undefined, b));
   }
   return list;
@@ -190,7 +196,7 @@ function styleIndicator(
     h("summary", undefined, h("span", "style-title", title), h("span", "style-value", summary))
   );
   details.append(h("p", "hint", explanation));
-  details.append(content ?? h("p", "hint", "Keine Fundstellen."));
+  details.append(content ?? h("p", "hint", t().style.noMatches));
   return details;
 }
 
@@ -199,31 +205,23 @@ function styleSection(
   sentenceCount: number,
   handlers: ResultHandlers
 ): HTMLElement {
-  const section = h("section", "style", h("h2", undefined, "Stil-Hinweise"));
-  section.append(
-    h(
-      "p",
-      "hint",
-      "Einfache Heuristiken – sie zeigen Auffälligkeiten, keine Fehler, und können sich irren. " +
-        "Ein Klick auf einen Eintrag markiert die Stelle im Dokument."
-    )
-  );
+  const m = t().style;
+  const section = h("section", "style", h("h2", undefined, m.heading));
+  section.append(h("p", "hint", `${m.hint} ${m.clickHint}`));
 
   section.append(
     styleIndicator(
-      "Nominalstil",
-      `${formatPercent(style.nominalShare)} · ${formatNumber(style.nominalWords, 0)} Wörter`,
-      "Substantive auf -ung, -heit, -keit, -ität, -ion, -ismus, -nis (auch im Plural). " +
-        "Viele davon machen Texte oft abstrakt – manchmal ist ein Verb anschaulicher.",
+      m.nominal.title,
+      m.wordShare(formatPercent(style.nominalShare), style.nominalWords),
+      m.nominal.explanation,
       style.frequentNominalWords.length > 0
         ? wordList(style.frequentNominalWords, handlers.onWordClick)
         : null
     ),
     styleIndicator(
-      "Füllwörter",
-      `${formatPercent(style.fillerShare)} · ${formatNumber(style.fillerWords, 0)} Wörter`,
-      "Wörter wie „eigentlich“, „quasi“, „sozusagen“ (Liste in fillerWords.ts). " +
-        "Oft verzichtbar, manchmal aber bewusst gesetzt.",
+      m.filler.title,
+      m.wordShare(formatPercent(style.fillerShare), style.fillerWords),
+      m.filler.explanation,
       style.frequentFillerWords.length > 0
         ? wordList(style.frequentFillerWords, handlers.onWordClick)
         : null
@@ -238,7 +236,7 @@ function styleSection(
         "",
         "cause",
         () => handlers.onSentenceClick(sentence),
-        "Satz im Dokument markieren"
+        t().results.markSentence
       );
       b.append(h("span", "cause-text", textStart(sentence, 70)));
       passiveList.append(h("li", undefined, b));
@@ -246,10 +244,9 @@ function styleSection(
   }
   section.append(
     styleIndicator(
-      "Passiv-Verdacht",
-      `${formatNumber(style.passiveSentences, 0)} von ${formatNumber(sentenceCount, 0)} Sätzen · ${formatPercent(style.passiveShare)}`,
-      "Sätze mit einer Form von „werden“ und einem mutmaßlichen Partizip II („wird geprüft“). " +
-        "Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
+      m.passive.title,
+      m.sentenceShare(style.passiveSentences, sentenceCount, formatPercent(style.passiveShare)),
+      m.passive.explanation,
       passiveList
     )
   );
@@ -262,23 +259,19 @@ export function renderResults(
   handlers: ResultHandlers,
   excluded: ExcludedParagraphs | null = null
 ): void {
+  const m = t();
   container.replaceChildren();
 
   if (excluded) container.append(h("p", "info", excludedSummary(excluded)));
 
   if (!r.fleschAmstad || !r.wstf1 || !r.lix) {
-    container.append(h("p", "notice", "Der Text enthält keine Wörter, die sich auswerten lassen."));
+    container.append(h("p", "notice", m.results.noWords));
     return;
   }
 
   if (r.isShortText) {
     container.append(
-      h(
-        "p",
-        "notice",
-        `Der Text hat nur ${formatNumber(r.words, 0)} Wörter. Unter ${MIN_WORDS_FOR_RELIABLE_INDICES} Wörtern ` +
-          "sind die Indizes wenig aussagekräftig – ein einzelner Satz verschiebt sie stark."
-      )
+      h("p", "notice", m.results.shortText(r.words, MIN_WORDS_FOR_RELIABLE_INDICES))
     );
   }
 
@@ -287,25 +280,15 @@ export function renderResults(
       "div",
       "cards",
       indexCard(
-        "Flesch (Amstad)",
+        m.cards.flesch.name,
         r.fleschAmstad,
-        formatNumber(r.fleschAmstad.value, 1),
-        "0–100, höher = leichter lesbar. Aus Satzlänge und Silben pro Wort."
+        fleschLabel(r.fleschAmstad),
+        m.cards.flesch.explanation
       ),
-      indexCard(
-        "Wiener Sachtextformel",
-        r.wstf1,
-        formatNumber(r.wstf1.value, 1),
-        "Ungefähre Schulstufe, für die der Text geeignet ist (4 = sehr leicht, 15 = sehr schwer)."
-      ),
-      indexCard(
-        "LIX",
-        r.lix,
-        formatNumber(r.lix.value, 1),
-        "Ø Satzlänge + Anteil Wörter mit > 6 Buchstaben. Niedriger = leichter."
-      )
+      indexCard(m.cards.wstf.name, r.wstf1, schoolGradeLabel(r.wstf1), m.cards.wstf.explanation),
+      indexCard(m.cards.lix.name, r.lix, lixLabel(r.lix), m.cards.lix.explanation)
     ),
-    h("h2", undefined, "Rohwerte"),
+    h("h2", undefined, m.raw.heading),
     rawValuesTable(r),
     detailsSection(r),
     causesSection(r, handlers),
@@ -323,31 +306,36 @@ export interface ComparisonHandlers {
 }
 
 function baselineInfo(b: Baseline): HTMLElement {
+  const m = t();
   return h(
     "div",
     "baseline-info",
     h(
       "div",
       undefined,
-      `Ausgangswert vom ${formatDateTime(b.createdAt)} · ${scopeLabel(b.scope)}` +
-        (b.excludesHeadingsAndLists ? " ohne Überschriften und Listen" : "") +
-        ` · ${formatNumber(b.words, 0)} Wörter`
+      m.comparison.baselineInfo(
+        formatDateTime(b.createdAt),
+        scopeLabel(b.scope),
+        b.excludesHeadingsAndLists,
+        b.words
+      )
     ),
-    h("div", "baseline-text", `„${b.textStart}“`)
+    h("div", "baseline-text", m.quote(b.textStart))
   );
 }
 
 function comparisonTable(c: Comparison): HTMLElement {
+  const m = t().comparison;
   const table = h(
     "table",
     "comparison",
     h(
       "tr",
       undefined,
-      h("th", undefined, "Kennzahl"),
-      h("th", "num", "vorher"),
-      h("th", "num", "jetzt"),
-      h("th", "num", "Differenz")
+      h("th", undefined, m.metric),
+      h("th", "num", m.before),
+      h("th", "num", m.now),
+      h("th", "num", m.delta)
     )
   );
   for (const row of c.rows) {
@@ -363,7 +351,7 @@ function comparisonTable(c: Comparison): HTMLElement {
       h(
         "tr",
         row.assessment === null ? "raw-row" : "index-row",
-        h("th", undefined, row.label),
+        h("th", undefined, metricLabel(row.key)),
         h("td", "num", fmt(row.baseline)),
         h("td", "num", fmt(row.current)),
         deltaCell
@@ -384,67 +372,34 @@ export function renderComparison(
   canSetBaseline: boolean,
   handlers: ComparisonHandlers
 ): void {
-  container.replaceChildren(h("h2", undefined, "Vorher-Nachher"));
+  const m = t().comparison;
+  container.replaceChildren(h("h2", undefined, m.heading));
 
   if (!baseline) {
-    container.append(
-      h(
-        "p",
-        "hint",
-        "Merken Sie die aktuelle Analyse als Ausgangswert, überarbeiten Sie den Text und analysieren Sie erneut. " +
-          "Der Ausgangswert wird mit dem Dokument gespeichert."
-      )
-    );
+    container.append(h("p", "hint", m.intro));
   } else {
     container.append(baselineInfo(baseline));
     if (comparison) {
       if (comparison.exclusionChanged) {
-        container.append(
-          h(
-            "p",
-            "notice",
-            "Achtung: Beim Ausgangswert waren Überschriften und Listen " +
-              (baseline.excludesHeadingsAndLists ? "ausgeschlossen" : "eingeschlossen") +
-              ", bei der aktuellen Analyse " +
-              (baseline.excludesHeadingsAndLists ? "eingeschlossen" : "ausgeschlossen") +
-              ". Der Vergleich ist nur bedingt aussagekräftig."
-          )
-        );
+        container.append(h("p", "notice", m.exclusionChanged(baseline.excludesHeadingsAndLists)));
       }
       if (comparison.scopeChanged) {
-        container.append(
-          h(
-            "p",
-            "notice",
-            `Achtung: Der Ausgangswert bezieht sich auf ${scopeLabel(baseline.scope)}, ` +
-              "die aktuelle Analyse auf einen anderen Bereich. Der Vergleich ist nur bedingt aussagekräftig."
-          )
-        );
+        container.append(h("p", "notice", m.scopeChanged(scopeLabel(baseline.scope))));
       }
-      container.append(
-        comparisonTable(comparison),
-        h(
-          "p",
-          "hint",
-          "„leichter“/„schwerer“ bezieht sich nur auf Satz- und Wortlänge. Rohwerte werden nicht bewertet."
-        )
-      );
+      container.append(comparisonTable(comparison), h("p", "hint", m.deltaHint));
     } else {
-      container.append(
-        h("p", "hint", "Analysieren Sie erneut, um mit dem Ausgangswert zu vergleichen.")
-      );
+      container.append(h("p", "hint", m.analyzeAgain));
     }
   }
 
   const actions = h("div", "actions");
   const setButton = button(
-    baseline ? "Aktuelle Analyse als neuen Ausgangswert merken" : "Als Ausgangswert merken",
+    baseline ? m.setNewBaseline : m.setBaseline,
     "secondary",
     handlers.onSetBaseline
   ) as HTMLButtonElement;
   setButton.disabled = !canSetBaseline;
   actions.append(setButton);
-  if (baseline)
-    actions.append(button("Ausgangswert verwerfen", "secondary", handlers.onClearBaseline));
+  if (baseline) actions.append(button(m.clearBaseline, "secondary", handlers.onClearBaseline));
   container.append(actions);
 }

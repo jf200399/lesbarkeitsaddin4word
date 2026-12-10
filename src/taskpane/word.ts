@@ -6,6 +6,7 @@
 
 /* global Office, Word */
 
+import { t } from "../i18n";
 import { type AnalysisScope, type Baseline, parseBaseline } from "../analysis/compare";
 import type { HighlightTarget } from "./highlight";
 import { type ExcludedParagraphs, type ParagraphInfo, filterParagraphs } from "./paragraphs";
@@ -274,7 +275,7 @@ export async function highlightSentences(targets: HighlightTarget[]): Promise<Hi
     const mark = (range: Word.Range, target: HighlightTarget) => {
       const control = range.insertContentControl();
       control.tag = HIGHLIGHT_TAG;
-      control.title = `Langer Satz (${target.words} Wörter)`;
+      control.title = t().highlightControlTitle(target.words);
       control.appearance = Word.ContentControlAppearance.hidden;
       control.font.highlightColor = HIGHLIGHT_COLOR;
     };

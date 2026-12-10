@@ -37,9 +37,12 @@ export type MetricKey =
   | "fillerShare"
   | "passiveShare";
 
+/*
+ * Die Bezeichnungen der Kennzahlen stehen in der Oberflächensprache in src/i18n/
+ * (Schlüssel = MetricKey).
+ */
 interface MetricDefinition {
   key: MetricKey;
-  label: string;
   /** Nachkommastellen für Anzeige und Bewertung der Differenz. */
   decimals: number;
   /** Welche Richtung als besser gilt; null = Differenz ohne Wertung (Rohwerte). */
@@ -54,75 +57,65 @@ interface MetricDefinition {
 export const METRICS: readonly MetricDefinition[] = [
   {
     key: "fleschAmstad",
-    label: "Flesch (Amstad)",
     decimals: 1,
     better: "higher",
     get: (r) => r.fleschAmstad?.value ?? null,
   },
   {
     key: "wstf1",
-    label: "Wiener Sachtextformel 1",
     decimals: 1,
     better: "lower",
     get: (r) => r.wstf1?.value ?? null,
   },
   {
     key: "wstf2",
-    label: "Wiener Sachtextformel 2",
     decimals: 1,
     better: "lower",
     get: (r) => r.wstf2?.value ?? null,
   },
   {
     key: "wstf3",
-    label: "Wiener Sachtextformel 3",
     decimals: 1,
     better: "lower",
     get: (r) => r.wstf3?.value ?? null,
   },
   {
     key: "wstf4",
-    label: "Wiener Sachtextformel 4",
     decimals: 1,
     better: "lower",
     get: (r) => r.wstf4?.value ?? null,
   },
-  { key: "lix", label: "LIX", decimals: 1, better: "lower", get: (r) => r.lix?.value ?? null },
-  { key: "sentences", label: "Sätze", decimals: 0, better: null, get: (r) => r.sentences },
-  { key: "words", label: "Wörter", decimals: 0, better: null, get: (r) => r.words },
-  { key: "syllables", label: "Silben", decimals: 0, better: null, get: (r) => r.syllables },
-  { key: "characters", label: "Zeichen", decimals: 0, better: null, get: (r) => r.characters },
+  { key: "lix", decimals: 1, better: "lower", get: (r) => r.lix?.value ?? null },
+  { key: "sentences", decimals: 0, better: null, get: (r) => r.sentences },
+  { key: "words", decimals: 0, better: null, get: (r) => r.words },
+  { key: "syllables", decimals: 0, better: null, get: (r) => r.syllables },
+  { key: "characters", decimals: 0, better: null, get: (r) => r.characters },
   {
     key: "avgSentenceLength",
-    label: "Ø Wörter pro Satz",
     decimals: 1,
     better: null,
     get: (r) => r.avgSentenceLength,
   },
   {
     key: "avgSyllablesPerWord",
-    label: "Ø Silben pro Wort",
     decimals: 2,
     better: null,
     get: (r) => r.avgSyllablesPerWord,
   },
   {
     key: "longWordShare",
-    label: "Anteil langer Wörter (%)",
     decimals: 1,
     better: null,
     get: (r) => r.longWordShare,
   },
   {
     key: "polysyllableShare",
-    label: "Anteil Wörter ≥ 3 Silben (%)",
     decimals: 1,
     better: null,
     get: (r) => r.polysyllableShare,
   },
   {
     key: "monosyllableShare",
-    label: "Anteil einsilbiger Wörter (%)",
     decimals: 1,
     better: null,
     get: (r) => r.monosyllableShare,
@@ -130,21 +123,18 @@ export const METRICS: readonly MetricDefinition[] = [
   // Stil-Hinweise: ebenfalls ohne Wertung (Heuristiken)
   {
     key: "nominalShare",
-    label: "Nominalstil (% der Wörter)",
     decimals: 1,
     better: null,
     get: (r) => r.style.nominalShare,
   },
   {
     key: "fillerShare",
-    label: "Füllwörter (% der Wörter)",
     decimals: 1,
     better: null,
     get: (r) => r.style.fillerShare,
   },
   {
     key: "passiveShare",
-    label: "Passiv-Verdacht (% der Sätze)",
     decimals: 1,
     better: null,
     get: (r) => r.style.passiveShare,
@@ -168,7 +158,6 @@ export type Assessment = "better" | "worse" | "unchanged" | null;
 
 export interface ComparisonRow {
   key: MetricKey;
-  label: string;
   decimals: number;
   baseline: number | null;
   current: number | null;
@@ -267,7 +256,6 @@ export function compareWithBaseline(
 
     return {
       key: metric.key,
-      label: metric.label,
       decimals: metric.decimals,
       baseline: before,
       current: after,

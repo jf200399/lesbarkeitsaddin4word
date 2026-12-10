@@ -183,8 +183,38 @@ button:focus-visible {
   column-gap: 8px;
 }
 
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
 .card-name {
   font-weight: 600;
+}
+
+/* Ampel als Wort – die Farbe ist nie das einzige Signal */
+.card-traffic {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.card-traffic.green {
+  background: #107c10;
+  color: #fff;
+}
+
+.card-traffic.yellow {
+  background: #e8b100;
+  color: #000;
+}
+
+.card-traffic.red {
+  background: #c50f1f;
+  color: #fff;
 }
 
 .card-value {

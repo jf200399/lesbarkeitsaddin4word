@@ -13,34 +13,34 @@ describe("fleschAmstad", () => {
     // 180 − 15 − 58,5 × 1,8 = 59,7
     const result = fleschAmstad(15, 1.8);
     expect(result.value).toBeCloseTo(59.7, 10);
-    expect(result.label).toBe("mittelschwer");
+    expect(result.band).toBe("fairlyDifficult");
   });
 
   it("begrenzt auf 0–100 und behält den unbegrenzten Wert", () => {
     const high = fleschAmstad(4.5, 1); // 180 − 4,5 − 58,5 = 117
     expect(high.value).toBe(100);
     expect(high.unclampedValue).toBeCloseTo(117, 10);
-    expect(high.label).toBe("sehr leicht");
+    expect(high.band).toBe("veryEasy");
 
     const low = fleschAmstad(40, 2.5); // 180 − 40 − 146,25 = −6,25
     expect(low.value).toBe(0);
     expect(low.unclampedValue).toBeCloseTo(-6.25, 10);
-    expect(low.label).toBe("sehr schwer (wissenschaftlich)");
+    expect(low.band).toBe("veryDifficult");
   });
 
   it.each([
-    [29.9, "sehr schwer (wissenschaftlich)"],
-    [30, "schwer"],
-    [49.9, "schwer"],
-    [50, "mittelschwer"],
-    [60, "mittel"],
-    [70, "mittelleicht"],
-    [80, "leicht"],
-    [89.9, "leicht"],
-    [90, "sehr leicht"],
-  ])("ordnet %d als „%s“ ein (Grenzwert gehört zur höheren Stufe)", (value, label) => {
+    [29.9, "veryDifficult"],
+    [30, "difficult"],
+    [49.9, "difficult"],
+    [50, "fairlyDifficult"],
+    [60, "standard"],
+    [70, "fairlyEasy"],
+    [80, "easy"],
+    [89.9, "easy"],
+    [90, "veryEasy"],
+  ])("ordnet %d als %s ein (Grenzwert gehört zur höheren Stufe)", (value, band) => {
     // ASW = 0 → Wert = 180 − ASL
-    expect(fleschAmstad(180 - value, 0).label).toBe(label);
+    expect(fleschAmstad(180 - value, 0).band).toBe(band);
   });
 
   it.each([
@@ -55,10 +55,10 @@ describe("fleschAmstad", () => {
   });
 
   it("ordnet den angezeigten (gerundeten) Wert ein", () => {
-    // 59,96 wird als „60,0“ angezeigt → grün und „mittel“
+    // 59,96 wird als „60,0“ angezeigt → grün und „mittel“ (standard)
     const result = fleschAmstad(180 - 59.96, 0);
     expect(result.traffic).toBe("green");
-    expect(result.label).toBe("mittel");
+    expect(result.band).toBe("standard");
   });
 });
 
@@ -68,7 +68,7 @@ describe("wienerSachtextformel1", () => {
     // = 3,87 + 2,508 + 3,891 − 1,635 − 0,875 = 7,759
     const result = wienerSachtextformel1(20, 15, 30, 50);
     expect(result.value).toBeCloseTo(7.759, 10);
-    expect(result.label).toBe("≈ Schulstufe 8");
+    expect(result.grade).toBe(8);
     expect(result.traffic).toBe("green");
   });
 
@@ -108,7 +108,7 @@ describe("wienerSachtextformel2–4", () => {
     // 5,488 + 3,984 − 1,693 = 7,779
     const result = wienerSachtextformel4(20, 15);
     expect(result.value).toBeCloseTo(7.779, 10);
-    expect(result.label).toBe("≈ Schulstufe 8");
+    expect(result.grade).toBe(8);
     expect(result.traffic).toBe("green"); // 7,8 < 8
   });
 });
@@ -117,19 +117,19 @@ describe("lix", () => {
   it("berechnet ASL + Anteil langer Wörter in Prozent", () => {
     const result = lix(12, 25);
     expect(result.value).toBe(37);
-    expect(result.label).toBe("leicht");
+    expect(result.band).toBe("easy");
   });
 
   it.each([
-    [39.9, "leicht", "green"],
-    [40, "mittel", "yellow"],
-    [49.9, "mittel", "yellow"],
-    [50, "schwer", "red"],
-    [59.9, "schwer", "red"],
-    [60, "sehr schwer (Fachtext)", "red"],
-  ])("ordnet %d als „%s“ / %s ein", (value, label, traffic) => {
+    [39.9, "easy", "green"],
+    [40, "medium", "yellow"],
+    [49.9, "medium", "yellow"],
+    [50, "difficult", "red"],
+    [59.9, "difficult", "red"],
+    [60, "veryDifficult", "red"],
+  ])("ordnet %d als %s / %s ein", (value, band, traffic) => {
     const result = lix(value, 0);
-    expect(result.label).toBe(label);
+    expect(result.band).toBe(band);
     expect(result.traffic).toBe(traffic);
   });
 });

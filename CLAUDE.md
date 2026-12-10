@@ -8,6 +8,8 @@ Vorbild ist das Blablameter, aber mit **offengelegten, nachvollziehbaren Formeln
 
 Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release geplant, Verteilung per Sideloading.
 
+**Mehrsprachigkeit:** Der schrittweise Ausbau auf weitere Oberflächen- und Analysesprachen ist in [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md) beschrieben. Phasen strikt nacheinander umsetzen; nach jeder Phase anhalten und auf Freigabe warten.
+
 ## Grundsätze
 
 - **Alles läuft lokal.** Kein Text verlässt das Gerät, keine externen APIs, kein Tracking, keine KI-Dienste.
@@ -15,7 +17,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - **Transparenz.** Neben jedem Index werden die Rohwerte angezeigt (Sätze, Wörter, Silben, Ø Satzlänge usw.).
 - **Ehrliche Einordnung.** Die Indizes messen nur Satz- und Wortlänge. Das Add-in soll zeigen, wo diese auffällig sind, aber nicht suggerieren, dass ein besserer Wert automatisch einen besseren Text bedeutet. Formulierungen im UI entsprechend vorsichtig wählen (z. B. „längere Sätze als …“ statt „schlechter Text“).
 - **Berechnungslogik ist von Office.js getrennt** und als reines TypeScript-Modul testbar (läuft auch in Node ohne Word).
-- UI-Texte und Code-Kommentare auf Deutsch, Bezeichner (Variablen, Funktionen) auf Englisch.
+- Code-Kommentare auf Deutsch, Bezeichner (Variablen, Funktionen) auf Englisch. UI-Texte stehen in `src/i18n/` (Deutsch und Englisch, siehe „Oberflächensprache“).
 
 ## Technischer Rahmen
 
@@ -25,6 +27,17 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - Tests: **Jest** (oder Vitest) für das Berechnungsmodul.
 - UI: schlichtes HTML/CSS, optional Fluent UI Web Components. Kein schweres Framework nötig; React nur, falls die UI deutlich wächst.
 - Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
+
+### Oberflächensprache (Phase 0a der Roadmap)
+
+- UI-Sprache = Office-Anzeigesprache (`Office.context.displayLanguage`), Rückfall `navigator.language`. Beginnt der Wert mit `de` → Deutsch, sonst Englisch. Keine manuelle Umschaltung.
+- Alle sichtbaren Texte in `src/i18n/de.ts` und `src/i18n/en.ts`. Der Typ `Messages` wird aus `de` abgeleitet; `en` muss dieselben Schlüssel haben (TypeScript-Fehler sonst). Keine fest verdrahteten Texte in HTML oder TS: Feste HTML-Texte tragen `data-i18n="schlüssel"` (Schlüssel unter `html`), der Test prüft, dass kein Text außerhalb solcher Elemente steht.
+- Die Analyse (`src/analysis/`) liefert keine UI-Texte, sondern Schlüssel: Flesch und LIX `band`, die Wiener Sachtextformeln `grade`, der Vergleich nur `key` je Kennzahl. Die Texte dazu liefert `format.ts` (`fleschLabel`, `lixLabel`, `schoolGradeLabel`, `metricLabel`).
+- Zahlen und Datum über `Intl.NumberFormat` / `Intl.DateTimeFormat` mit fester Locale je UI-Sprache (`de-DE`: 56,9 – `en-US`: 56.9), auch die Koeffizienten in den Formeln.
+- Ampel immer zusätzlich als Wort: leicht/mittel/schwer bzw. easy/medium/hard.
+- Formelnamen (Flesch (Amstad), Wiener Sachtextformel, LIX) und die Größen ASL, ASW, MS, SL, IW, ES bleiben in beiden Sprachen gleich.
+- Für die Entwicklung: `FORCED_UI_LANGUAGE` in `src/i18n/index.ts` (in Word) oder `taskpane.html?uiLang=en` (im Browser). Für die Auslieferung muss die Konstante `null` sein (Test).
+- Manifest: `DefaultLocale` en-US mit englischen Texten; deutsche Texte als `Override` bzw. `bt:Override` für de-DE, de-AT, de-CH, de-LU und de-LI (DisplayName, Description, Gruppe, Button, Tooltip, GetStarted). `ProviderName` lässt sich nicht lokalisieren. Nach Manifest-Änderungen den Office-Cache leeren (`%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\`).
 
 ## Funktionsumfang
 
@@ -126,7 +139,7 @@ Damit die drei Indizes zusammenpassen, gilt für alle eine dreistufige Ampel. Gr
 | Wiener Sachtextformel (alle vier) – niedriger ist leichter | unter 8 | 8 bis unter 11 | ab 11 |
 | LIX – niedriger ist leichter | unter 40 | 40 bis unter 50 | ab 50 |
 
-Die Textstufen (z. B. Flesch „mittelschwer“, LIX „sehr schwer (Fachtext)“) bleiben daneben bestehen.
+Die Textstufen (z. B. Flesch „mittelschwer“, LIX „sehr schwer (Fachtext)“) bleiben daneben bestehen. Die Ampel erscheint zusätzlich als Wort (leicht/mittel/schwer), damit die Farbe nie das einzige Signal ist.
 
 Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im Kommentar.
 
@@ -209,6 +222,10 @@ src/
     compare.ts         # Ausgangswert anlegen/prüfen, Vorher-Nachher-Vergleich
     abbreviations.ts   # Abkürzungsliste
     fillerWords.ts     # Füllwortliste (V2)
+  i18n/
+    de.ts              # deutsche UI-Texte; daraus der Typ Messages
+    en.ts              # englische UI-Texte (Typ Messages)
+    index.ts           # UI-Sprache ermitteln, t() liefert die aktiven Texte
   taskpane/
     taskpane.html
     taskpane.css
@@ -233,11 +250,12 @@ tests/
   highlight.test.ts
   paragraphs.test.ts
   export.test.ts
+  i18n.test.ts         # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungstexte; für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `traffic` (`green` / `yellow` / `red`).
+`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungen als Schlüssel (`band` bzw. `grade`, Texte in `src/i18n/`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `traffic` (`green` / `yellow` / `red`).
 
 ## Arbeitsweise
 

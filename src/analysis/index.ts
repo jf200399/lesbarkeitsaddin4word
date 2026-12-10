@@ -6,7 +6,8 @@
 
 import {
   type FleschRating,
-  type Rating,
+  type LixRating,
+  type SchoolGradeRating,
   fleschAmstad,
   lix,
   wienerSachtextformel1,
@@ -18,7 +19,15 @@ import { type StyleResult, analyzeStyle } from "./style";
 import { countSyllables } from "./syllables";
 import { type TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
 
-export type { FleschRating, Rating } from "./formulas";
+export type {
+  FleschBand,
+  FleschRating,
+  LixBand,
+  LixRating,
+  Rating,
+  SchoolGradeRating,
+  TrafficLight,
+} from "./formulas";
 export type { TokenizeOptions } from "./tokenize";
 export type { StyleResult, WordCount } from "./style";
 
@@ -82,12 +91,12 @@ export interface AnalysisResult {
 
   // Indizes; null, wenn der Text keine Wörter enthält
   fleschAmstad: FleschRating | null;
-  wstf1: Rating | null;
+  wstf1: SchoolGradeRating | null;
   /** WSTF2–4 nur für die Details-Ansicht. */
-  wstf2: Rating | null;
-  wstf3: Rating | null;
-  wstf4: Rating | null;
-  lix: Rating | null;
+  wstf2: SchoolGradeRating | null;
+  wstf3: SchoolGradeRating | null;
+  wstf4: SchoolGradeRating | null;
+  lix: LixRating | null;
 
   // Ursachen-Ansicht
   /** Die längsten Sätze, absteigend nach Wortzahl; bei Gleichstand in Textreihenfolge. */

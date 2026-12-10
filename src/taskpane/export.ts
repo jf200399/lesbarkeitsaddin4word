@@ -1,6 +1,6 @@
 /*
  * Export der Ergebnisse als Markdown oder reiner Text (zum Kopieren).
- * Rein, ohne DOM und Office.js – testbar in Node.
+ * Rein, ohne DOM und Office.js – testbar in Node. Sprache = Oberflächensprache.
  *
  * Der Inhalt wird einmal als neutrale Struktur (Blöcke) aufgebaut und dann
  * als Markdown oder Text ausgegeben – beide Formate enthalten dasselbe.
@@ -8,15 +8,20 @@
 
 import type { AnalysisResult } from "../analysis";
 import { textStart, type AnalysisScope, type Comparison } from "../analysis/compare";
+import { t } from "../i18n";
 import {
   assessmentLabel,
   excludedSummary,
+  fleschLabel,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
   formulaLines,
+  lixLabel,
+  metricLabel,
   rawValueRows,
+  schoolGradeLabel,
   scopeLabel,
   trafficLabel,
 } from "./format";
@@ -41,57 +46,53 @@ type Block =
 /** Länge der Satzanfänge im Export. */
 const SENTENCE_START_LENGTH = 100;
 
-const DISCLAIMER =
-  "Die Indizes messen nur Satz- und Wortlänge. Sie zeigen, wo Sätze oder Wörter auffällig lang sind – " +
-  "ein besserer Wert bedeutet nicht automatisch einen besseren Text.";
-
 function buildBlocks(input: ExportInput): Block[] {
+  const m = t();
+  const x = m.export;
   const { result: r, comparison } = input;
-  const blocks: Block[] = [{ kind: "heading", level: 1, text: "Lesbarkeitsanalyse" }];
+  const blocks: Block[] = [{ kind: "heading", level: 1, text: x.title }];
 
-  let context = `Analysiert am ${formatDateTime(input.analyzedAt.toISOString())}: ${scopeLabel(input.scope)}.`;
-  if (input.fellBackToDocument) context += " (Die Markierung war leer.)";
+  let context = x.analyzedAt(
+    formatDateTime(input.analyzedAt.toISOString()),
+    scopeLabel(input.scope)
+  );
+  if (input.fellBackToDocument) context += ` ${x.selectionWasEmpty}`;
   blocks.push({ kind: "paragraph", text: context });
   if (input.excluded) blocks.push({ kind: "paragraph", text: excludedSummary(input.excluded) });
 
   if (!r.fleschAmstad || !r.wstf1 || !r.lix) {
-    blocks.push({
-      kind: "paragraph",
-      text: "Der Text enthält keine Wörter, die sich auswerten lassen.",
-    });
+    blocks.push({ kind: "paragraph", text: m.results.noWords });
     return blocks;
   }
   if (r.isShortText) {
-    blocks.push({
-      kind: "paragraph",
-      text: `Hinweis: Der Text hat nur ${formatNumber(r.words, 0)} Wörter – die Indizes sind wenig aussagekräftig.`,
-    });
+    blocks.push({ kind: "paragraph", text: x.shortText(r.words) });
   }
 
+  const indexRow = (name: string, value: number, label: string, traffic: typeof r.lix.traffic) => [
+    name,
+    formatNumber(value, 1),
+    label,
+    trafficLabel(traffic),
+  ];
   blocks.push(
-    { kind: "heading", level: 2, text: "Indizes" },
+    { kind: "heading", level: 2, text: x.indices },
     {
       kind: "table",
-      head: ["Index", "Wert", "Einordnung", "Ampel"],
+      head: [x.index, x.value, x.rating, m.trafficLabel],
       rows: [
-        [
-          "Flesch (Amstad)",
-          formatNumber(r.fleschAmstad.value, 1),
-          r.fleschAmstad.label,
-          trafficLabel(r.fleschAmstad.traffic),
-        ],
-        [
-          "Wiener Sachtextformel 1",
-          formatNumber(r.wstf1.value, 1),
-          r.wstf1.label,
-          trafficLabel(r.wstf1.traffic),
-        ],
-        ["LIX", formatNumber(r.lix.value, 1), r.lix.label, trafficLabel(r.lix.traffic)],
+        indexRow(
+          m.metrics.fleschAmstad,
+          r.fleschAmstad.value,
+          fleschLabel(r.fleschAmstad),
+          r.fleschAmstad.traffic
+        ),
+        indexRow(m.metrics.wstf1, r.wstf1.value, schoolGradeLabel(r.wstf1), r.wstf1.traffic),
+        indexRow(m.metrics.lix, r.lix.value, lixLabel(r.lix), r.lix.traffic),
       ],
     },
-    { kind: "heading", level: 2, text: "Rohwerte" },
-    { kind: "table", head: ["Kennzahl", "Wert"], rows: rawValueRows(r) },
-    { kind: "heading", level: 2, text: "Formeln mit eingesetzten Werten" },
+    { kind: "heading", level: 2, text: m.raw.heading },
+    { kind: "table", head: [m.comparison.metric, x.value], rows: rawValueRows(r) },
+    { kind: "heading", level: 2, text: x.formulas },
     {
       kind: "list",
       ordered: false,
@@ -99,15 +100,15 @@ function buildBlocks(input: ExportInput): Block[] {
         (l) => `${l.name}: ${l.formula} → ${l.substituted}${l.note ? ` (${l.note})` : ""}`
       ),
     },
-    { kind: "heading", level: 2, text: "Längste Sätze" },
+    { kind: "heading", level: 2, text: m.results.longestSentences },
     {
       kind: "list",
       ordered: true,
       items: r.longestSentences.map(
-        (s) => `„${textStart(s.text, SENTENCE_START_LENGTH)}“ (${formatNumber(s.words, 0)} Wörter)`
+        (s) => `${m.quote(textStart(s.text, SENTENCE_START_LENGTH))} (${m.words(s.words)})`
       ),
     },
-    { kind: "heading", level: 2, text: "Häufigste lange Wörter" }
+    { kind: "heading", level: 2, text: m.results.frequentLongWords }
   );
   blocks.push(
     r.frequentLongWords.length > 0
@@ -115,45 +116,39 @@ function buildBlocks(input: ExportInput): Block[] {
           kind: "list",
           ordered: true,
           items: r.frequentLongWords.map(
-            (w) =>
-              `${w.word} (${formatNumber(w.count, 0)}×, ${w.syllables} Silben, ${w.letters} Buchstaben)`
+            (w) => `${w.word} ${x.longWordInfo(w.count, w.syllables, w.letters)}`
           ),
         }
-      : { kind: "paragraph", text: "Keine." }
+      : { kind: "paragraph", text: x.none }
   );
 
   const s = r.style;
   const top = (words: { word: string; count: number }[]) =>
-    words.length > 0
-      ? words.map((w) => `${w.word} (${formatNumber(w.count, 0)}×)`).join(", ")
-      : "–";
+    words.length > 0 ? words.map((w) => `${w.word} (${m.times(w.count)})`).join(", ") : "–";
   blocks.push(
-    { kind: "heading", level: 2, text: "Stil-Hinweise" },
-    {
-      kind: "paragraph",
-      text: "Einfache Heuristiken – sie zeigen Auffälligkeiten, keine Fehler, und können sich irren.",
-    },
+    { kind: "heading", level: 2, text: m.style.heading },
+    { kind: "paragraph", text: m.style.hint },
     {
       kind: "table",
-      head: ["Hinweis", "Anteil", "Häufigste Fundstellen"],
+      head: [x.hint, x.share, x.topMatches],
       rows: [
         [
-          "Nominalstil",
-          `${formatPercent(s.nominalShare)} der Wörter (${formatNumber(s.nominalWords, 0)})`,
+          m.style.nominal.title,
+          x.shareOfWords(formatPercent(s.nominalShare), s.nominalWords),
           top(s.frequentNominalWords),
         ],
         [
-          "Füllwörter",
-          `${formatPercent(s.fillerShare)} der Wörter (${formatNumber(s.fillerWords, 0)})`,
+          m.style.filler.title,
+          x.shareOfWords(formatPercent(s.fillerShare), s.fillerWords),
           top(s.frequentFillerWords),
         ],
         [
-          "Passiv-Verdacht",
-          `${formatPercent(s.passiveShare)} der Sätze (${formatNumber(s.passiveSentences, 0)} von ${formatNumber(r.sentences, 0)})`,
+          m.style.passive.title,
+          x.shareOfSentences(formatPercent(s.passiveShare), s.passiveSentences, r.sentences),
           s.passiveExamples.length > 0
             ? s.passiveExamples
                 .slice(0, 3)
-                .map((t) => `„${textStart(t, 60)}“`)
+                .map((e) => m.quote(textStart(e, 60)))
                 .join(", ")
             : "–",
         ],
@@ -164,28 +159,28 @@ function buildBlocks(input: ExportInput): Block[] {
   if (comparison) {
     const b = comparison.baseline;
     blocks.push(
-      { kind: "heading", level: 2, text: "Vorher-Nachher" },
+      { kind: "heading", level: 2, text: m.comparison.heading },
       {
         kind: "paragraph",
-        text:
-          `Ausgangswert vom ${formatDateTime(b.createdAt)}: ${scopeLabel(b.scope)}` +
-          (b.excludesHeadingsAndLists ? " ohne Überschriften und Listen" : "") +
-          `, ${formatNumber(b.words, 0)} Wörter, Textanfang „${b.textStart}“.`,
+        text: x.baseline(
+          formatDateTime(b.createdAt),
+          scopeLabel(b.scope),
+          b.excludesHeadingsAndLists,
+          b.words,
+          b.textStart
+        ),
       }
     );
     if (comparison.scopeChanged || comparison.exclusionChanged) {
-      blocks.push({
-        kind: "paragraph",
-        text: "Achtung: Ausgangswert und aktuelle Analyse beziehen sich auf unterschiedliche Textbereiche oder Einstellungen.",
-      });
+      blocks.push({ kind: "paragraph", text: x.baselineMismatch });
     }
     const fmt = (v: number | null, decimals: number) =>
       v === null ? "–" : formatNumber(v, decimals);
     blocks.push({
       kind: "table",
-      head: ["Kennzahl", "vorher", "jetzt", "Differenz"],
+      head: [m.comparison.metric, m.comparison.before, m.comparison.now, m.comparison.delta],
       rows: comparison.rows.map((row) => [
-        row.label,
+        metricLabel(row.key),
         fmt(row.baseline, row.decimals),
         fmt(row.current, row.decimals),
         row.delta === null
@@ -195,7 +190,7 @@ function buildBlocks(input: ExportInput): Block[] {
     });
   }
 
-  blocks.push({ kind: "paragraph", text: DISCLAIMER });
+  blocks.push({ kind: "paragraph", text: x.disclaimer });
   return blocks;
 }
 

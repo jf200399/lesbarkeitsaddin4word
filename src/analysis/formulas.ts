@@ -7,12 +7,28 @@
 /** Ampelfarbe: grün = leicht, gelb = mittel, rot = schwer lesbar (nur Satz- und Wortlänge). */
 export type TrafficLight = "green" | "yellow" | "red";
 
+/*
+ * Einordnungen werden als Schlüssel geliefert, nicht als Text – die Texte stehen
+ * in der Oberflächensprache in src/i18n/ (die Analyse kennt keine UI-Sprache).
+ */
+
+/** Einordnungsstufen nach Amstad, von schwer nach leicht. */
+export type FleschBand =
+  | "veryDifficult"
+  | "difficult"
+  | "fairlyDifficult"
+  | "standard"
+  | "fairlyEasy"
+  | "easy"
+  | "veryEasy";
+
+/** Einordnungsstufen des LIX. */
+export type LixBand = "easy" | "medium" | "difficult" | "veryDifficult";
+
 /** Einordnung eines Indexwertes. */
 export interface Rating {
   /** Berechneter Wert (bei Flesch auf 0–100 begrenzt). */
   value: number;
-  /** Einordnung als Text, z. B. „mittelschwer“. */
-  label: string;
   /** Ampel für die farbige Darstellung; Grenzwerte siehe CLAUDE.md. */
   traffic: TrafficLight;
 }
@@ -20,12 +36,23 @@ export interface Rating {
 export interface FleschRating extends Rating {
   /** Wert vor der Begrenzung auf 0–100. */
   unclampedValue: number;
+  band: FleschBand;
 }
 
-interface Band {
+/** Wiener Sachtextformeln: Wert ≈ Schulstufe. */
+export interface SchoolGradeRating extends Rating {
+  /** Gerundete Schulstufe. */
+  grade: number;
+}
+
+export interface LixRating extends Rating {
+  band: LixBand;
+}
+
+interface Band<K extends string> {
   /** Untergrenze (einschließlich). */
   min: number;
-  label: string;
+  band: K;
 }
 
 /**
@@ -40,12 +67,12 @@ function displayed(value: number): number {
  * Ordnet einen Wert in Stufen ein. Grenzen sind halboffen: ein Wert genau auf
  * einer Grenze gehört zur Stufe, die dort beginnt. `bands` aufsteigend nach `min` sortiert.
  */
-function bandLabel(value: number, bands: Band[]): string {
-  let label = bands[0].label;
+function bandOf<K extends string>(value: number, bands: Band<K>[]): K {
+  let result = bands[0].band;
   for (const band of bands) {
-    if (displayed(value) >= band.min) label = band.label;
+    if (displayed(value) >= band.min) result = band.band;
   }
-  return label;
+  return result;
 }
 
 /**
@@ -78,14 +105,14 @@ function trafficLight(
  * FRE_de = 180 − ASL − 58,5 × ASW, begrenzt auf 0–100. Höher = leichter.
  * Ampel (Festlegung im Projekt): grün ab 60, gelb 50 bis unter 60, rot unter 50.
  */
-const FLESCH_BANDS: Band[] = [
-  { min: 0, label: "sehr schwer (wissenschaftlich)" },
-  { min: 30, label: "schwer" },
-  { min: 50, label: "mittelschwer" },
-  { min: 60, label: "mittel" },
-  { min: 70, label: "mittelleicht" },
-  { min: 80, label: "leicht" },
-  { min: 90, label: "sehr leicht" },
+const FLESCH_BANDS: Band<FleschBand>[] = [
+  { min: 0, band: "veryDifficult" }, // sehr schwer (wissenschaftlich)
+  { min: 30, band: "difficult" }, // schwer
+  { min: 50, band: "fairlyDifficult" }, // mittelschwer
+  { min: 60, band: "standard" }, // mittel
+  { min: 70, band: "fairlyEasy" }, // mittelleicht
+  { min: 80, band: "easy" }, // leicht
+  { min: 90, band: "veryEasy" }, // sehr leicht
 ];
 
 /**
@@ -98,7 +125,7 @@ export function fleschAmstad(asl: number, asw: number): FleschRating {
   return {
     value,
     unclampedValue,
-    label: bandLabel(value, FLESCH_BANDS),
+    band: bandOf(value, FLESCH_BANDS),
     traffic: trafficLight(value, 60, 50, true),
   };
 }
@@ -118,7 +145,12 @@ export function fleschAmstad(asl: number, asw: number): FleschRating {
  * @param iw Prozentanteil der Wörter mit > 6 Buchstaben
  * @param es Prozentanteil einsilbiger Wörter
  */
-export function wienerSachtextformel1(ms: number, sl: number, iw: number, es: number): Rating {
+export function wienerSachtextformel1(
+  ms: number,
+  sl: number,
+  iw: number,
+  es: number
+): SchoolGradeRating {
   return schoolGrade(0.1935 * ms + 0.1672 * sl + 0.1297 * iw - 0.0327 * es - 0.875);
 }
 
@@ -131,17 +163,17 @@ export function wienerSachtextformel1(ms: number, sl: number, iw: number, es: nu
  */
 
 /** @see wienerSachtextformel1 für die Parameter */
-export function wienerSachtextformel2(ms: number, sl: number, iw: number): Rating {
+export function wienerSachtextformel2(ms: number, sl: number, iw: number): SchoolGradeRating {
   return schoolGrade(0.2007 * ms + 0.1682 * sl + 0.1373 * iw - 2.779);
 }
 
 /** @see wienerSachtextformel1 für die Parameter */
-export function wienerSachtextformel3(ms: number, sl: number): Rating {
+export function wienerSachtextformel3(ms: number, sl: number): SchoolGradeRating {
   return schoolGrade(0.2963 * ms + 0.1905 * sl - 1.1144);
 }
 
 /** @see wienerSachtextformel1 für die Parameter */
-export function wienerSachtextformel4(ms: number, sl: number): Rating {
+export function wienerSachtextformel4(ms: number, sl: number): SchoolGradeRating {
   return schoolGrade(0.2744 * ms + 0.2656 * sl - 1.693);
 }
 
@@ -149,10 +181,10 @@ export function wienerSachtextformel4(ms: number, sl: number): Rating {
  * Einordnung der Wiener Sachtextformeln als ungefähre Schulstufe.
  * Die Ampel gilt für alle vier Formeln gleich, angezeigt wird sie nur bei WSTF1.
  */
-function schoolGrade(value: number): Rating {
+function schoolGrade(value: number): SchoolGradeRating {
   return {
     value,
-    label: `≈ Schulstufe ${Math.round(value)}`,
+    grade: Math.round(value),
     traffic: trafficLight(value, 8, 11, false),
   };
 }
@@ -164,18 +196,18 @@ function schoolGrade(value: number): Rating {
  * Höher = schwerer.
  * Ampel (Festlegung im Projekt): grün unter 40, gelb 40 bis unter 50, rot ab 50.
  */
-const LIX_BANDS: Band[] = [
-  { min: -Infinity, label: "leicht" },
-  { min: 40, label: "mittel" },
-  { min: 50, label: "schwer" },
-  { min: 60, label: "sehr schwer (Fachtext)" },
+const LIX_BANDS: Band<LixBand>[] = [
+  { min: -Infinity, band: "easy" }, // leicht
+  { min: 40, band: "medium" }, // mittel
+  { min: 50, band: "difficult" }, // schwer
+  { min: 60, band: "veryDifficult" }, // sehr schwer (Fachtext)
 ];
 
 /**
  * @param asl durchschnittliche Satzlänge (Wörter / Sätze)
  * @param longWordShare Prozentanteil der Wörter mit > 6 Buchstaben
  */
-export function lix(asl: number, longWordShare: number): Rating {
+export function lix(asl: number, longWordShare: number): LixRating {
   const value = asl + longWordShare;
-  return { value, label: bandLabel(value, LIX_BANDS), traffic: trafficLight(value, 40, 50, false) };
+  return { value, band: bandOf(value, LIX_BANDS), traffic: trafficLight(value, 40, 50, false) };
 }

@@ -1,22 +1,32 @@
 /*
  * Formatierung für die Anzeige im Task Pane. Rein, ohne DOM und Office.js – testbar in Node.
+ * Zahlen, Datum und Texte folgen der Oberflächensprache (src/i18n).
  */
 
-import type { AnalysisResult } from "../analysis";
+import type { AnalysisResult, FleschRating, LixRating, SchoolGradeRating } from "../analysis";
 import type { TrafficLight } from "../analysis/formulas";
+import type { AnalysisScope, Assessment, MetricKey } from "../analysis/compare";
+import { t } from "../i18n";
 import type { ExcludedParagraphs } from "./paragraphs";
-import type { AnalysisScope, Assessment } from "../analysis/compare";
 
 const MINUS = "−";
 
-/** Zahl im deutschen Format mit fester Anzahl Nachkommastellen. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/** Zahl in der Oberflächensprache (de: 56,9 – en: 56.9) mit fester Anzahl Nachkommastellen. */
 export function formatNumber(value: number, decimals: number): string {
-  const text = value.toLocaleString("de-DE", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
+  const locale = t().locale;
+  const key = `${locale}|${decimals}`;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    numberFormats.set(key, format);
+  }
   // Typografisches Minus statt Bindestrich-Minus
-  return text.replace(/^-/, MINUS);
+  return format.format(value).replace(/^-/, MINUS);
 }
 
 /** Differenz mit Vorzeichen: „+1,2“, „−0,5“, „±0,0“. */
@@ -25,37 +35,44 @@ export function formatDelta(delta: number, decimals: number): string {
   return delta > 0 ? `+${formatNumber(delta, decimals)}` : formatNumber(delta, decimals);
 }
 
-/** Prozentwert mit einer Nachkommastelle: „44,4 %“. */
+/** Prozentwert mit einer Nachkommastelle: „44,4 %“ bzw. „44.4%“. */
 export function formatPercent(value: number): string {
-  return `${formatNumber(value, 1)} %`;
+  return t().percent(formatNumber(value, 1));
 }
 
 export function scopeLabel(scope: AnalysisScope): string {
-  return scope === "selection" ? "Markierung" : "gesamtes Dokument";
+  return t().scope[scope];
 }
 
-/** Datum und Uhrzeit: „10.12.2026, 15:30“. */
+/** Datum und Uhrzeit: „10.12.2026, 15:30“ bzw. „12/10/2026, 03:30 PM“. */
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("de-DE", {
+  return new Intl.DateTimeFormat(t().locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  });
+  }).format(new Date(iso));
 }
 
 export function assessmentLabel(assessment: Assessment): string {
-  switch (assessment) {
-    case "better":
-      return "leichter";
-    case "worse":
-      return "schwerer";
-    case "unchanged":
-      return "unverändert";
-    default:
-      return "";
-  }
+  return assessment === null ? "" : t().assessment[assessment];
+}
+
+export function metricLabel(key: MetricKey): string {
+  return t().metrics[key];
+}
+
+export function fleschLabel(rating: FleschRating): string {
+  return t().fleschBands[rating.band];
+}
+
+export function lixLabel(rating: LixRating): string {
+  return t().lixBands[rating.band];
+}
+
+export function schoolGradeLabel(rating: SchoolGradeRating): string {
+  return t().schoolGrade(rating.grade);
 }
 
 /** Ampelfarben (gut unterscheidbar, auch auf weißem Grund). */
@@ -69,6 +86,11 @@ export function trafficColor(traffic: TrafficLight): string {
   return TRAFFIC_COLORS[traffic];
 }
 
+/** Ampel als Wort (leicht/mittel/schwer) – die Farbe ist nie das einzige Signal. */
+export function trafficLabel(traffic: TrafficLight): string {
+  return t().traffic[traffic];
+}
+
 export interface FormulaLine {
   name: string;
   /** Formel mit Variablen. */
@@ -80,11 +102,15 @@ export interface FormulaLine {
 
 /**
  * Formeln mit eingesetzten Rohwerten für die Details-Ansicht.
+ * Koeffizienten und Werte im Zahlenformat der Oberflächensprache.
  * Liefert eine leere Liste, wenn der Text keine Wörter enthält.
  */
 export function formulaLines(r: AnalysisResult): FormulaLine[] {
   if (!r.fleschAmstad || !r.wstf1 || !r.wstf2 || !r.wstf3 || !r.wstf4 || !r.lix) return [];
 
+  const m = t();
+  /** Koeffizient mit seiner eigenen Zahl an Nachkommastellen. */
+  const c = (v: number) => formatNumber(v, (String(v).split(".")[1] ?? "").length);
   const n1 = (v: number) => formatNumber(v, 1);
   const n2 = (v: number) => formatNumber(v, 2);
   const asl = n1(r.avgSentenceLength);
@@ -95,45 +121,38 @@ export function formulaLines(r: AnalysisResult): FormulaLine[] {
   const flesch = r.fleschAmstad;
   return [
     {
-      name: "Flesch (Amstad)",
-      formula: "180 − ASL − 58,5 × ASW",
-      substituted: `180 − ${asl} − 58,5 × ${n2(r.avgSyllablesPerWord)} = ${n1(flesch.unclampedValue)}`,
+      name: m.metrics.fleschAmstad,
+      formula: `${c(180)} − ASL − ${c(58.5)} × ASW`,
+      substituted: `${c(180)} − ${asl} − ${c(58.5)} × ${n2(r.avgSyllablesPerWord)} = ${n1(flesch.unclampedValue)}`,
       note:
-        flesch.unclampedValue !== flesch.value
-          ? `auf den Bereich 0–100 begrenzt: ${n1(flesch.value)}`
-          : undefined,
+        flesch.unclampedValue !== flesch.value ? m.formulas.clamped(n1(flesch.value)) : undefined,
     },
     {
-      name: "Wiener Sachtextformel 1",
-      formula: "0,1935 × MS + 0,1672 × SL + 0,1297 × IW − 0,0327 × ES − 0,875",
-      substituted: `0,1935 × ${ms} + 0,1672 × ${asl} + 0,1297 × ${iw} − 0,0327 × ${es} − 0,875 = ${n1(r.wstf1.value)}`,
+      name: m.metrics.wstf1,
+      formula: `${c(0.1935)} × MS + ${c(0.1672)} × SL + ${c(0.1297)} × IW − ${c(0.0327)} × ES − ${c(0.875)}`,
+      substituted: `${c(0.1935)} × ${ms} + ${c(0.1672)} × ${asl} + ${c(0.1297)} × ${iw} − ${c(0.0327)} × ${es} − ${c(0.875)} = ${n1(r.wstf1.value)}`,
     },
     {
-      name: "Wiener Sachtextformel 2",
-      formula: "0,2007 × MS + 0,1682 × SL + 0,1373 × IW − 2,779",
-      substituted: `0,2007 × ${ms} + 0,1682 × ${asl} + 0,1373 × ${iw} − 2,779 = ${n1(r.wstf2.value)}`,
+      name: m.metrics.wstf2,
+      formula: `${c(0.2007)} × MS + ${c(0.1682)} × SL + ${c(0.1373)} × IW − ${c(2.779)}`,
+      substituted: `${c(0.2007)} × ${ms} + ${c(0.1682)} × ${asl} + ${c(0.1373)} × ${iw} − ${c(2.779)} = ${n1(r.wstf2.value)}`,
     },
     {
-      name: "Wiener Sachtextformel 3",
-      formula: "0,2963 × MS + 0,1905 × SL − 1,1144",
-      substituted: `0,2963 × ${ms} + 0,1905 × ${asl} − 1,1144 = ${n1(r.wstf3.value)}`,
+      name: m.metrics.wstf3,
+      formula: `${c(0.2963)} × MS + ${c(0.1905)} × SL − ${c(1.1144)}`,
+      substituted: `${c(0.2963)} × ${ms} + ${c(0.1905)} × ${asl} − ${c(1.1144)} = ${n1(r.wstf3.value)}`,
     },
     {
-      name: "Wiener Sachtextformel 4",
-      formula: "0,2744 × MS + 0,2656 × SL − 1,693",
-      substituted: `0,2744 × ${ms} + 0,2656 × ${asl} − 1,693 = ${n1(r.wstf4.value)}`,
+      name: m.metrics.wstf4,
+      formula: `${c(0.2744)} × MS + ${c(0.2656)} × SL − ${c(1.693)}`,
+      substituted: `${c(0.2744)} × ${ms} + ${c(0.2656)} × ${asl} − ${c(1.693)} = ${n1(r.wstf4.value)}`,
     },
     {
-      name: "LIX",
-      formula: "Wörter / Sätze + lange Wörter × 100 / Wörter",
+      name: m.metrics.lix,
+      formula: m.formulas.lixFormula,
       substituted: `${r.words} / ${r.sentences} + ${r.longWords} × 100 / ${r.words} = ${n1(r.lix.value)}`,
     },
   ];
-}
-
-/** Anzahl mit Einzahl/Mehrzahl: „1 Absatz“, „3 Absätze“. */
-export function countLabel(count: number, singular: string, plural: string): string {
-  return `${formatNumber(count, 0)} ${count === 1 ? singular : plural}`;
 }
 
 /**
@@ -142,45 +161,29 @@ export function countLabel(count: number, singular: string, plural: string): str
  */
 export function excludedSummary(excluded: ExcludedParagraphs): string {
   const total = excluded.headings + excluded.listItems;
-  if (total === 0) return "Ohne Überschriften und Listen: Es gab keine solchen Absätze.";
-  const parts: string[] = [];
-  if (excluded.headings > 0)
-    parts.push(countLabel(excluded.headings, "Überschrift/Titel", "Überschriften/Titel"));
-  if (excluded.listItems > 0)
-    parts.push(countLabel(excluded.listItems, "Listenpunkt", "Listenpunkte"));
-  return `Ohne Überschriften und Listen: ${countLabel(total, "Absatz", "Absätze")} ausgeschlossen (${parts.join(", ")}).`;
+  if (total === 0) return t().excluded.none;
+  return t().excluded.summary(total, excluded.headings, excluded.listItems);
 }
 
 /** Zeilen der Rohwert-Tabelle (Bezeichnung, Wert) – gemeinsam für Anzeige und Export. */
 export function rawValueRows(r: AnalysisResult): [string, string][] {
+  const raw = t().raw;
   return [
-    ["Sätze", formatNumber(r.sentences, 0)],
-    ["Wörter", formatNumber(r.words, 0)],
-    ["Silben", formatNumber(r.syllables, 0)],
-    ["Zeichen (ohne Leerzeichen)", formatNumber(r.characters, 0)],
-    ["Ø Wörter pro Satz (ASL)", formatNumber(r.avgSentenceLength, 1)],
-    ["Ø Silben pro Wort (ASW)", formatNumber(r.avgSyllablesPerWord, 2)],
+    [raw.sentences, formatNumber(r.sentences, 0)],
+    [raw.words, formatNumber(r.words, 0)],
+    [raw.syllables, formatNumber(r.syllables, 0)],
+    [raw.characters, formatNumber(r.characters, 0)],
+    [raw.asl, formatNumber(r.avgSentenceLength, 1)],
+    [raw.asw, formatNumber(r.avgSyllablesPerWord, 2)],
+    [raw.longWords, `${formatNumber(r.longWords, 0)} · ${formatPercent(r.longWordShare)}`],
     [
-      "Wörter mit > 6 Buchstaben (IW)",
-      `${formatNumber(r.longWords, 0)} · ${formatPercent(r.longWordShare)}`,
-    ],
-    [
-      "Wörter mit ≥ 3 Silben (MS)",
+      raw.polysyllables,
       `${formatNumber(r.polysyllables, 0)} · ${formatPercent(r.polysyllableShare)}`,
     ],
     [
-      "Einsilbige Wörter (ES)",
+      raw.monosyllables,
       `${formatNumber(r.monosyllables, 0)} · ${formatPercent(r.monosyllableShare)}`,
     ],
-    [
-      "Längster Satz",
-      r.longestSentence ? `${formatNumber(r.longestSentence.words, 0)} Wörter` : "–",
-    ],
+    [raw.longestSentence, r.longestSentence ? t().words(r.longestSentence.words) : "–"],
   ];
-}
-
-const TRAFFIC_LABELS: Record<TrafficLight, string> = { green: "grün", yellow: "gelb", red: "rot" };
-
-export function trafficLabel(traffic: TrafficLight): string {
-  return TRAFFIC_LABELS[traffic];
 }

@@ -3,7 +3,7 @@
  * analyzeText aufrufen, Ergebnis und Vorher-Nachher-Vergleich anzeigen.
  */
 
-/* global document, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, HTMLTextAreaElement, navigator, console */
+/* global document, window, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, HTMLTextAreaElement, navigator, console */
 
 import { type AnalysisResult, analyzeText } from "../analysis";
 import {
@@ -13,10 +13,17 @@ import {
   createBaseline,
 } from "../analysis/compare";
 import { type ExportInput, exportMarkdown, exportText } from "./export";
-import { formatNumber, scopeLabel } from "./format";
+import {
+  FORCED_UI_LANGUAGE,
+  detectUiLanguage,
+  forcedLanguageFromQuery,
+  setUiLanguage,
+  t,
+} from "../i18n";
+import { scopeLabel } from "./format";
 import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
 import type { ExcludedParagraphs } from "./paragraphs";
-import { renderComparison, renderResults } from "./render";
+import { applyStaticTexts, renderComparison, renderResults } from "./render";
 import { escapeForWordSearch, sentenceSearchCandidates } from "./search";
 import {
   highlightSentences,
@@ -92,7 +99,7 @@ function renderComparisonArea(): void {
 async function analyze(): Promise<void> {
   const analyzeButton = byId<HTMLButtonElement>("analyze");
   analyzeButton.disabled = true;
-  setStatus("Analysiere …");
+  setStatus(t().status.analyzing);
   try {
     const { text, scope, fellBackToDocument, excluded } = await readText(selectedScope(), {
       excludeHeadingsAndLists: excludeHeadingsAndLists(),
@@ -113,14 +120,10 @@ async function analyze(): Promise<void> {
     byId("export").hidden = false;
     byId("export-fallback").hidden = true;
 
-    setStatus(
-      fellBackToDocument
-        ? "Die Markierung war leer – analysiert wurde das gesamte Dokument."
-        : `Analysiert: ${scopeLabel(scope)}.`
-    );
+    setStatus(fellBackToDocument ? t().status.fellBack : t().status.analyzed(scopeLabel(scope)));
   } catch (error) {
     console.error(error);
-    setStatus(`Der Text konnte nicht gelesen werden: ${errorMessage(error)}`, "error");
+    setStatus(t().status.readError(errorMessage(error)), "error");
   } finally {
     analyzeButton.disabled = false;
   }
@@ -134,14 +137,11 @@ async function select(candidates: string[], isSentence: boolean): Promise<void> 
       isSentence ? { matchCase: true } : { matchCase: false, matchWholeWord: true }
     );
     if (!found) {
-      setStatus(
-        "Die Stelle wurde im Dokument nicht gefunden – vielleicht wurde der Text inzwischen geändert. Bitte erneut analysieren.",
-        "error"
-      );
+      setStatus(t().status.notFound, "error");
     }
   } catch (error) {
     console.error(error);
-    setStatus(`Die Stelle konnte nicht markiert werden: ${errorMessage(error)}`, "error");
+    setStatus(t().status.selectError(errorMessage(error)), "error");
   }
 }
 
@@ -157,15 +157,12 @@ async function setBaseline(): Promise<void> {
   try {
     await saveBaseline(newBaseline);
     baseline = newBaseline;
-    setStatus("Ausgangswert gemerkt. Er bleibt erhalten, wenn Sie das Dokument speichern.");
+    setStatus(t().status.baselineSaved);
   } catch (error) {
     // Im Speicher trotzdem merken, damit der Vergleich in dieser Sitzung funktioniert
     baseline = newBaseline;
     console.error(error);
-    setStatus(
-      `Ausgangswert gemerkt, konnte aber nicht im Dokument abgelegt werden: ${errorMessage(error)}`,
-      "error"
-    );
+    setStatus(t().status.baselineSaveError(errorMessage(error)), "error");
   }
   renderComparisonArea();
 }
@@ -174,13 +171,10 @@ async function clearBaseline(): Promise<void> {
   baseline = null;
   try {
     await removeBaseline();
-    setStatus("Ausgangswert verworfen.");
+    setStatus(t().status.baselineCleared);
   } catch (error) {
     console.error(error);
-    setStatus(
-      `Ausgangswert verworfen, aber nicht aus dem Dokument entfernt: ${errorMessage(error)}`,
-      "error"
-    );
+    setStatus(t().status.baselineClearError(errorMessage(error)), "error");
   }
   renderComparisonArea();
 }
@@ -204,43 +198,32 @@ function setHighlightButtonsDisabled(disabled: boolean): void {
   byId<HTMLButtonElement>("highlight-remove").disabled = disabled;
 }
 
-/** Anzahl mit Wort: „1 Satz“, „3 Sätze“. */
-function sentences(count: number): string {
-  return `${formatNumber(count, 0)} ${count === 1 ? "Satz" : "Sätze"}`;
-}
-
 async function applyHighlights(): Promise<void> {
   const minWords = highlightMinWords();
   if (minWords === null) {
-    setStatus(
-      `Bitte eine ganze Zahl von ${MIN_WORDS_LIMITS.min} bis ${MIN_WORDS_LIMITS.max} als Wortgrenze eingeben.`,
-      "error"
-    );
+    setStatus(t().status.invalidMinWords(MIN_WORDS_LIMITS.min, MIN_WORDS_LIMITS.max), "error");
     return;
   }
 
   setHighlightButtonsDisabled(true);
-  setStatus("Hebe lange Sätze hervor …");
+  setStatus(t().status.highlighting);
   try {
     const { text } = await readDocumentText({ excludeHeadingsAndLists: excludeHeadingsAndLists() });
     const targets = planHighlights(text, minWords);
     const outcome = await highlightSentences(targets);
     const problems = outcome.notFound + outcome.failed;
 
+    const m = t().status;
     const parts =
       targets.length === 0
-        ? [`Keine Sätze mit ${minWords} oder mehr Wörtern gefunden.`]
-        : [`${sentences(outcome.highlighted)} mit ${minWords} oder mehr Wörtern hervorgehoben.`];
-    if (outcome.skippedExisting > 0) {
-      parts.push(
-        `${sentences(outcome.skippedExisting)} übersprungen (schon farbig hervorgehoben).`
-      );
-    }
-    if (problems > 0) parts.push(`${sentences(problems)} ließen sich nicht markieren.`);
+        ? [m.noLongSentences(minWords)]
+        : [m.highlighted(outcome.highlighted, minWords)];
+    if (outcome.skippedExisting > 0) parts.push(m.skippedExisting(outcome.skippedExisting));
+    if (problems > 0) parts.push(m.highlightProblems(problems));
     setStatus(parts.join(" "), problems > 0 ? "error" : "info");
   } catch (error) {
     console.error(error);
-    setStatus(`Die Sätze konnten nicht hervorgehoben werden: ${errorMessage(error)}`, "error");
+    setStatus(t().status.highlightError(errorMessage(error)), "error");
   } finally {
     setHighlightButtonsDisabled(false);
   }
@@ -251,13 +234,11 @@ async function clearHighlights(): Promise<void> {
   try {
     const removed = await removeSentenceHighlights();
     setStatus(
-      removed === 0
-        ? "Es gab keine Hervorhebungen des Add-ins."
-        : `Hervorhebung von ${sentences(removed)} entfernt.`
+      removed === 0 ? t().status.noHighlightsToRemove : t().status.highlightsRemoved(removed)
     );
   } catch (error) {
     console.error(error);
-    setStatus(`Die Hervorhebungen konnten nicht entfernt werden: ${errorMessage(error)}`, "error");
+    setStatus(t().status.removeError(errorMessage(error)), "error");
   } finally {
     setHighlightButtonsDisabled(false);
   }
@@ -297,12 +278,11 @@ async function exportResults(format: "markdown" | "text"): Promise<void> {
   if (!lastAnalysis) return;
   const input: ExportInput = { ...lastAnalysis, comparison: currentComparison() };
   const output = format === "markdown" ? exportMarkdown(input) : exportText(input);
-  const label = format === "markdown" ? "Markdown" : "Text";
 
   const fallback = byId("export-fallback");
   if (await copyToClipboard(output)) {
     fallback.hidden = true;
-    setStatus(`Ergebnis als ${label} in die Zwischenablage kopiert.`);
+    setStatus(t().status.copied(format));
     return;
   }
   const area = byId<HTMLTextAreaElement>("export-output");
@@ -310,14 +290,33 @@ async function exportResults(format: "markdown" | "text"): Promise<void> {
   fallback.hidden = false;
   area.focus();
   area.select();
-  setStatus(
-    `Kopieren nicht möglich – der ${label} steht unten zum manuellen Kopieren bereit.`,
-    "error"
-  );
+  setStatus(t().status.copyFailed, "error");
 }
+
+// ---------------------------------------------------------------------------
+// Oberflächensprache
+// ---------------------------------------------------------------------------
+
+/** Ermittelt die UI-Sprache und setzt die festen Texte; officeDisplayLanguage erst nach onReady. */
+function initUiLanguage(officeDisplayLanguage: string | null): void {
+  setUiLanguage(
+    detectUiLanguage({
+      forced: FORCED_UI_LANGUAGE ?? forcedLanguageFromQuery(window.location.search),
+      officeDisplayLanguage,
+      navigatorLanguage: navigator.language,
+    })
+  );
+  const unknown = applyStaticTexts(document);
+  if (unknown.length > 0) console.error("Unbekannte data-i18n-Schlüssel:", unknown);
+}
+
+// Sofort mit der Browsersprache, damit auch der Hinweis außerhalb von Word passt
+initUiLanguage(null);
 
 Office.onReady((info) => {
   if (info.host !== Office.HostType.Word) return;
+
+  initUiLanguage(Office.context.displayLanguage ?? null);
 
   byId("sideload-msg").hidden = true;
   byId("app-body").hidden = false;
