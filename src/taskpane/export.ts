@@ -20,7 +20,9 @@ import {
   formatPercent,
   formulaLines,
   languageLabel,
+  localized,
   metricLabel,
+  profileOf,
   rawValueRows,
   scopeLabel,
   shortTextNotice,
@@ -124,6 +126,28 @@ function buildBlocks(input: ExportInput): Block[] {
   const s = r.style;
   const top = (words: { word: string; count: number }[]) =>
     words.length > 0 ? words.map((w) => `${w.word} (${m.times(w.count)})`).join(", ") : "–";
+  const examples = (sentences: string[]) =>
+    sentences.length > 0
+      ? sentences
+          .slice(0, 3)
+          .map((e) => m.quote(textStart(e, 60)))
+          .join(", ")
+      : "–";
+  const secondaryRule = profileOf(r).style.secondaryPassive;
+  const secondaryRows: string[][] =
+    secondaryRule && s.secondaryPassive
+      ? [
+          [
+            localized(secondaryRule.title),
+            x.shareOfSentences(
+              formatPercent(s.secondaryPassive.share),
+              s.secondaryPassive.sentences,
+              r.sentences
+            ),
+            examples(s.secondaryPassive.examples),
+          ],
+        ]
+      : [];
   blocks.push(
     { kind: "heading", level: 2, text: m.style.heading },
     { kind: "paragraph", text: m.style.hint },
@@ -144,13 +168,9 @@ function buildBlocks(input: ExportInput): Block[] {
         [
           m.style.passive.title,
           x.shareOfSentences(formatPercent(s.passiveShare), s.passiveSentences, r.sentences),
-          s.passiveExamples.length > 0
-            ? s.passiveExamples
-                .slice(0, 3)
-                .map((e) => m.quote(textStart(e, 60)))
-                .join(", ")
-            : "–",
+          examples(s.passiveExamples),
         ],
+        ...secondaryRows,
       ],
     }
   );

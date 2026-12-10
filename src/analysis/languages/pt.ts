@@ -4,16 +4,16 @@
  * Zählregeln der Fixtures in tests/fixtures/pt/README.md.
  *
  * Ampel:
- * - Flesch (Martins): grün ab 60, gelb 50 bis unter 60, rot unter 50 (wie Flesch, Roadmap);
- *   Koeffizienten unverified → in Karte, Details und Export „vorläufig“
+ * - Flesch (Martins): grün ab 50, gelb 25 bis unter 50, rot unter 25 (Skala nach Martins et al.
+ *   1996: grün = verständlich mit Abschluss der 8. Klasse, analog zur Wiener Sachtextformel)
  * - LIX: wie Deutsch
  */
 
-import { fleschBand, fleschMartins } from "../formulas";
+import { type MartinsBand, fleschMartins, martinsBand } from "../formulas";
 import { countSyllablesPt } from "../syllables-pt";
-import { hasPassiveHintPt } from "./pt-passive";
-import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
-import type { FormulaDefinition, LanguageProfile } from "./types";
+import { hasPassiveHintPt, hasSePassiveHintPt } from "./pt-passive";
+import { LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
+import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
 /**
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
@@ -23,7 +23,7 @@ import type { FormulaDefinition, LanguageProfile } from "./types";
 export const ABBREVIATION_WORDS_PT: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["Dra.", 3], // dou-to-ra
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen)
+  // weitere Abkürzungen (bestätigt; Silben der ausgeschriebenen Form)
   ["Dr.", 2], // dou-tor
   ["Sr.", 2], // se-nhor
   ["Sra.", 3], // se-nho-ra
@@ -88,22 +88,39 @@ const NOMINAL_EXCEPTIONS_PT: ReadonlySet<string> = new Set(
   ].flat()
 );
 
+/**
+ * Skala nach Martins et al. (1996), entwickelt für brasilianisches Portugiesisch
+ * (für europäisches Portugiesisch gibt es keine eigene). „fairly difficult“ = ziemlich schwer.
+ */
+const MARTINS_LEVELS: Record<MartinsBand, LocalizedText> = {
+  veryDifficult: {
+    de: "sehr schwer (wissenschaftliche Texte)",
+    en: "very difficult (academic texts)",
+  },
+  fairlyDifficult: {
+    de: "ziemlich schwer (Oberstufe und Studium)",
+    en: "fairly difficult (upper secondary and university)",
+  },
+  easy: { de: "leicht (5.–8. Schuljahr)", en: "easy (grades 5–8)" },
+  veryEasy: { de: "sehr leicht (1.–4. Schuljahr)", en: "very easy (grades 1–4)" },
+};
+
 const FORMULAS: FormulaDefinition[] = [
   {
     id: "fleschMartins",
     title: { de: "Flesch (Martins)", en: "Flesch (Martins)" },
-    // Koeffizienten laut Roadmap noch nicht gegen die Originalarbeit geprüft
-    status: "unverified",
+    // Gegen die Originalarbeit geprüft: englische Flesch-Formel + 42 Punkte
+    status: "verified",
     source:
       "Martins, Teresa B. F.; Ghiraldelo, Claudete M.; Nunes, Maria das Graças V.; Oliveira Jr., " +
-      "Osvaldo N. (1996): Readability formulas applied to textbooks in Brazilian Portuguese. " +
-      "Notas do ICMSC 28, Universidade de São Paulo, São Carlos.",
+      "Osvaldo N. (1996): Readability Formulas Applied to Textbooks in Brazilian Portuguese. " +
+      "Notas do ICMSC Nr. 28, Universidade de São Paulo, São Carlos.",
     easier: "higher",
-    // Ampel: grün ab 60, gelb 50 bis unter 60, rot unter 50 (wie Flesch)
-    traffic: { lower: 50, upper: 60 },
+    // Ampel: grün ab 50, gelb 25 bis unter 50, rot unter 25 (Skala nach Martins)
+    traffic: { lower: 25, upper: 50 },
     clamp: { min: 0, max: 100 },
     compute: (s) => fleschMartins(s.avgSentenceLength, s.avgSyllablesPerWord),
-    level: (value) => FLESCH_LEVELS[fleschBand(value)],
+    level: (value) => MARTINS_LEVELS[martinsBand(value)],
     describe: (s, r, f) => {
       const c = f.coefficient;
       return {
@@ -220,10 +237,28 @@ export const pt: LanguageProfile = {
           "(“foi aprovado”, “são vendidas”). The passive is not wrong – it just often hides who acts.",
       },
     },
-    // Passiv mit „se“ ist im Portugiesischen häufig („recomenda-se“); die Heuristik erkennt es nicht.
+    // Passiv mit „se“ ist im Portugiesischen häufig; die nachgestellte Form zählt in einer eigenen Zeile.
     passiveNote: {
-      de: "Passiv mit se wird nicht erkannt.",
-      en: "Passive with se is not detected.",
+      de: "Passiv mit se zählt hier nicht, siehe „Passiv mit -se (Verdacht)“.",
+      en: "Passive with se is not counted here, see “Passive with -se (suspected)”.",
+    },
+    secondaryPassive: {
+      title: { de: "Passiv mit -se (Verdacht)", en: "Passive with -se (suspected)" },
+      explanation: {
+        de:
+          "Sätze mit einem Verb mit nachgestelltem -se („vendem-se casas“, „recomenda-se“). " +
+          "Nicht gezählt werden „-se de“ („trata-se de“) und typisch reflexive Verben („chama-se“). " +
+          "Getrennt vom Passiv-Verdacht gezählt.",
+        en:
+          "Sentences with a verb with attached -se (“vendem-se casas”, “recomenda-se”). " +
+          "Not counted: “-se de” (“trata-se de”) and typically reflexive verbs (“chama-se”). " +
+          "Counted separately from the suspected passive.",
+      },
+      note: {
+        de: "Passiv mit vorangestelltem se wird nicht erkannt.",
+        en: "Passive with se placed before the verb is not detected.",
+      },
+      hasHint: hasSePassiveHintPt,
     },
   },
 };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeText } from "../src/analysis";
 import { it as italian } from "../src/analysis/languages/it";
+import { pt } from "../src/analysis/languages/pt";
 import { compareWithBaseline, createBaseline } from "../src/analysis/compare";
 import {
   escapeMarkdown,
@@ -34,6 +35,16 @@ describe("escapeMarkdown", () => {
 
   it("ersetzt Zeilenumbrüche durch Leerzeichen", () => {
     expect(escapeMarkdown("Zeile 1\r\nZeile 2\rZeile 3")).toBe("Zeile 1 Zeile 2 Zeile 3");
+  });
+});
+
+describe("Export Portugiesisch", () => {
+  it("enthält die Zeile „Passiv mit -se (Verdacht)“ nur bei Profilen mit dieser Regel", () => {
+    const result = analyzeText("Vendem-se casas. A lei foi aprovada.", {}, pt);
+    const text = exportText(input({ result }));
+    expect(text).toContain("Passiv mit -se (Verdacht)");
+    expect(text).toContain("Vendem-se casas.");
+    expect(exportText(input())).not.toContain("Passiv mit -se");
   });
 });
 

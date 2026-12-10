@@ -1,6 +1,6 @@
 # Test-Fixtures Portugiesisch (pt)
 
-Diese Dateien gehören nach `tests/fixtures/pt/`. Karten laut Roadmap: Flesch nach Martins (unverified), Hinweis statt Klassenstufe, LIX.
+Diese Dateien gehören nach `tests/fixtures/pt/`. Karten laut Roadmap: Flesch nach Martins (verified), Hinweis statt Klassenstufe, LIX.
 
 | Datei | Inhalt |
 |---|---|
@@ -55,7 +55,7 @@ Bei Abweichungen gilt `syllables-expected-pt.json`. Erwartungswerte nicht ohne R
 
 ## Hinweis
 
-Martins-Koeffizienten sind unverified; die Zählwerte bleiben bei einer späteren Formelkorrektur gültig.
+Martins-Koeffizienten sind verified (Martins et al. 1996: englische Flesch-Formel + 42 Punkte); die Zählwerte bleiben bei einer späteren Formelkorrektur gültig.
 
 ## Toleranzen
 

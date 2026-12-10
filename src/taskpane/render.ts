@@ -216,6 +216,21 @@ function wordList(words: WordCount[], onClick: (word: string) => void): HTMLElem
   return list;
 }
 
+/** Aufklappbare Liste mit klickbaren Sätzen (Satzanfang); null, wenn leer. */
+function sentenceList(
+  sentences: string[],
+  onClick: (sentence: string) => void
+): HTMLElement | null {
+  if (sentences.length === 0) return null;
+  const list = h("ol", "cause-list");
+  for (const sentence of sentences) {
+    const b = button("", "cause", () => onClick(sentence), t().results.markSentence);
+    b.append(h("span", "cause-text", textStart(sentence, 70)));
+    list.append(h("li", undefined, b));
+  }
+  return list;
+}
+
 /** Eine Zeile der Stil-Hinweise: Überschrift mit Kennzahl, aufklappbar mit den Fundstellen. */
 function styleIndicator(
   title: string,
@@ -264,29 +279,30 @@ function styleSection(
     )
   );
 
-  let passiveList: HTMLElement | null = null;
-  if (style.passiveExamples.length > 0) {
-    passiveList = h("ol", "cause-list");
-    for (const sentence of style.passiveExamples) {
-      const b = button(
-        "",
-        "cause",
-        () => handlers.onSentenceClick(sentence),
-        t().results.markSentence
-      );
-      b.append(h("span", "cause-text", textStart(sentence, 70)));
-      passiveList.append(h("li", undefined, b));
-    }
-  }
   section.append(
     styleIndicator(
       m.passive.title,
       m.sentenceShare(style.passiveSentences, sentenceCount, formatPercent(style.passiveShare)),
       localized(rules.explanations.passive),
-      passiveList,
+      sentenceList(style.passiveExamples, handlers.onSentenceClick),
       rules.passiveNote ? localized(rules.passiveNote) : undefined
     )
   );
+
+  // Weitere Passiv-Form des Profils (pt: „vendem-se“) als eigene Zeile
+  const secondary = rules.secondaryPassive;
+  if (secondary && style.secondaryPassive) {
+    const hits = style.secondaryPassive;
+    section.append(
+      styleIndicator(
+        localized(secondary.title),
+        m.sentenceShare(hits.sentences, sentenceCount, formatPercent(hits.share)),
+        localized(secondary.explanation),
+        sentenceList(hits.examples, handlers.onSentenceClick),
+        secondary.note ? localized(secondary.note) : undefined
+      )
+    );
+  }
   return section;
 }
 

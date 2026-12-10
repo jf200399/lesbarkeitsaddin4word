@@ -421,13 +421,32 @@ export function kandelMoles(asl: number, asw: number): number {
 }
 
 /*
- * 15. Flesch nach Martins (Portugiesisch, Brasilien) – Koeffizienten UNVERIFIED (Roadmap)
+ * 15. Flesch nach Martins (Portugiesisch, Brasilien) – geprüft (verified)
  * Quelle: Martins, Teresa B. F.; Ghiraldelo, Claudete M.; Nunes, Maria das Graças V.;
- *         Oliveira Jr., Osvaldo N. (1996): Readability formulas applied to textbooks in
- *         Brazilian Portuguese. Notas do ICMSC 28, Universidade de São Paulo, São Carlos.
- * F = 248,835 − 1,015 × ASL − 84,6 × ASW (Fleschs Formel um 42 Punkte verschoben).
+ *         Oliveira Jr., Osvaldo N. (1996): Readability Formulas Applied to Textbooks in
+ *         Brazilian Portuguese. Notas do ICMSC Nr. 28, Universidade de São Paulo, São Carlos.
+ * Die Arbeit verwendet die englische Flesch-Formel (206,835 − 1,015 × ASL − 84,6 × ASW) und
+ * addiert 42 Punkte: F = 248,835 − 1,015 × ASL − 84,6 × ASW.
  * Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ * Skala aus derselben Arbeit: 75–100 sehr leicht (1.–4. Schuljahr), 50–75 leicht (5.–8. Schuljahr),
+ * 25–50 ziemlich schwer („fairly difficult“: Oberstufe und Studium), 0–25 sehr schwer
+ * (wissenschaftliche Texte). Formel und Skala wurden für brasilianisches Portugiesisch entwickelt;
+ * für europäisches Portugiesisch gibt es keine eigene.
  */
 export function fleschMartins(asl: number, asw: number): number {
   return 248.835 - 1.015 * asl - 84.6 * asw;
+}
+
+export type MartinsBand = "veryDifficult" | "fairlyDifficult" | "easy" | "veryEasy";
+
+const MARTINS_BANDS: Band<MartinsBand>[] = [
+  { min: 0, band: "veryDifficult" }, // unter 25: sehr schwer (wissenschaftliche Texte)
+  { min: 25, band: "fairlyDifficult" }, // 25 bis unter 50: ziemlich schwer (Oberstufe, Studium)
+  { min: 50, band: "easy" }, // 50 bis unter 75: leicht (5.–8. Schuljahr)
+  { min: 75, band: "veryEasy" }, // ab 75: sehr leicht (1.–4. Schuljahr)
+];
+
+/** Martins-Stufe eines (begrenzten) Wertes. */
+export function martinsBand(value: number): MartinsBand {
+  return bandOf(value, MARTINS_BANDS);
 }

@@ -17,8 +17,8 @@
  *
  * „era/eras“ nach einem Begleiter ist das Substantiv („a era digital“) – kein Hilfsverb.
  *
- * Grenzen: Das Passiv mit „se“ („vendem-se casas“, „recomenda-se“) und „estar“/„ficar“ +
- * Partizip zählen nicht (Hinweis in der Oberfläche). Alle Listen werden in NFC verglichen.
+ * Grenzen: Das Passiv mit „se“ und „estar“/„ficar“ + Partizip zählen hier nicht. Das Passiv mit
+ * nachgestelltem -se („vendem-se casas“) zählt getrennt (hasSePassiveHintPt, eigene Zeile). Alle Listen werden in NFC verglichen.
  */
 
 import { nfcSet } from "./shared";
@@ -264,4 +264,80 @@ export function hasPassiveHintPt(sentenceWords: string[]): boolean {
     }
   }
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// Passiv mit nachgestelltem -se (eigene Zeile, nicht im Passiv-Verdacht)
+// ---------------------------------------------------------------------------
+
+/*
+ * Treffer: Verb + Bindestrich + „se“ („vendem-se“, „recomenda-se“, „aprovou-se“).
+ * Kein Treffer:
+ * - wenn direkt „de“ folgt („trata-se de“, „precisa-se de“): unbestimmtes Subjekt, kein Passiv;
+ * - bei typisch reflexiven Verben (alle konjugierten Formen, „chama-se“, „lembrou-se“).
+ * Die vorangestellte Form („Aqui se vendem casas“), im brasilianischen Portugiesisch häufig,
+ * wird nicht erkannt (Hinweis in der Oberfläche).
+ */
+
+/** Wort mit nachgestelltem -se; Gruppe 1 = Verbteil. */
+const ENCLITIC_SE = /^(\p{L}+)[-\u2010\u2011]se$/u;
+
+/**
+ * Stämme typisch reflexiver Verben: chamar, lembrar, esquecer (esqueç-), sentar/sentir,
+ * levantar, queixar, arrepender, tornar, encontrar, deitar, vestir, preocupar.
+ * Verglichen wird der Anfang des Verbteils (alle Zeitformen).
+ */
+const REFLEXIVE_STEMS: readonly string[] = [
+  "cham",
+  "lembr",
+  "esquec",
+  "esqueç",
+  "sent",
+  "levant",
+  "queix",
+  "arrepend",
+  "torn",
+  "encontr",
+  "deit",
+  "vest",
+  "preocup",
+].map((stem) => stem.normalize("NFC"));
+
+/** Formen von „dar“ (Stamm zu kurz für den Vergleich über den Anfang). */
+const DAR_FORMS: ReadonlySet<string> = nfcSet([
+  "dar",
+  "dá",
+  "dão",
+  "dava",
+  "davam",
+  "deu",
+  "deram",
+  "dera",
+  "daria",
+  "dariam",
+  "dará",
+  "darão",
+  "dê",
+  "deem",
+  "dêem",
+  "desse",
+  "dessem",
+  "der",
+  "derem",
+  "dando",
+]);
+
+function isReflexiveVerbPt(verb: string): boolean {
+  return DAR_FORMS.has(verb) || REFLEXIVE_STEMS.some((stem) => verb.startsWith(stem));
+}
+
+/** Passiv mit nachgestelltem -se in einem Satz (Wörter in Textreihenfolge). */
+export function hasSePassiveHintPt(sentenceWords: string[]): boolean {
+  const lower = sentenceWords.map((w) => w.normalize("NFC").toLowerCase());
+  return lower.some((word, i) => {
+    const match = ENCLITIC_SE.exec(word);
+    if (!match) return false;
+    if (lower[i + 1] === "de") return false;
+    return !isReflexiveVerbPt(match[1]);
+  });
 }

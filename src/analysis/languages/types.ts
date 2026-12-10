@@ -207,6 +207,19 @@ export interface StyleRules {
   passiveClauseConjunctions?: ReadonlySet<string>;
   /** Zusätzlicher, sichtbarer Hinweis beim Passiv-Verdacht (es: „Passiv mit se wird nicht erkannt.“). */
   passiveNote?: LocalizedText;
+  /**
+   * Weitere Passiv-Form, getrennt gezählt und als eigene Zeile unter dem Passiv-Verdacht
+   * angezeigt (pt: Passiv mit nachgestelltem -se, „vendem-se casas“). Nicht im Passiv-Verdacht
+   * enthalten und nicht im Vorher-Nachher-Vergleich.
+   */
+  secondaryPassive?: {
+    title: LocalizedText;
+    explanation: LocalizedText;
+    /** Sichtbarer Hinweis zu den Grenzen der Heuristik. */
+    note?: LocalizedText;
+    /** Treffer für einen Satz (Wörter in Textreihenfolge, NFC-normalisiert). */
+    hasHint(words: string[]): boolean;
+  };
   explanations: {
     nominal: LocalizedText;
     filler: LocalizedText;

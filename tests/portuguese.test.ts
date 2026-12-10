@@ -3,10 +3,14 @@ import { analyzeText, computeIndex, countWordSyllables } from "../src/analysis";
 import { fleschMartins } from "../src/analysis/formulas";
 import { getFormula } from "../src/analysis/languages";
 import { pt } from "../src/analysis/languages/pt";
-import { hasPassiveHintPt, isParticiplePt } from "../src/analysis/languages/pt-passive";
+import {
+  hasPassiveHintPt,
+  hasSePassiveHintPt,
+  isParticiplePt,
+} from "../src/analysis/languages/pt-passive";
 import type { TextStatistics } from "../src/analysis/languages/types";
-import { findFillers, isNominalization } from "../src/analysis/style";
-import { splitSentences, tokenizeWords } from "../src/analysis/tokenize";
+import { analyzeStyle, findFillers, isNominalization } from "../src/analysis/style";
+import { splitSentences, tokenize, tokenizeWords } from "../src/analysis/tokenize";
 import { cardViews } from "../src/taskpane/format";
 
 function stats(partial: Partial<TextStatistics>): TextStatistics {
@@ -34,7 +38,7 @@ describe("Portugiesische Formeln", () => {
     expect(fleschMartins(10, 1.5)).toBeCloseTo(248.835 - 10.15 - 126.9, 10);
   });
 
-  it("Ampel wie Flesch, Begrenzung 0–100", () => {
+  it("Ampel nach Martins (grün ab 50, gelb ab 25), Begrenzung 0–100", () => {
     const f = getFormula(pt, "fleschMartins");
     // ASW = 2 → F = 79,635 − 1,015·ASL
     const at = (value: number) =>
@@ -42,22 +46,34 @@ describe("Portugiesische Formeln", () => {
         f,
         stats({ avgSyllablesPerWord: 2, avgSentenceLength: (79.635 - value) / 1.015 })
       );
-    expect(at(60).traffic).toBe("green");
-    expect(at(59.9).traffic).toBe("yellow");
-    expect(at(50).traffic).toBe("yellow");
-    expect(at(49.9).traffic).toBe("red");
+    expect(at(50).traffic).toBe("green");
+    expect(at(49.9).traffic).toBe("yellow");
+    expect(at(25).traffic).toBe("yellow");
+    expect(at(24.9).traffic).toBe("red");
     const high = computeIndex(f, stats({ avgSyllablesPerWord: 1, avgSentenceLength: 5 }));
     expect(high.value).toBe(100);
     expect(high.unclampedValue).toBeCloseTo(159.16, 10);
   });
 
-  it("Koeffizienten unverified: Karte „vorläufig“; Karten Martins, Hinweis, LIX", () => {
-    expect(pt.formulas.map((f) => [f.id, f.status])).toEqual([
-      ["fleschMartins", "unverified"],
-      ["lix", "verified"],
+  it("Einordnung nach der Skala von Martins et al. (1996)", () => {
+    const f = getFormula(pt, "fleschMartins");
+    expect(f.level(100).de).toBe("sehr leicht (1.–4. Schuljahr)");
+    expect(f.level(75).de).toBe("sehr leicht (1.–4. Schuljahr)");
+    expect(f.level(74.9).de).toBe("leicht (5.–8. Schuljahr)");
+    expect(f.level(50).de).toBe("leicht (5.–8. Schuljahr)");
+    expect(f.level(49.9).de).toBe("ziemlich schwer (Oberstufe und Studium)");
+    expect(f.level(25).de).toBe("ziemlich schwer (Oberstufe und Studium)");
+    expect(f.level(24.9).de).toBe("sehr schwer (wissenschaftliche Texte)");
+    expect(f.level(0).en).toBe("very difficult (academic texts)");
+  });
+
+  it("Koeffizienten geprüft: nicht „vorläufig“; Karten Martins, Hinweis, LIX", () => {
+    expect(pt.formulas.map((f) => [f.id, f.status, f.ratingStatus])).toEqual([
+      ["fleschMartins", "verified", undefined],
+      ["lix", "verified", undefined],
     ]);
     const [card] = cardViews(analyzeText("A casa é bonita.", {}, pt));
-    expect(card.kind === "formula" && card.preliminary).toBe(true);
+    expect(card.kind === "formula" && card.preliminary).toBe(false);
     expect(pt.cards.map((c) => (c.kind === "formula" ? c.formula : c.id))).toEqual([
       "fleschMartins",
       "schoolGradePt",
@@ -80,6 +96,12 @@ describe("Portugiesische Textregeln", () => {
     expect(countWordSyllables("Dra.", pt)).toBe(3);
     expect(countWordSyllables("Sra.", pt)).toBe(3);
     expect(countWordSyllables("aprox.", pt)).toBe(7);
+    // Silben der ausgeschriebenen Form
+    expect(
+      ["Dr.", "Sr.", "Srta.", "Prof.", "Profa.", "etc.", "pág.", "art.", "cf.", "Av."].map((a) =>
+        countWordSyllables(a, pt)
+      )
+    ).toEqual([2, 2, 4, 3, 4, 4, 3, 3, 3, 4]);
   });
 });
 
@@ -126,7 +148,40 @@ describe("Portugiesische Stil-Hinweise", () => {
     expect(hint("O problema é que ninguém leu.")).toBe(false);
     expect(hint("O tema é complicado.")).toBe(false);
     expect(hint("A era digital chegou.")).toBe(false);
-    expect(hint("Recomenda-se simplificar.")).toBe(false); // Passiv mit se: Grenze
-    expect(pt.style.passiveNote?.de).toBe("Passiv mit se wird nicht erkannt.");
+    expect(hint("Recomenda-se simplificar.")).toBe(false); // eigene Zeile „Passiv mit -se“
+    expect(pt.style.passiveNote?.de).toBe(
+      "Passiv mit se zählt hier nicht, siehe „Passiv mit -se (Verdacht)“."
+    );
+  });
+
+  it("Passiv mit -se: Treffer, außer vor „de“ und bei reflexiven Verben", () => {
+    const hint = (s: string) => hasSePassiveHintPt(words(s));
+    expect(hint("Vendem-se casas.")).toBe(true);
+    expect(hint("Recomenda-se cautela.")).toBe(true);
+    expect(hint("Aprovou-se a lei ontem.")).toBe(true);
+    expect(hint("Trata-se de um problema.")).toBe(false);
+    expect(hint("Precisa-se de ajuda.")).toBe(false);
+    expect(hint("Ele chama-se Pedro.")).toBe(false);
+    expect(hint("Ela lembrou-se do nome.")).toBe(false);
+    expect(hint("Ele sentiu-se mal.")).toBe(false);
+    expect(hint("Deu-se conta do erro.")).toBe(false);
+    expect(hint("A situação tornou-se difícil.")).toBe(false);
+    expect(hint("Aqui se vendem casas.")).toBe(false); // vorangestelltes se: Grenze
+    expect(pt.style.secondaryPassive?.note?.de).toBe(
+      "Passiv mit vorangestelltem se wird nicht erkannt."
+    );
+  });
+
+  it("Passiv mit -se zählt getrennt vom Passiv-Verdacht", () => {
+    const text = "Vendem-se casas. A lei foi aprovada. Ele chama-se Pedro. Trata-se de um teste.";
+    const style = analyzeStyle(tokenize(text, {}, pt.text), pt.style);
+    expect(style.passiveSentences).toBe(1);
+    expect(style.secondaryPassive).toEqual({
+      sentences: 1,
+      share: 25,
+      examples: ["Vendem-se casas."],
+    });
+    // Sprachen ohne diese Regel liefern null
+    expect(analyzeText("Der Antrag wird geprüft.").style.secondaryPassive).toBeNull();
   });
 });

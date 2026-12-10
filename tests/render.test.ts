@@ -4,6 +4,7 @@ import { analyzeText } from "../src/analysis";
 import { compareWithBaseline, createBaseline } from "../src/analysis/compare";
 import { es } from "../src/analysis/languages/es";
 import { it as italian } from "../src/analysis/languages/it";
+import { pt } from "../src/analysis/languages/pt";
 import { renderComparison, renderResults } from "../src/taskpane/render";
 import { fixtures } from "./fixtures/texts";
 
@@ -130,6 +131,32 @@ describe("Stil-Hinweise", () => {
     // Deutsch hat keinen solchen Hinweis
     renderResults(container, analyzeText("Der Antrag wird geprüft."), noop);
     expect(container.querySelector(".style-note")).toBeNull();
+  });
+
+  it("Portugiesisch: eigene Zeile „Passiv mit -se (Verdacht)“ mit Hinweis und Liste", () => {
+    const onSentenceClick = vi.fn();
+    renderResults(
+      container,
+      analyzeText("Vendem-se casas. A lei foi aprovada. Ele chama-se Pedro.", {}, pt),
+      { onSentenceClick, onWordClick: vi.fn() }
+    );
+    const indicators = [...container.querySelectorAll(".style-indicator")];
+    expect(indicators.map((d) => d.querySelector(".style-title")!.textContent)).toEqual([
+      "Nominalstil",
+      "Füllwörter",
+      "Passiv-Verdacht",
+      "Passiv mit -se (Verdacht)",
+    ]);
+    const se = indicators[3];
+    expect(se.querySelector(".style-value")!.textContent).toBe("1 von 3 Sätzen · 33,3 %");
+    expect(se.querySelector(".style-note")!.textContent).toBe(
+      "Passiv mit vorangestelltem se wird nicht erkannt."
+    );
+    (se.querySelector("button") as HTMLButtonElement).click();
+    expect(onSentenceClick).toHaveBeenCalledWith("Vendem-se casas.");
+    // andere Sprachen: keine vierte Zeile
+    renderResults(container, analyzeText("Der Antrag wird geprüft."), noop);
+    expect(container.querySelectorAll(".style-indicator")).toHaveLength(3);
   });
 
   it("zeigt „Keine Fundstellen.“, wenn nichts gefunden wurde", () => {

@@ -44,6 +44,21 @@ export interface StyleResult {
   passiveShare: number;
   /** Erste Sätze mit Passiv-Verdacht in Textreihenfolge (max. STYLE_LIST_COUNT). */
   passiveExamples: string[];
+
+  /**
+   * Weitere Passiv-Form des Profils (pt: „vendem-se“), getrennt gezählt;
+   * null, wenn das Profil keine hat (StyleRules.secondaryPassive).
+   */
+  secondaryPassive: SentenceHits | null;
+}
+
+export interface SentenceHits {
+  /** Sätze mit Treffer. */
+  sentences: number;
+  /** Anteil an allen Sätzen in Prozent (0–100). */
+  share: number;
+  /** Erste Sätze mit Treffer in Textreihenfolge (max. STYLE_LIST_COUNT). */
+  examples: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -250,6 +265,10 @@ export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style
   const passive = sentences.filter((s) =>
     passiveClauses(s, rules).some((clause) => rules.hasPassiveHint(clause))
   );
+  const secondary = rules.secondaryPassive;
+  const secondaryHits = secondary
+    ? sentences.filter((s) => secondary.hasHint(s.words.map(nfc)))
+    : null;
 
   return {
     nominalWords: nominal.length,
@@ -261,5 +280,12 @@ export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style
     passiveSentences: passive.length,
     passiveShare: percent(passive.length, sentences.length),
     passiveExamples: passive.slice(0, STYLE_LIST_COUNT).map((s) => s.text),
+    secondaryPassive: secondaryHits
+      ? {
+          sentences: secondaryHits.length,
+          share: percent(secondaryHits.length, sentences.length),
+          examples: secondaryHits.slice(0, STYLE_LIST_COUNT).map((s) => s.text),
+        }
+      : null,
   };
 }
