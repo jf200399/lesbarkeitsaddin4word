@@ -2,7 +2,7 @@
  * Formeln und Karten, die in mehreren Sprachprofilen gleich sind.
  */
 
-import { lix, lixBand, type LixBand } from "../formulas";
+import { type FleschBand, lix, lixBand, type LixBand } from "../formulas";
 import type { CardDefinition, FormulaDefinition, LocalizedText } from "./types";
 
 /** Hinweis zur Begrenzung eines Wertes auf 0–100 (Flesch-Skalen). */
@@ -11,6 +11,17 @@ export function clampedNote(ui: keyof LocalizedText, value: string): string {
     ? `auf den Bereich 0–100 begrenzt: ${value}`
     : `limited to the range 0–100: ${value}`;
 }
+
+/** Einordnungsstufen der Flesch-Skala (Flesch 1948, von Amstad übernommen). */
+export const FLESCH_LEVELS: Record<FleschBand, LocalizedText> = {
+  veryDifficult: { de: "sehr schwer (wissenschaftlich)", en: "very difficult (academic)" },
+  difficult: { de: "schwer", en: "difficult" },
+  fairlyDifficult: { de: "mittelschwer", en: "fairly difficult" },
+  standard: { de: "mittel", en: "standard" },
+  fairlyEasy: { de: "mittelleicht", en: "fairly easy" },
+  easy: { de: "leicht", en: "easy" },
+  veryEasy: { de: "sehr leicht", en: "very easy" },
+};
 
 const LIX_LEVELS: Record<LixBand, LocalizedText> = {
   easy: { de: "leicht", en: "easy" },

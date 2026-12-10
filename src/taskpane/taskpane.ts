@@ -11,7 +11,7 @@ import {
   type LanguageCode,
   getProfile,
   initialLanguage,
-  isLanguageCode,
+  isAvailableLanguage,
 } from "../analysis/languages";
 import {
   type AnalysisScope,
@@ -86,7 +86,7 @@ function selectedScope(): AnalysisScope {
 /** Gewählte Analysesprache (Auswahlfeld). */
 function selectedLanguage(): LanguageCode {
   const value = byId<HTMLSelectElement>("analysis-language").value;
-  return isLanguageCode(value) ? value : AVAILABLE_LANGUAGES[0];
+  return isAvailableLanguage(value) ? value : AVAILABLE_LANGUAGES[0];
 }
 
 /** Füllt das Auswahlfeld mit den verfügbaren Analysesprachen (Namen in der Oberflächensprache). */

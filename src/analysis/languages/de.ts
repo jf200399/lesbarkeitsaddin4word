@@ -7,7 +7,6 @@
 import { ABBREVIATIONS } from "../abbreviations";
 import { FILLER_WORDS } from "../fillerWords";
 import {
-  type FleschBand,
   fleschAmstad,
   fleschBand,
   wienerSachtextformel1,
@@ -17,22 +16,12 @@ import {
 } from "../formulas";
 import { countSyllables } from "../syllables";
 import { hasPassiveHint } from "./de-passive";
-import { LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
+import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText, TextStatistics } from "./types";
 
 const BAMBERGER_VANECEK =
   "Bamberger, Richard; Vanecek, Erich (1984): Lesen – Verstehen – Lernen – Schreiben. " +
   "Die Schwierigkeitsstufen von Texten in deutscher Sprache. Wien: Jugend und Volk.";
-
-const FLESCH_LEVELS: Record<FleschBand, LocalizedText> = {
-  veryDifficult: { de: "sehr schwer (wissenschaftlich)", en: "very difficult (academic)" },
-  difficult: { de: "schwer", en: "difficult" },
-  fairlyDifficult: { de: "mittelschwer", en: "fairly difficult" },
-  standard: { de: "mittel", en: "standard" },
-  fairlyEasy: { de: "mittelleicht", en: "fairly easy" },
-  easy: { de: "leicht", en: "easy" },
-  veryEasy: { de: "sehr leicht", en: "very easy" },
-};
 
 /** Einordnung der Wiener Sachtextformeln als ungefähre Schulstufe. */
 function schoolGrade(value: number): LocalizedText {

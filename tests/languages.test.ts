@@ -7,9 +7,12 @@ import {
   wienerSachtextformel4,
 } from "../src/analysis/formulas";
 import {
+  ALL_LANGUAGES,
   AVAILABLE_LANGUAGES,
   getFormula,
   getProfile,
+  initialLanguage,
+  isAvailableLanguage,
   isLanguageCode,
 } from "../src/analysis/languages";
 import { de } from "../src/analysis/languages/de";
@@ -42,9 +45,18 @@ describe("Register der Analysesprachen", () => {
     expect(getProfile("de")).toBe(de);
   });
 
+  it("kennt Englisch, schaltet es aber erst mit den Fixtures frei", () => {
+    expect(ALL_LANGUAGES).toEqual(["de", "en"]);
+    expect(isLanguageCode("en")).toBe(true);
+    expect(isAvailableLanguage("en")).toBe(false);
+    expect(isAvailableLanguage("de")).toBe(true);
+    // gespeichertes oder aus der Oberfläche abgeleitetes „en“ fällt auf Deutsch zurück
+    expect(initialLanguage("en", "en")).toBe("de");
+  });
+
   it("erkennt gültige Sprachcodes", () => {
     expect(isLanguageCode("de")).toBe(true);
-    expect(isLanguageCode("en")).toBe(false);
+    expect(isLanguageCode("fr")).toBe(false);
     expect(isLanguageCode("toString")).toBe(false);
     expect(isLanguageCode(42)).toBe(false);
   });
@@ -54,7 +66,7 @@ describe("Register der Analysesprachen", () => {
   });
 });
 
-describe.each(AVAILABLE_LANGUAGES.map((code) => [code, getProfile(code)] as const))(
+describe.each(ALL_LANGUAGES.map((code) => [code, getProfile(code)] as const))(
   "Profil %s ist vollständig",
   (code, profile: LanguageProfile) => {
     it("hat den passenden Code und Namen in beiden Oberflächensprachen", () => {
@@ -97,7 +109,7 @@ describe.each(AVAILABLE_LANGUAGES.map((code) => [code, getProfile(code)] as cons
     });
 
     it("beschreibt jede Formel mit eingesetzten Werten", () => {
-      const result = analyzeText(fixtures[1].text);
+      const result = analyzeText(fixtures[1].text, {}, profile);
       for (const f of profile.formulas) {
         const d = f.describe(result, result.indices![f.id], {
           ui: "de",

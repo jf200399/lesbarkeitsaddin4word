@@ -1,27 +1,41 @@
 /*
  * Register der Analysesprachen. Angeboten werden nur Sprachen, die vollständig
- * umgesetzt und getestet sind (ROADMAP-Sprachen.md).
+ * umgesetzt und mit Fixtures getestet sind (ROADMAP-Sprachen.md); weitere Profile
+ * sind bekannt (Ausgangswerte, Sprachnamen), aber nicht im Auswahlfeld.
  */
 
 import { de } from "./de";
+import { en } from "./en";
 import type { FormulaDefinition, LanguageCode, LanguageProfile } from "./types";
 
 export type * from "./types";
 
-const PROFILES: Record<LanguageCode, LanguageProfile> = { de };
+const PROFILES: Record<LanguageCode, LanguageProfile> = { de, en };
 
 /** Standardsprache der Analyse, solange keine andere gewählt ist. */
 export const DEFAULT_LANGUAGE: LanguageCode = "de";
 
-/** Alle verfügbaren Analysesprachen in Anzeigereihenfolge. */
-export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = Object.keys(PROFILES) as LanguageCode[];
+/** Alle Sprachen mit Profil (auch noch nicht freigeschaltete). */
+export const ALL_LANGUAGES: readonly LanguageCode[] = Object.keys(PROFILES) as LanguageCode[];
+
+/**
+ * Freigeschaltete Analysesprachen in Anzeigereihenfolge (Auswahlfeld).
+ * Englisch folgt, sobald die Fixtures mit Referenzwerten (tests/fixtures/en/) vorliegen und grün sind.
+ */
+export const AVAILABLE_LANGUAGES: readonly LanguageCode[] = ["de"];
 
 export function getProfile(code: LanguageCode): LanguageProfile {
   return PROFILES[code];
 }
 
+/** Sprache mit Profil (auch noch nicht freigeschaltet). */
 export function isLanguageCode(value: unknown): value is LanguageCode {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(PROFILES, value);
+}
+
+/** Freigeschaltete Analysesprache (im Auswahlfeld angeboten). */
+export function isAvailableLanguage(value: unknown): value is LanguageCode {
+  return isLanguageCode(value) && AVAILABLE_LANGUAGES.includes(value);
 }
 
 /**
@@ -29,8 +43,8 @@ export function isLanguageCode(value: unknown): value is LanguageCode {
  * sonst die Oberflächensprache (falls als Analysesprache verfügbar), sonst Deutsch.
  */
 export function initialLanguage(saved: unknown, uiLanguage: string): LanguageCode {
-  if (isLanguageCode(saved)) return saved;
-  if (isLanguageCode(uiLanguage)) return uiLanguage;
+  if (isAvailableLanguage(saved)) return saved;
+  if (isAvailableLanguage(uiLanguage)) return uiLanguage;
   return DEFAULT_LANGUAGE;
 }
 

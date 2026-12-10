@@ -1,5 +1,5 @@
 /*
- * Lesbarkeitsformeln für deutsche Texte.
+ * Lesbarkeitsformeln (Deutsch; Englisch ab Phase 1, siehe Ende der Datei).
  * Alle Funktionen sind rein und arbeiten auf bereits gezählten Rohwerten.
  * Anteile (MS, IW, ES) werden in Prozent (0–100) übergeben.
  */
@@ -220,4 +220,27 @@ export function lixBand(value: number): LixBand {
 export function lix(asl: number, longWordShare: number): LixRating {
   const value = asl + longWordShare;
   return { value, band: lixBand(value), traffic: trafficLight(value, 40, 50, false) };
+}
+
+/*
+ * 4. Flesch Reading Ease (Englisch, Originalformel)
+ * Quelle: Flesch, Rudolf (1948): A new readability yardstick.
+ *         Journal of Applied Psychology 32 (3), S. 221–233.
+ * FRE = 206,835 − 1,015 × ASL − 84,6 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ * Einordnungsstufen wie bei Amstad (Amstad hat Fleschs Skala übernommen).
+ */
+export function fleschReadingEase(asl: number, asw: number): number {
+  return 206.835 - 1.015 * asl - 84.6 * asw;
+}
+
+/*
+ * 5. Flesch-Kincaid Grade Level (Englisch)
+ * Quelle: Kincaid, J. Peter; Fishburne, Robert P.; Rogers, Richard L.; Chissom, Brad S. (1975):
+ *         Derivation of New Readability Formulas (Automated Readability Index, Fog Count and
+ *         Flesch Reading Ease Formula) for Navy Enlisted Personnel. Research Branch Report 8-75,
+ *         Naval Technical Training Command, Millington (Tennessee).
+ * FKGL = 0,39 × ASL + 11,8 × ASW − 15,59. Ergebnis ≈ US-Klassenstufe. Niedriger = leichter.
+ */
+export function fleschKincaidGrade(asl: number, asw: number): number {
+  return 0.39 * asl + 11.8 * asw - 15.59;
 }
