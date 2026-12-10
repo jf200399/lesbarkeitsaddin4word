@@ -12,16 +12,16 @@
     <Override Locale="de-LU" Value="Lesbarkeit"/>
     <Override Locale="de-LI" Value="Lesbarkeit"/>
   </DisplayName>
-  <Description DefaultValue="Checks the readability of German texts (Flesch according to Amstad, Wiener Sachtextformel, LIX). The analysis runs entirely on your device.">
-    <Override Locale="de-DE" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
-    <Override Locale="de-AT" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
-    <Override Locale="de-CH" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
-    <Override Locale="de-LU" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
-    <Override Locale="de-LI" Value="Prüft die Lesbarkeit deutscher Texte (Flesch nach Amstad, Wiener Sachtextformel, LIX). Die Analyse läuft vollständig lokal."/>
+  <Description DefaultValue="Checks the readability of German, English, Spanish and Italian texts with open formulas (Flesch, Wiener Sachtextformel, Gulpease, LIX and more). The analysis runs entirely on your device.">
+    <Override Locale="de-DE" Value="Prüft die Lesbarkeit deutscher, englischer, spanischer und italienischer Texte mit offengelegten Formeln (Flesch, Wiener Sachtextformel, Gulpease, LIX u. a.). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-AT" Value="Prüft die Lesbarkeit deutscher, englischer, spanischer und italienischer Texte mit offengelegten Formeln (Flesch, Wiener Sachtextformel, Gulpease, LIX u. a.). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-CH" Value="Prüft die Lesbarkeit deutscher, englischer, spanischer und italienischer Texte mit offengelegten Formeln (Flesch, Wiener Sachtextformel, Gulpease, LIX u. a.). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-LU" Value="Prüft die Lesbarkeit deutscher, englischer, spanischer und italienischer Texte mit offengelegten Formeln (Flesch, Wiener Sachtextformel, Gulpease, LIX u. a.). Die Analyse läuft vollständig lokal."/>
+    <Override Locale="de-LI" Value="Prüft die Lesbarkeit deutscher, englischer, spanischer und italienischer Texte mit offengelegten Formeln (Flesch, Wiener Sachtextformel, Gulpease, LIX u. a.). Die Analyse läuft vollständig lokal."/>
   </Description>
   <IconUrl DefaultValue="https://localhost:3000/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="https://localhost:3000/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://localhost:3000/taskpane.html"/>
+  <SupportUrl DefaultValue="https://github.com/jf200399/lesbarkeitsaddin4word"/>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
