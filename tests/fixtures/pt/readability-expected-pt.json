@@ -1,0 +1,57 @@
+{
+  "_info": {
+    "sprache": "Portugiesisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschMartins": "248.835 - 1.015*ASL - 84.6*ASW, auf 0..100 begrenzt (Koeffizienten unverified)",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 29,
+    "syllables": 52,
+    "letters": 112,
+    "longWords": 2,
+    "polysyllabicWords": 2,
+    "monosyllabicWords": 8,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 7.25,
+    "avgSyllablesPerWord": 1.793,
+    "fleschMartinsRaw": 89.78,
+    "fleschMartins": 89.78,
+    "lix": 14.15,
+    "sentenceWordCounts": [
+      7,
+      8,
+      9,
+      5
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 3,
+    "words": 39,
+    "syllables": 103,
+    "letters": 242,
+    "longWords": 21,
+    "polysyllabicWords": 21,
+    "monosyllabicWords": 13,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 13.0,
+    "avgSyllablesPerWord": 2.641,
+    "fleschMartinsRaw": 12.21,
+    "fleschMartins": 12.21,
+    "lix": 66.85,
+    "sentenceWordCounts": [
+      14,
+      14,
+      11
+    ]
+  }
+}

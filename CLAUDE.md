@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -41,7 +41,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -322,6 +322,22 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/fr/` (Zählrege
 
 **Stil-Hinweise** (geprüft): Nominalstil = Wörter ab 7 Buchstaben auf -tion, -sion, -ité, -isme, -ance, -ence (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_FR` (u. a. question, société, expérience, silence, enfance). Dazu -ment bedingt (`StyleRules.nominalConditional`, weil Adverbien auch auf -ment enden): Plural -ments zählt immer, Singular nur direkt nach einem Begleiter (le, la, l', les, un, une, des, du, au, aux, ce, cet, cette, ces, son, sa, ses, leur, leurs, mon, ma, mes, notre, nos, votre, vos) – „le gouvernement“ ja, „rapidement“ nein; Ausnahmen moment, comment, appartement, élément, document, monument, instrument, aliment, vêtement, bâtiment (je mit Plural). `isNominalization` bekommt dafür das vorige Wort. Füllwörter `FILLER_WORDS_FR` plus „en fait“, „du coup“, „en quelque sorte“, „pour ainsi dire“, „quand même“. Passiv-Verdacht (`languages/fr-passive.ts`): Form von „être“ oder „été“ direkt vor mutmaßlichem Partizip (-é/-i/-u in vier Formen, unregelmäßige wie fait, écrit, pris, ouvert), dazwischen nur Wörter aus `BETWEEN` (pas, plus, jamais, déjà, encore, été, Adverbien); Partizipien aus `INTRANSITIVE_ETRE` (arrivé, parti, né, resté …) zählen nach „être“ nicht, nach „été“ schon; Reflexivpronomen direkt vor être (me, te, se, m', t', s'; nous/vous nur doppelt) = kein Treffer. Keine Partizipien: kurze Wörter wie du, tu, lui, qui, oui, ceci, celui, ami(e)(s) und Wörter auf -ci/-là (celle-ci, celui-là). être-Perfekt auch mit re- (retombé, remonté, redescendu, ressorti, réapparu). Grenzen: Passiv mit „se“ und Sätze mit „on“; Hinweis „Passiv mit se und Sätze mit on werden nicht erkannt.“ (`passiveNote`).
 
+### Portugiesisch (Phase 6 der Roadmap, Profil `pt`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pt/` (Zählregeln in `README.md`), Test `tests/fixtures-pt.test.ts`; Silbentabelle `tests/syllables-pt.test.ts`, Profil `tests/portuguese.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch (Martins) (`fleschMartins`) | 248,835 − 1,015 × ASL − 84,6 × ASW, begrenzt auf 0–100 (Rohwert `fleschMartinsRaw`); Stufen vorerst wie Flesch | Martins et al. (1996), Notas do ICMSC 28, USP São Carlos | **unverified** („vorläufig“) | ab 60 / 50 bis unter 60 / unter 50 |
+| Hinweiskarte Schulstufe (`schoolGradePt`) | keine einfache, anerkannte Formel | – | – | – |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-pt.ts`): Vokalgruppen ohne Trennmuster. Starke Vokale a, e, o und alle mit Akzent außer í, ú; schwache i, u. Benachbarte Vokale = eine Silbe (de-pois, não, ci-da-dãos, na-cio-nal, o-fi-ciais). Hiatus: zwei starke Vokale (com-pre-en-são, po-e-si-a) außer ão, ãe, õe; betontes í/ú nach Vokal (sa-í-da, sa-ú-de); i nach Vokal vor nh (ra-i-nha); i/u vor a, e, o am Wortende, auch mit -s/-m (ri-o, di-as, con-ti-nu-a, ter-mi-no-lo-gi-a), außer u nach g/q (á-gua, lín-gua). u in que/qui/gue/gui stumm. Bindestrich-Teile einzeln (re-co-men-da-se = 5). 0 Silben erlaubt. Ausnahmen `SYLLABLE_EXCEPTIONS_PT`: ao, aos = 1.
+
+**Textregeln:** Apostroph `"joins"`; Pronomen mit Bindestrich (recomenda-se) = 1 Wort. Anführungszeichen « » “ ” ‘ ’ ". Keine Ordnungszahl-Regel. Abkürzungen (`ABBREVIATION_WORDS_PT`): Dra. 3 (README); Vorschlag: Dr. 2, Sr. 2, Sra. 3, Srta. 4, Prof. 3, Profa. 4, etc. 4, pág. 3, art. 3, cf. 3, aprox. 7, Av. 4.
+
+**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben auf -ção, -são, -mento, -dade, -ência, -ância, -ismo (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_PT`. Füllwörter `FILLER_WORDS_PT` plus „na verdade“, „de fato“, „por assim dizer“, „digamos assim“. Passiv-Verdacht (`languages/pt-passive.ts`): Form von „ser“ (inkl. sido) direkt vor mutmaßlichem Partizip (-ado/-ido in vier Formen, unregelmäßige wie feito, escrito, aberto, pago), dazwischen nur Wörter aus `BETWEEN`; nicht als Partizip: Substantive (estado, resultado, vida, nada …), Adjektive (complicado, obrigado, casado …); „era/eras“ nach Begleiter = Substantiv. „ser“ bildet kein Perfekt, daher keine Liste intransitiver Verben. Grenzen: Passiv mit „se“ und „estar“/„ficar“ + Partizip; Hinweis „Passiv mit se wird nicht erkannt.“ (`passiveNote`).
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
@@ -348,6 +364,7 @@ src/
     syllables-it.ts    # Silbenzählung Italienisch
     syllables-nl.ts    # Silbenzählung Niederländisch
     syllables-fr.ts    # Silbenzählung Französisch
+    syllables-pt.ts    # Silbenzählung Portugiesisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -369,6 +386,8 @@ src/
       nl-passive.ts    # Passiv-Heuristik Niederländisch
       fr.ts            # Sprachprofil Französisch
       fr-passive.ts    # Passiv-Heuristik Französisch
+      pt.ts            # Sprachprofil Portugiesisch
+      pt-passive.ts    # Passiv-Heuristik Portugiesisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -418,6 +437,9 @@ tests/
   syllables-fr.test.ts # französische Silbentabelle
   french.test.ts       # französisches Profil
   fixtures-fr.test.ts  # französische Fixtures (tests/fixtures/fr/)
+  syllables-pt.test.ts # portugiesische Silbentabelle
+  portuguese.test.ts   # portugiesisches Profil
+  fixtures-pt.test.ts  # portugiesische Fixtures (tests/fixtures/pt/)
   fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml

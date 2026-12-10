@@ -419,3 +419,15 @@ export function brouwer(asl: number, asw: number): number {
 export function kandelMoles(asl: number, asw: number): number {
   return 207 - 1.015 * asl - 73.6 * asw;
 }
+
+/*
+ * 15. Flesch nach Martins (Portugiesisch, Brasilien) – Koeffizienten UNVERIFIED (Roadmap)
+ * Quelle: Martins, Teresa B. F.; Ghiraldelo, Claudete M.; Nunes, Maria das Graças V.;
+ *         Oliveira Jr., Osvaldo N. (1996): Readability formulas applied to textbooks in
+ *         Brazilian Portuguese. Notas do ICMSC 28, Universidade de São Paulo, São Carlos.
+ * F = 248,835 − 1,015 × ASL − 84,6 × ASW (Fleschs Formel um 42 Punkte verschoben).
+ * Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ */
+export function fleschMartins(asl: number, asw: number): number {
+  return 248.835 - 1.015 * asl - 84.6 * asw;
+}
