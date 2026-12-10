@@ -222,17 +222,31 @@ Stand: umgesetzt und freigeschaltet. Fixtures mit Referenzwerten in `tests/fixtu
 | Flesch Reading Ease (`fleschReadingEase`) | 206,835 − 1,015 × ASL − 84,6 × ASW, begrenzt auf 0–100; Stufen wie Flesch/Amstad | Flesch (1948), J. Appl. Psychol. 32(3) | verified | ab 60 / 50 bis unter 60 / unter 50 |
 | Flesch-Kincaid Grade (`fleschKincaid`) | 0,39 × ASL + 11,8 × ASW − 15,59; „≈ US-Klassenstufe N“ | Kincaid et al. (1975), Research Branch Report 8-75 | verified | unter 8 / 8 bis unter 11 / ab 11 |
 | LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+| nur Details: Coleman-Liau (`colemanLiau`) | 0,0588 × L − 0,296 × S − 15,8 (L = Buchstaben, S = Sätze je 100 Wörter); ≈ US-Klassenstufe | Coleman & Liau (1975), J. Appl. Psychol. 60(2) | verified | keine |
+| nur Details: ARI (`ari`) | 4,71 × Buchstaben / Wörter + 0,5 × ASL − 21,43; ≈ US-Klassenstufe | Smith & Senter (1967), AMRL-TR-66-220 | verified | keine |
 
-Gunning Fog, Coleman-Liau und ARI (optional laut Roadmap) sind nicht umgesetzt; für Coleman-Liau und ARI stehen Sollwerte in den Fixtures bereit.
+Buchstaben = nur Buchstaben der gezählten Wörter (keine Ziffern, Punkte, Apostrophe). Gunning Fog (optional laut Roadmap) ist nicht umgesetzt.
 
 **Silbenzählung** (`src/analysis/syllables-en.ts`, Tests `tests/syllables-en.test.ts`): gezählt werden gesprochene Silben wie im Wörterbuch (Merriam-Webster), nicht geschriebene.
 - Kleinschreiben, Apostrophe entfernen, an Bindestrichen aufteilen; Ausnahmeliste (`SYLLABLE_EXCEPTIONS_EN`, ganzes Wort oder Trennsegment) hat Vorrang.
 - Trennmuster `hyphen/en-us`, je Segment Vokalgruppen (a e i o u, auch mit Akzent). y ist Vokal, außer vor einem Vokal (yes, play|er); u nach q bzw. nach g vor Vokal ist kein Vokal (queen, guess). ia, io, iu, ua zählen doppelt (radio, lion), außer i nach c, g, s, t, x (social, region, nation). Trema beginnt eine neue Silbe (naïve).
 - Stummes End-e (Konsonant + e) zählt nicht, außer Konsonant + -le am Wortende (table). -ed am Wortende nur nach t/d eine Silbe (jumped 1, wanted 2). -es am Wortende nur nach s, x, z, c, g, ch, sh oder Konsonant + l eine Silbe (makes 1, boxes 2, tables 2). -sm am Wortende +1 (prism). Mindestens 1 je Segment.
 
-**Abkürzungen als ein Wort** (`TextRules.abbreviationWords`, im Englischen `ABBREVIATION_WORDS_EN`): Dr. (2), Mr. (2), Mrs. (2), Ms. (1), e.g. (2), i.e. (2), etc. (4), U.S. (2), a.m. (2), p.m. (2) zählen in genau dieser Schreibweise (Groß-/Kleinschreibung zählt) als **ein** Wort mit fester Silbenzahl (gesprochene Form, `countWordSyllables`); als Buchstaben zählen nur die Buchstaben (U.S. = 2). Nicht innerhalb von Wörtern, URLs oder E-Mail-Adressen. Deutsch hat keine solche Liste (`z. B.` = 2 Wörter, unverändert).
+**Abkürzungen** (`ABBREVIATION_WORDS_EN` in `en.ts`, Feld `TextRules.abbreviationWords`; die README der Fixtures ist die Mindestliste). Jede Abkürzung der Liste wird einheitlich behandelt: Sie zählt in genau dieser Schreibweise (Groß-/Kleinschreibung zählt) als **ein** Wort, ihr Punkt beendet keinen Satz, ihre Silbenzahl ist fest (gesprochene Form, bei Buchstabenkürzeln die Buchstaben; `countWordSyllables`). Als Buchstaben zählen nur die Buchstaben (U.S. = 2). Nicht innerhalb von Wörtern, URLs oder E-Mail-Adressen.
 
-**Textregeln:** Abkürzungen ohne Satzende Mr., Mrs., Ms., Dr., Prof., St., Jr., Sr., vs., etc., e.g., i.e., U.S., U.K., a.m., p.m., cf., fig., vol., approx. (`ABBREVIATIONS_EN` in `en.ts`); Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
+| Abkürzung | Silben | Abkürzung | Silben | Abkürzung | Silben |
+|---|---|---|---|---|---|
+| Dr. | 2 | e.g. | 2 | Prof. | 3 |
+| Mr. | 2 | i.e. | 2 | St. | 1 |
+| Mrs. | 2 | etc. | 4 | Jr. | 3 |
+| Ms. | 1 | U.S. | 2 | Sr. | 2 (Vorschlag) |
+| a.m. | 2 | p.m. | 2 | vs. | 2 |
+| cf. | 2 | fig. | 2 | approx. | 5 |
+| U.K. | 2 (Vorschlag) | vol. | 2 (Vorschlag) | | |
+
+Bekannter, hingenommener Fehler: Steht eine Abkürzung am Satzende („… on Main St. The next day …“), wird der Satz nicht getrennt (Test in `english.test.ts`). Deutsch hat keine solche Liste (`z. B.` = 2 Wörter, unverändert).
+
+**Textregeln:** Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
 
 **Stil-Hinweise:** Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch Plural). Füllwörter `FILLER_WORDS_EN` in `en.ts`. Passiv-Verdacht (`languages/en-passive.ts`): Form von „be“ (auch isn't, wasn't …) und in den nächsten drei Wörtern ein mutmaßliches Partizip (kleingeschrieben, auf -ed ab 4 Buchstaben außer need, speed, hundred …, oder aus der Liste unregelmäßiger Partizipien). Grenzen: Adjektive auf -ed („was tired“) geben Fehltreffer, get-Passiv und „it's done“ werden nicht erkannt.
 

@@ -174,6 +174,9 @@ function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRul
 
   const token = match[0];
   if (rules.abbreviations.has(token.toLowerCase())) return false;
+  // Abkürzungen, die als ein Wort zählen: genaue Schreibweise mit Punkt („Prof.“, „e.g.“).
+  // Bekannte Grenze: Am Satzende („… on Main St. The next day …“) trennt das den Satz nicht.
+  if (rules.abbreviationWords?.has(token + ".")) return false;
 
   const lastPart = token.split(".").pop() ?? "";
   if (/^\p{L}$/u.test(lastPart)) return false;

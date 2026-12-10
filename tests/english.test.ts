@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyzeText, computeIndex, countWordSyllables } from "../src/analysis";
-import { fleschKincaidGrade, fleschReadingEase } from "../src/analysis/formulas";
+import {
+  automatedReadabilityIndex,
+  colemanLiau,
+  fleschKincaidGrade,
+  fleschReadingEase,
+} from "../src/analysis/formulas";
 import { getFormula } from "../src/analysis/languages";
 import { en } from "../src/analysis/languages/en";
 import { hasPassiveHintEn, isParticipleEn } from "../src/analysis/languages/en-passive";
@@ -68,7 +73,26 @@ describe("Englische Formeln", () => {
       ["fleschReadingEase", "verified"],
       ["fleschKincaid", "verified"],
       ["lix", "verified"],
+      ["colemanLiau", "verified"],
+      ["ari", "verified"],
     ]);
+  });
+
+  it("Coleman-Liau und ARI nur in den Details: keine Karte, keine Ampel", () => {
+    const cardFormulas = en.cards.flatMap((c) => (c.kind === "formula" ? [c.formula] : []));
+    expect(cardFormulas).toEqual(["fleschReadingEase", "fleschKincaid", "lix"]);
+    for (const id of ["colemanLiau", "ari"]) {
+      expect(getFormula(en, id).traffic, id).toBeNull();
+      expect(
+        computeIndex(getFormula(en, id), stats({ words: 10, letters: 50 })).traffic
+      ).toBeNull();
+    }
+  });
+
+  it("Coleman-Liau = 0,0588·L − 0,296·S − 15,8; ARI = 4,71·Buchstaben/Wörter + 0,5·ASL − 21,43", () => {
+    // 100 Wörter, 500 Buchstaben, 5 Sätze → L = 500, S = 5, ASL = 20
+    expect(colemanLiau(500, 100, 5)).toBeCloseTo(0.0588 * 500 - 0.296 * 5 - 15.8, 10);
+    expect(automatedReadabilityIndex(500, 100, 20)).toBeCloseTo(4.71 * 5 + 10 - 21.43, 10);
   });
 });
 
@@ -148,6 +172,44 @@ describe("Abkürzungen als ein Wort (README-en.md)", () => {
     expect(countWordSyllables("Ms.", en)).toBe(1);
   });
 
+  it("alle Abkürzungen der Liste einheitlich: ein Wort, kein Satzende, feste Silben", () => {
+    const text = "Prof. Smith met Jr. staff at 9 a.m. vs. the usual time, cf. fig. 2.";
+    expect(splitSentences(text, en.text)).toEqual([text]);
+    // Zahlen „9“ und „2“ sind keine Wörter
+    expect(words(text)).toEqual([
+      "Prof.",
+      "Smith",
+      "met",
+      "Jr.",
+      "staff",
+      "at",
+      "a.m.",
+      "vs.",
+      "the",
+      "usual",
+      "time",
+      "cf.",
+      "fig.",
+    ]);
+    const r = analyzeText(text, {}, en);
+    // Silben: Prof.(3) Smith(1) met(1) Jr.(3) staff(1) at(1) a.m.(2) vs.(2) the(1)
+    //         usual(3) time(1) cf.(2) fig.(2) = 23
+    // Buchstaben: 4 + 5 + 3 + 2 + 5 + 2 + 2 + 2 + 3 + 5 + 4 + 2 + 3 = 42
+    expect(r.sentences).toBe(1);
+    expect(r.words).toBe(13);
+    expect(r.syllables).toBe(23);
+    expect(r.letters).toBe(42);
+    // ≥ 3 Silben: Prof., Jr., usual; einsilbig: Smith, met, staff, at, the, time; > 6 Buchstaben: keins
+    expect(Math.round((r.polysyllableShare * 13) / 100)).toBe(3);
+    expect(Math.round((r.monosyllableShare * 13) / 100)).toBe(6);
+    expect(r.longWordShare).toBe(0);
+  });
+
+  it("bekannter, hingenommener Fehler: Abkürzung am Satzende trennt den Satz nicht", () => {
+    const text = "We met on Main St. The next day we left.";
+    expect(splitSentences(text, en.text)).toEqual([text]);
+  });
+
   it("Deutsch bleibt unverändert: „z. B.“ sind zwei Wörter", () => {
     expect(tokenizeWords("Obst, z. B. Äpfel.")).toEqual(["Obst", "z", "B", "Äpfel"]);
   });
@@ -166,7 +228,13 @@ describe("analyzeText mit englischem Profil", () => {
   });
 
   it("rechnet die Formeln des Profils", () => {
-    expect(Object.keys(result.indices!)).toEqual(["fleschReadingEase", "fleschKincaid", "lix"]);
+    expect(Object.keys(result.indices!)).toEqual([
+      "fleschReadingEase",
+      "fleschKincaid",
+      "lix",
+      "colemanLiau",
+      "ari",
+    ]);
     expect(result.indices!.fleschKincaid.value).toBeCloseTo(fleschKincaidGrade(5, 1.8), 10);
   });
 

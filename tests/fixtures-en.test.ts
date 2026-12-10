@@ -25,6 +25,8 @@ interface Expected {
   fleschReadingEase: number;
   fleschKincaidGrade: number;
   lix: number;
+  colemanLiau: number;
+  ari: number;
   sentenceWordCounts: number[];
 }
 
@@ -80,6 +82,11 @@ describe.each(Object.entries(expectedByText))("Fixture en/%s", (_name, e) => {
   it("Flesch-Kincaid und LIX", () => {
     expectClose(r.indices!.fleschKincaid.value, e.fleschKincaidGrade, "Flesch-Kincaid");
     expectClose(r.indices!.lix.value, e.lix, "LIX");
+  });
+
+  it("Coleman-Liau und ARI (nur Buchstaben, keine Ziffern)", () => {
+    expectClose(r.indices!.colemanLiau.value, e.colemanLiau, "Coleman-Liau");
+    expectClose(r.indices!.ari.value, e.ari, "ARI");
   });
 });
 

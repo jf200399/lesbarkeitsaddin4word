@@ -8,46 +8,32 @@
  * - LIX: wie Deutsch
  */
 
-import { fleschBand, fleschKincaidGrade, fleschReadingEase } from "../formulas";
+import {
+  automatedReadabilityIndex,
+  colemanLiau,
+  fleschBand,
+  fleschKincaidGrade,
+  fleschReadingEase,
+} from "../formulas";
 import { countSyllablesEn } from "../syllables-en";
 import { hasPassiveHintEn } from "./en-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
 /**
- * Abkürzungen, deren Punkt kein Satzende ist (kleingeschrieben, ohne Schlusspunkt,
- * mehrteilige ohne Leerzeichen). Einzelbuchstaben mit Punkt (Initialen, „U.S.“)
- * beenden ohnehin keinen Satz (tokenize.ts).
- */
-export const ABBREVIATIONS_EN: ReadonlySet<string> = new Set([
-  "mr",
-  "mrs",
-  "ms",
-  "dr",
-  "prof",
-  "st",
-  "jr",
-  "sr",
-  "vs",
-  "etc",
-  "e.g",
-  "i.e",
-  "u.s",
-  "u.k",
-  "a.m",
-  "p.m",
-  "cf",
-  "fig",
-  "vol",
-  "approx",
-]);
-
-/**
- * Abkürzungen, die als **ein** Wort zählen, mit fester Silbenzahl der gesprochenen Form
- * (Zählregeln in tests/fixtures/en/README-en.md). Groß-/Kleinschreibung zählt.
- * Buchstaben: nur die Buchstaben („U.S.“ = 2).
+ * Abkürzungen (Zählregeln in tests/fixtures/en/README-en.md; die README ist die Mindestliste).
+ * Jede Abkürzung der Liste wird einheitlich behandelt:
+ * - Sie zählt in genau dieser Schreibweise (Groß-/Kleinschreibung zählt) als **ein** Wort.
+ * - Ihr Punkt beendet keinen Satz.
+ * - Ihre Silbenzahl ist fest: gesprochene Form, bei Buchstabenkürzeln die Buchstaben.
+ * Als Buchstaben zählen nur die Buchstaben („U.S.“ = 2).
+ *
+ * Bekannte, hingenommene Grenze: Steht eine Abkürzung am Satzende („… on Main St. The next
+ * day …“), wird der Satz nicht getrennt – der Punkt der Abkürzung ist zugleich Satzende,
+ * und das lässt sich ohne Sprachverständnis nicht vom Normalfall („St. John“) unterscheiden.
  */
 export const ABBREVIATION_WORDS_EN: ReadonlyMap<string, number> = new Map([
+  // Mindestliste aus der README
   ["Dr.", 2], // doc-tor
   ["Mr.", 2], // mis-ter
   ["Mrs.", 2], // mis-sus
@@ -58,6 +44,17 @@ export const ABBREVIATION_WORDS_EN: ReadonlyMap<string, number> = new Map([
   ["U.S.", 2], // U-S (Buchstaben)
   ["a.m.", 2], // a-m (Buchstaben)
   ["p.m.", 2], // p-m (Buchstaben)
+  // weitere Abkürzungen
+  ["Prof.", 3], // pro-fes-sor
+  ["St.", 1], // saint / street
+  ["Jr.", 3], // jun-ior
+  ["Sr.", 2], // se-nior (Vorschlag, noch zu bestätigen)
+  ["vs.", 2], // ver-sus
+  ["U.K.", 2], // U-K (Buchstaben; Vorschlag, noch zu bestätigen)
+  ["cf.", 2], // c-f (Buchstaben)
+  ["fig.", 2], // fig-ure
+  ["vol.", 2], // vol-ume (Vorschlag, noch zu bestätigen)
+  ["approx.", 5], // ap-prox-i-mate-ly
 ]);
 
 /**
@@ -137,6 +134,48 @@ const FORMULAS: FormulaDefinition[] = [
     },
   },
   LIX_FORMULA,
+  // Nur Details-Ansicht (keine Karte, keine Ampel): buchstabenbasierte Formeln
+  {
+    id: "colemanLiau",
+    title: { de: "Coleman-Liau", en: "Coleman-Liau" },
+    status: "verified",
+    source:
+      "Coleman, Meri; Liau, T. L. (1975): A computer readability formula designed for machine scoring. " +
+      "Journal of Applied Psychology 60 (2), 283–284.",
+    easier: "lower",
+    traffic: null,
+    clamp: null,
+    compute: (s) => colemanLiau(s.letters, s.words, s.sentences),
+    level: usGrade,
+    describe: (s, r, f) => {
+      const c = f.coefficient;
+      const n = (v: number) => f.number(v, 1);
+      return {
+        formula: `${c(0.0588)} × L − ${c(0.296)} × S − ${c(15.8)}`,
+        substituted: `${c(0.0588)} × ${n((s.letters * 100) / s.words)} − ${c(0.296)} × ${n((s.sentences * 100) / s.words)} − ${c(15.8)} = ${n(r.value)}`,
+      };
+    },
+  },
+  {
+    id: "ari",
+    title: { de: "ARI", en: "ARI" },
+    status: "verified",
+    source:
+      "Smith, E. A.; Senter, R. J. (1967): Automated Readability Index. AMRL-TR-66-220, " +
+      "Aerospace Medical Research Laboratories, Wright-Patterson AFB (Ohio).",
+    easier: "lower",
+    traffic: null,
+    clamp: null,
+    compute: (s) => automatedReadabilityIndex(s.letters, s.words, s.avgSentenceLength),
+    level: usGrade,
+    describe: (s, r, f) => {
+      const c = f.coefficient;
+      return {
+        formula: `${c(4.71)} × BW + ${c(0.5)} × ASL − ${c(21.43)}`,
+        substituted: `${c(4.71)} × ${f.number(s.letters / s.words, 2)} + ${c(0.5)} × ${f.number(s.avgSentenceLength, 1)} − ${c(21.43)} = ${f.number(r.value, 1)}`,
+      };
+    },
+  },
 ];
 
 export const en: LanguageProfile = {
@@ -145,7 +184,8 @@ export const en: LanguageProfile = {
   countSyllables: countSyllablesEn,
 
   text: {
-    abbreviations: ABBREVIATIONS_EN,
+    // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
+    abbreviations: new Set(),
     abbreviationWords: ABBREVIATION_WORDS_EN,
     apostrophe: "joins",
     sentenceStartChars: "",
@@ -180,10 +220,14 @@ export const en: LanguageProfile = {
   formulaLegend: {
     de:
       "ASL = Ø Wörter pro Satz, ASW = Ø Silben pro Wort (Silben nach englischer Aussprache, " +
-      "z. B. „jumped“ = 1, „table“ = 2). Eingesetzte Werte sind gerundet.",
+      "z. B. „jumped“ = 1, „table“ = 2). Coleman-Liau: L = Buchstaben je 100 Wörter, " +
+      "S = Sätze je 100 Wörter. ARI: BW = Ø Buchstaben pro Wort. Buchstaben ohne Ziffern. " +
+      "Coleman-Liau und ARI ergeben eine ungefähre US-Klassenstufe. Eingesetzte Werte sind gerundet.",
     en:
       "ASL = avg. words per sentence, ASW = avg. syllables per word (spoken syllables, " +
-      "e.g. “jumped” = 1, “table” = 2). Inserted values are rounded.",
+      "e.g. “jumped” = 1, “table” = 2). Coleman-Liau: L = letters per 100 words, " +
+      "S = sentences per 100 words. ARI: BW = avg. letters per word. Letters exclude digits. " +
+      "Coleman-Liau and ARI give an approximate US school grade. Inserted values are rounded.",
   },
 
   style: {

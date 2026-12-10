@@ -244,3 +244,28 @@ export function fleschReadingEase(asl: number, asw: number): number {
 export function fleschKincaidGrade(asl: number, asw: number): number {
   return 0.39 * asl + 11.8 * asw - 15.59;
 }
+
+/*
+ * 6. Coleman-Liau-Index (Englisch, nur Details-Ansicht)
+ * Quelle: Coleman, Meri; Liau, T. L. (1975): A computer readability formula designed for
+ *         machine scoring. Journal of Applied Psychology 60 (2), S. 283–284.
+ * CLI = 0,0588 × L − 0,296 × S − 15,8
+ * L = Buchstaben je 100 Wörter, S = Sätze je 100 Wörter. Ergebnis ≈ US-Klassenstufe.
+ * Buchstaben = nur Buchstaben der gezählten Wörter (keine Ziffern, Punkte, Apostrophe).
+ */
+export function colemanLiau(letters: number, words: number, sentences: number): number {
+  const l = (letters * 100) / words;
+  const s = (sentences * 100) / words;
+  return 0.0588 * l - 0.296 * s - 15.8;
+}
+
+/*
+ * 7. Automated Readability Index (ARI, Englisch, nur Details-Ansicht)
+ * Quelle: Smith, E. A.; Senter, R. J. (1967): Automated Readability Index.
+ *         AMRL-TR-66-220, Aerospace Medical Research Laboratories, Wright-Patterson AFB (Ohio).
+ * ARI = 4,71 × Buchstaben / Wörter + 0,5 × Wörter / Sätze − 21,43. Ergebnis ≈ US-Klassenstufe.
+ * Buchstaben wie bei Coleman-Liau (Ziffern zählen nicht).
+ */
+export function automatedReadabilityIndex(letters: number, words: number, asl: number): number {
+  return (4.71 * letters) / words + 0.5 * asl - 21.43;
+}
