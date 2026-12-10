@@ -18,13 +18,14 @@ import type { FormulaDefinition, LanguageProfile } from "./types";
 /**
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
  * Satz, ihre Silbenzahl ist fest (gesprochene, volle Form). Die README der Fixtures ist die Mindestliste.
- * Bekannte Grenze wie im Englischen: Am Satzende („… knihy atd. Potom …“) trennt das den Satz nicht.
+ * Nachgestellte Abkürzungen (atd., apod., aj., siehe trailingAbbreviations) beenden den Satz vor einem
+ * Großbuchstaben; vorangestellte (Titel, Anreden) nie – auch nicht am echten Satzende (bekannte Grenze).
  */
 export const ABBREVIATION_WORDS_CS: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["tzv.", 4], // tak-zva-né
   ["např.", 3], // na-pří-klad
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen; Silben der ausgeschriebenen Form)
+  // weitere Abkürzungen (bestätigt; Silben der gesprochenen Langform)
   ["Např.", 3],
   ["tj.", 2], // to je
   ["atd.", 4], // a tak dá-le
@@ -46,6 +47,9 @@ export const ABBREVIATION_WORDS_CS: ReadonlyMap<string, number> = new Map([
   ["Kč", 4], // ko-run čes-kých
   ["prof.", 3], // pro-fe-sor
   ["doc.", 2], // do-cent
+  // großgeschrieben am Satzanfang
+  ["Prof.", 3],
+  ["Doc.", 2],
   ["Ing.", 3], // in-že-nýr
   ["Mgr.", 3], // ma-gi-str
   ["Bc.", 3], // ba-ka-lář
@@ -54,7 +58,7 @@ export const ABBREVIATION_WORDS_CS: ReadonlyMap<string, number> = new Map([
   ["PhDr.", 2], // dok-tor
 ]);
 
-/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung) – Entwurf. */
+/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung); geprüft. */
 export const FILLER_WORDS_CS: ReadonlySet<string> = new Set([
   "vlastně",
   "opravdu",
@@ -89,6 +93,14 @@ const NOMINAL_EXCEPTIONS_CS: ReadonlySet<string> = new Set([
   ...nounForms("mladost", ["", "i", "í"]),
   ...nounForms("povolání", ["", "m", "ch", "mi"]),
   ...nounForms("bydlení", ["", "m"]),
+  ...nounForms("zaměstnání", ["", "m", "ch", "mi"]),
+  ...nounForms("vzdělání", ["", "m", "ch", "mi"]),
+  ...nounForms("umění", ["", "m", "ch", "mi"]),
+  ...nounForms("místnost", ["", "i", "í", "em", "ech", "mi"]),
+  ...nounForms("radost", ["", "i", "í", "em", "ech", "mi"]),
+  ...nounForms("společnost", ["", "i", "í", "em", "ech", "mi"]),
+  ...nounForms("situac", ["e", "i", "í", "ím", "ích", "emi"]),
+  ...nounForms("organizac", ["e", "i", "í", "ím", "ích", "emi"]),
 ]);
 
 function nounForms(stem: string, endings: string[]): string[] {
@@ -129,6 +141,8 @@ export const cs: LanguageProfile = {
   text: {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["atd.", "apod.", "aj."]),
     abbreviationWords: ABBREVIATION_WORDS_CS,
     apostrophe: "joins",
     sentenceStartChars: "",

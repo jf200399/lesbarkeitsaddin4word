@@ -21,7 +21,8 @@ import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types"
  * Silben immer nach der vollen Form („dott.“ = dot-to-re = 3, „sig.“ = si-gno-re = 3), auch wenn man
  * vor Namen oft die verkürzte Form spricht („dottor Rossi“, „signor Bianchi“) – bewusst einheitlich
  * wie in der README. Formen mit Punkt in der Mitte („dott.ssa“, „sig.ra“, „prof.ssa“) sind ein Token.
- * Bekannte Grenze wie im Englischen: Am Satzende („… e altri, ecc. Poi …“) trennt das den Satz nicht.
+ * Nachgestellte Abkürzungen (ecc., siehe trailingAbbreviations) beenden den Satz vor einem
+ * Großbuchstaben; vorangestellte (Titel, Anreden) nie – auch nicht am echten Satzende (bekannte Grenze).
  */
 export const ABBREVIATION_WORDS_IT: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
@@ -190,6 +191,8 @@ export const it: LanguageProfile = {
   text: {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["ecc."]),
     abbreviationWords: ABBREVIATION_WORDS_IT,
     // Elision trennt: „L'acqua“ = „L'“ + „acqua“, „dell'amministrazione“ = „dell'“ + „amministrazione“
     apostrophe: "splits",

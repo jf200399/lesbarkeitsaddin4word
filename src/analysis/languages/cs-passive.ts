@@ -1,5 +1,5 @@
 /*
- * Passiv-Verdacht für tschechische Sätze – bewusst einfache Heuristik (Entwurf, noch zu prüfen).
+ * Passiv-Verdacht für tschechische Sätze – bewusst einfache Heuristik (geprüft).
  *
  * Ein Satz hat Passiv-Verdacht, wenn direkt auf eine Form von „být“ (auch verneint: „nebyl“)
  * ein mutmaßliches Passivpartizip in der Kurzform folgt („byl schválen“, „je zakázáno“,
@@ -12,8 +12,9 @@
  * Nach dem Futur von „být“ (budu, bude …) folgt oft ein Infinitiv („bude pracovat“, „budou
  * mluvit“): dort zählen die endungslosen Formen auf -at, -yt, -it, -ut nicht, nur -án/-en/-ěn
  * und Formen mit Endung („budou přijaty“).
- * Keine Partizipien: Substantive (jeden, týden, plán, plat, zlato, šaty …) und Zustandsformen
- * (spokojen, unaven, schopen, ženat, vdána …).
+ * Vor der Endung stehen mindestens zwei Buchstaben („jen“ fällt so heraus).
+ * Keine Partizipien: kurze Wörter (jen, ten, den, sen, onen), Substantive (jeden, týden, plán,
+ * plat, zlato, šaty …) und Zustandsformen (spokojen, unaven, schopen, ženat, vdána, bohat …).
  *
  * Grenzen: Das Passiv mit „se“ („staví se nový most“) wird nicht erkannt (Hinweis in der
  * Oberfläche); Satzglieder zwischen „být“ und Partizip unterbrechen. Alle Listen in NFC.
@@ -129,6 +130,12 @@ function shortForms(words: string[]): string[] {
 
 /** Wörter mit Partizip-Endung, die nach „být“ meist kein Passiv sind. */
 const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
+  // kurze Wörter („Je to jen začátek“)
+  "jen",
+  "ten",
+  "den",
+  "sen",
+  "onen",
   // Substantive und Zahlwörter
   "jeden",
   "týden",
@@ -165,6 +172,10 @@ const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
     "připraven",
     "hoden",
     "ženat",
+    "nemocen",
+    "vinen",
+    "svoboden",
+    "bohat",
   ]),
   "vdána",
   "vdány",

@@ -143,6 +143,13 @@ export interface TextRules {
    * Fehlt das Feld, gilt jeder Buchstabenteil als eigenes Wort (de: „z. B.“ = 2 Wörter).
    */
   abbreviationWords?: ReadonlyMap<string, number>;
+  /**
+   * Nachgestellte Abkürzungen (Aufzählungsende, genaue Schreibweise mit Punkt: „usw.“, „etc.“,
+   * „atd.“): Sie beenden einen Satz, wenn danach Leerraum und ein Großbuchstabe folgen.
+   * Alle anderen Abkürzungen (vorangestellte Titel und Anreden wie „Dr.“, „Prof.“) beenden nie
+   * einen Satz. Als Wort und für die Silben zählen sie weiter wie die übrigen Abkürzungen.
+   */
+  trailingAbbreviations?: ReadonlySet<string>;
   /** "joins": Apostroph gehört zum Wort (geht’s); "splits": Elision trennt (l’homme = 2 Wörter). */
   apostrophe: "joins" | "splits";
   /** Zeichen, mit denen ein Satz zusätzlich zu Großbuchstaben beginnen kann (es: ¿ ¡). */

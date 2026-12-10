@@ -20,7 +20,8 @@ import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types"
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
  * Satz, ihre Silbenzahl ist fest (gesprochene, volle Form). Die README der Fixtures ist die Mindestliste.
  * Polnische Kürzel, die mit dem letzten Buchstaben des Wortes enden, stehen ohne Punkt (dr, mgr, nr).
- * Bekannte Grenze wie im Englischen: Am Satzende („… książki itd. Potem …“) trennt das den Satz nicht.
+ * Nachgestellte Abkürzungen (itd., itp., siehe trailingAbbreviations) beenden den Satz vor einem
+ * Großbuchstaben; vorangestellte (Titel, Anreden) nie – auch nicht am echten Satzende (bekannte Grenze).
  */
 export const ABBREVIATION_WORDS_PL: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
@@ -159,6 +160,8 @@ export const pl: LanguageProfile = {
   text: {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["itd.", "itp."]),
     abbreviationWords: ABBREVIATION_WORDS_PL,
     apostrophe: "joins",
     sentenceStartChars: "",

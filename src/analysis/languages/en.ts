@@ -255,6 +255,8 @@ export const en: LanguageProfile = {
   text: {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["etc."]),
     abbreviationWords: ABBREVIATION_WORDS_EN,
     apostrophe: "joins",
     sentenceStartChars: "",

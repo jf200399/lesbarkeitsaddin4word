@@ -82,6 +82,15 @@ describe("Tschechische Textregeln", () => {
     expect(countWordSyllables("Kč", cs)).toBe(4);
   });
 
+  it("nachgestellte Abkürzungen (atd., apod., aj.) beenden den Satz, vorangestellte nicht", () => {
+    expect(
+      splitSentences("Koupili jsme jablka, hrušky atd. Pak jsme šli domů.", cs.text)
+    ).toHaveLength(2);
+    expect(splitSentences("Prof. Novák přišel.", cs.text)).toHaveLength(1);
+    expect(splitSentences("Přišel Ing. Novák. Pak odešel.", cs.text)).toHaveLength(2);
+    expect(splitSentences("Ovoce apod. Potom zelenina.", cs.text)).toHaveLength(2);
+  });
+
   it("Zahl + Punkt: Satzende nur vor Großbuchstaben", () => {
     expect(splitSentences("Stalo se to 28. října v Praze.", cs.text)).toHaveLength(1);
     expect(splitSentences("Bylo to v roce 2022. Potom přišla změna.", cs.text)).toHaveLength(2);
@@ -104,7 +113,20 @@ describe("Tschechische Stil-Hinweise", () => {
     ]) {
       expect(isNominalization(w, cs.style), w).toBe(true);
     }
-    for (const w of ["starost", "budoucnosti", "povolání", "radost", "most"]) {
+    for (const w of [
+      "starost",
+      "budoucnosti",
+      "povolání",
+      "radost",
+      "most",
+      "zaměstnáním",
+      "vzdělání",
+      "umění",
+      "místnosti",
+      "společností",
+      "situace",
+      "organizacích",
+    ]) {
       expect(isNominalization(w, cs.style), w).toBe(false);
     }
   });
@@ -120,7 +142,24 @@ describe("Tschechische Stil-Hinweise", () => {
     for (const w of ["schválen", "schválena", "zakázáno", "vydány", "přijat", "zabiti"]) {
       expect(isParticipleCs(w), w).toBe(true);
     }
-    for (const w of ["jeden", "týden", "plán", "spokojen", "ženat", "otevřený", "Schválen"]) {
+    for (const w of [
+      "jeden",
+      "týden",
+      "plán",
+      "spokojen",
+      "ženat",
+      "otevřený",
+      "Schválen",
+      "jen",
+      "ten",
+      "den",
+      "sen",
+      "onen",
+      "nemocna",
+      "vinen",
+      "svobodni",
+      "bohata",
+    ]) {
       expect(isParticipleCs(w), w).toBe(false);
     }
   });
@@ -133,6 +172,12 @@ describe("Tschechische Stil-Hinweise", () => {
     expect(hint("Byl jsem pozván na oslavu.")).toBe(true);
     expect(hint("Návrh nebyl ještě projednán.")).toBe(true);
     expect(hint("Zítra bude pracovat doma.")).toBe(false); // Futur + Infinitiv
+    expect(hint("Most byl postaven v roce 1900.")).toBe(true);
+    expect(hint("Zákon byl včera schválen.")).toBe(true);
+    expect(hint("Je jen málo času.")).toBe(false);
+    expect(hint("Je to jen začátek.")).toBe(false);
+    expect(hint("Jsem unaven.")).toBe(false);
+    expect(hint("Bude pracovat doma.")).toBe(false);
     expect(hint("Jsem spokojen.")).toBe(false);
     expect(hint("Obchod je otevřený.")).toBe(false); // Langform
     expect(hint("Je to jeden z nich.")).toBe(false);

@@ -153,6 +153,8 @@ export const de: LanguageProfile = {
 
   text: {
     abbreviations: ABBREVIATIONS,
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["usw.", "etc."]),
     apostrophe: "joins",
     sentenceStartChars: "",
     openingQuotes: "\"'„‚»«“‘",

@@ -18,7 +18,8 @@ import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types"
 /**
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
  * Satz, ihre Silbenzahl ist fest (gesprochene, volle Form). Die README der Fixtures ist die Mindestliste.
- * Bekannte Grenze wie im Englischen: Am Satzende („… etc. Depois …“) trennt das den Satz nicht.
+ * Nachgestellte Abkürzungen (etc., siehe trailingAbbreviations) beenden den Satz vor einem
+ * Großbuchstaben; vorangestellte (Titel, Anreden) nie – auch nicht am echten Satzende (bekannte Grenze).
  */
 export const ABBREVIATION_WORDS_PT: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
@@ -141,6 +142,8 @@ export const pt: LanguageProfile = {
   text: {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
+    // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
+    trailingAbbreviations: new Set(["etc."]),
     abbreviationWords: ABBREVIATION_WORDS_PT,
     // Apostroph selten (d'água); gehört zum Wort. Pronomen mit Bindestrich (recomenda-se) = 1 Wort.
     apostrophe: "joins",

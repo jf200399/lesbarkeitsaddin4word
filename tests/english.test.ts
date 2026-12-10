@@ -98,7 +98,7 @@ describe("Englische Formeln", () => {
 });
 
 describe("Englische Textregeln", () => {
-  it("Abkürzungen Mr., Mrs., Dr., e.g., i.e., etc., U.S. beenden keinen Satz", () => {
+  it("Abkürzungen Mr., Mrs., Dr., e.g., i.e., U.S. beenden keinen Satz, etc. vor Großbuchstaben schon", () => {
     const text =
       "Mr. Smith met Mrs. Jones and Dr. Brown. They like fruit, e.g. Apples. " +
       "Some fruit, i.e. Pears, is sweet. Bring cups, plates, etc. Then eat. He moved to the U.S. Last year.";
@@ -106,9 +106,14 @@ describe("Englische Textregeln", () => {
       "Mr. Smith met Mrs. Jones and Dr. Brown.",
       "They like fruit, e.g. Apples.",
       "Some fruit, i.e. Pears, is sweet.",
-      "Bring cups, plates, etc. Then eat.",
+      "Bring cups, plates, etc.",
+      "Then eat.",
       "He moved to the U.S. Last year.",
     ]);
+  });
+
+  it("We bought apples, pears, etc. Then we left. = 2 Sätze", () => {
+    expect(splitSentences("We bought apples, pears, etc. Then we left.", en.text)).toHaveLength(2);
   });
 
   it("Zahl vor dem Punkt beendet den Satz (keine Ordnungszahl-Regel)", () => {

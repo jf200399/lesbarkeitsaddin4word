@@ -185,9 +185,13 @@ function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRul
   if (!match) return true;
 
   const token = match[0];
+  // Nachgestellte Abkürzungen (Aufzählungsende: „usw.“, „etc.“) beenden den Satz, wenn ein
+  // Großbuchstabe folgt (das prüft der Aufrufer): „… Birnen usw. Dann …“ = zwei Sätze.
+  if (rules.trailingAbbreviations?.has((token + ".").normalize("NFC"))) return true;
   if (rules.abbreviations.has(token.toLowerCase())) return false;
-  // Abkürzungen, die als ein Wort zählen: genaue Schreibweise mit Punkt („Prof.“, „e.g.“).
-  // Bekannte Grenze: Am Satzende („… on Main St. The next day …“) trennt das den Satz nicht.
+  // Übrige Abkürzungen (vorangestellte Titel und Anreden: „Prof.“, „Dr.“) beenden nie einen Satz.
+  // Bekannte Grenze: Steht eine solche Abkürzung am echten Satzende („… on Main St. The next day …“),
+  // trennt das den Satz nicht.
   if (compile(rules).abbreviationSyllables.has(token + ".")) return false;
 
   const lastPart = token.split(".").pop() ?? "";

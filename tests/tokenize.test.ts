@@ -76,10 +76,19 @@ describe("splitSentences", () => {
       expect(splitSentences(text)).toHaveLength(count);
     });
 
-    it("zieht einen Satz, der mit einer Abkürzung endet, mit dem Folgesatz zusammen", () => {
+    it("nachgestellte Abkürzungen (usw., etc.) beenden den Satz vor einem Großbuchstaben", () => {
       expect(splitSentences("Wir kaufen Äpfel, Birnen usw. Danach gehen wir.")).toEqual([
-        "Wir kaufen Äpfel, Birnen usw. Danach gehen wir.",
+        "Wir kaufen Äpfel, Birnen usw.",
+        "Danach gehen wir.",
       ]);
+      expect(splitSentences("Äpfel, Birnen etc. Danach nichts.")).toHaveLength(2);
+      // vor einem Kleinbuchstaben kein Satzende
+      expect(splitSentences("Äpfel, Birnen usw. sind gesund.")).toHaveLength(1);
+    });
+
+    it("andere Abkürzungen beenden nie einen Satz", () => {
+      expect(splitSentences("Er kam mit Dr. Meier. Dann ging er.")).toHaveLength(2);
+      expect(splitSentences("Das gilt bzw. Herr Meier sagt es so.")).toHaveLength(1);
     });
   });
 
