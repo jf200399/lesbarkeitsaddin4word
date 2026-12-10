@@ -83,6 +83,8 @@ WSTF1 = 0,1935 × MS + 0,1672 × SL + 0,1297 × IW − 0,0327 × ES − 0,875
 
 Ergebnis ≈ Schulstufe (4 = sehr leicht, 15 = sehr schwer).
 
+**Offen:** Grenzwerte für eine farbige Einordnung (leicht → schwer) sind noch nicht festgelegt; bis dahin zeigt das Add-in nur „≈ Schulstufe N“ ohne Farbe (`difficulty: null`).
+
 ### 3. LIX (Björnsson)
 
 ```
@@ -169,7 +171,7 @@ tests/
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, lix` sowie Einordnungstexte.
+`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, lix` sowie Einordnungstexte. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `difficulty` 0 (leichteste Stufe) bis 1 (schwerste Stufe).
 
 ## Arbeitsweise
 
