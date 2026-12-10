@@ -4,19 +4,16 @@
  * Rein, ohne Office.js – läuft auch in Node.
  */
 
-import {
-  type FleschRating,
-  type LixRating,
-  type SchoolGradeRating,
-  fleschAmstad,
-  lix,
-  wienerSachtextformel1,
-  wienerSachtextformel2,
-  wienerSachtextformel3,
-  wienerSachtextformel4,
-} from "./formulas";
+import { trafficLight } from "./formulas";
+import { DEFAULT_LANGUAGE, getProfile } from "./languages";
+import type {
+  FormulaDefinition,
+  IndexResult,
+  LanguageCode,
+  LanguageProfile,
+  TextStatistics,
+} from "./languages/types";
 import { type StyleResult, analyzeStyle } from "./style";
-import { countSyllables } from "./syllables";
 import { type TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
 
 export type {
@@ -29,6 +26,7 @@ export type {
   TrafficLight,
 } from "./formulas";
 export type { TokenizeOptions } from "./tokenize";
+export type { IndexResult, LanguageCode, LanguageProfile } from "./languages/types";
 export type { StyleResult, WordCount } from "./style";
 
 /** Lange Wörter haben mehr als 6 Buchstaben, also mindestens so viele (LIX, WSTF). */
@@ -59,7 +57,10 @@ export interface LongWordInfo {
   letters: number;
 }
 
-export interface AnalysisResult {
+export interface AnalysisResult extends TextStatistics {
+  /** Analysesprache, nach deren Profil gerechnet wurde. */
+  language: LanguageCode;
+
   // Rohwerte
   sentences: number;
   words: number;
@@ -89,14 +90,11 @@ export interface AnalysisResult {
   /** true, wenn der Text weniger als MIN_WORDS_FOR_RELIABLE_INDICES Wörter hat. */
   isShortText: boolean;
 
-  // Indizes; null, wenn der Text keine Wörter enthält
-  fleschAmstad: FleschRating | null;
-  wstf1: SchoolGradeRating | null;
-  /** WSTF2–4 nur für die Details-Ansicht. */
-  wstf2: SchoolGradeRating | null;
-  wstf3: SchoolGradeRating | null;
-  wstf4: SchoolGradeRating | null;
-  lix: LixRating | null;
+  /**
+   * Indizes je Formel-ID des Sprachprofils (de: fleschAmstad, wstf1–4, lix);
+   * null, wenn der Text keine Wörter enthält.
+   */
+  indices: Record<string, IndexResult> | null;
 
   // Ursachen-Ansicht
   /** Die längsten Sätze, absteigend nach Wortzahl; bei Gleichstand in Textreihenfolge. */
@@ -111,6 +109,26 @@ export interface AnalysisResult {
   style: StyleResult;
 }
 
+/**
+ * Berechnet eine Formel des Profils: Wert, Begrenzung, Ampel. Eingeordnet wird – wie in
+ * formulas.ts – der auf eine Nachkommastelle gerundete Wert (halboffene Grenzen).
+ */
+export function computeIndex(formula: FormulaDefinition, stats: TextStatistics): IndexResult {
+  const unclampedValue = formula.compute(stats);
+  const value = formula.clamp
+    ? Math.min(formula.clamp.max, Math.max(formula.clamp.min, unclampedValue))
+    : unclampedValue;
+  let traffic: IndexResult["traffic"] = null;
+  if (formula.traffic) {
+    const { lower, upper } = formula.traffic;
+    traffic =
+      formula.easier === "higher"
+        ? trafficLight(value, upper, lower, true)
+        : trafficLight(value, lower, upper, false);
+  }
+  return { value, unclampedValue, traffic };
+}
+
 /** Prozentanteil; 0, wenn die Gesamtzahl 0 ist. */
 function percent(part: number, total: number): number {
   return total === 0 ? 0 : (part * 100) / total;
@@ -121,11 +139,16 @@ function percent(part: number, total: number): number {
  * Hinweis: Mit countNumbers/countUrls/countEmails gezählte Tokens ohne Buchstaben
  * haben 0 Silben und 0 Buchstaben und senken damit ASW und den Anteil langer Wörter.
  */
-export function analyzeText(text: string, options: TokenizeOptions = {}): AnalysisResult {
-  const sentences = tokenize(text, options);
+export function analyzeText(
+  text: string,
+  options: TokenizeOptions = {},
+  profile: LanguageProfile = getProfile(DEFAULT_LANGUAGE)
+): AnalysisResult {
+  const sentences = tokenize(text, options, profile.text);
 
   let words = 0;
   let syllables = 0;
+  let letterCount = 0;
   let longWords = 0;
   let polysyllables = 0;
   let monosyllables = 0;
@@ -134,8 +157,9 @@ export function analyzeText(text: string, options: TokenizeOptions = {}): Analys
 
   for (const sentence of sentences) {
     for (const word of sentence.words) {
-      const wordSyllables = countSyllables(word);
+      const wordSyllables = profile.countSyllables(word);
       const letters = countLetters(word);
+      letterCount += letters;
       const isLong = letters >= LONG_WORD_MIN_LETTERS;
       const isPolysyllable = wordSyllables >= POLYSYLLABLE_MIN_SYLLABLES;
 
@@ -172,12 +196,30 @@ export function analyzeText(text: string, options: TokenizeOptions = {}): Analys
   const monosyllableShare = percent(monosyllables, words);
   const hasWords = words > 0;
 
-  const ms = polysyllableShare;
-  const sl = avgSentenceLength;
-  const iw = longWordShare;
-  const es = monosyllableShare;
+  const stats: TextStatistics = {
+    sentences: sentenceCount,
+    words,
+    syllables,
+    letters: letterCount,
+    longWords,
+    polysyllables,
+    monosyllables,
+    avgSentenceLength,
+    avgSyllablesPerWord,
+    longWordShare,
+    polysyllableShare,
+    monosyllableShare,
+  };
+
+  let indices: Record<string, IndexResult> | null = null;
+  if (hasWords) {
+    indices = {};
+    for (const formula of profile.formulas) indices[formula.id] = computeIndex(formula, stats);
+  }
 
   return {
+    language: profile.code,
+    ...stats,
     sentences: sentenceCount,
     words,
     syllables,
@@ -192,14 +234,9 @@ export function analyzeText(text: string, options: TokenizeOptions = {}): Analys
     monosyllableShare,
     longestSentence: longestSentences[0] ?? null,
     isShortText: words < MIN_WORDS_FOR_RELIABLE_INDICES,
-    fleschAmstad: hasWords ? fleschAmstad(avgSentenceLength, avgSyllablesPerWord) : null,
-    wstf1: hasWords ? wienerSachtextformel1(ms, sl, iw, es) : null,
-    wstf2: hasWords ? wienerSachtextformel2(ms, sl, iw) : null,
-    wstf3: hasWords ? wienerSachtextformel3(ms, sl) : null,
-    wstf4: hasWords ? wienerSachtextformel4(ms, sl) : null,
-    lix: hasWords ? lix(avgSentenceLength, longWordShare) : null,
+    indices,
     longestSentences,
     frequentLongWords,
-    style: analyzeStyle(sentences),
+    style: analyzeStyle(sentences, profile.style),
   };
 }

@@ -28,11 +28,21 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - UI: schlichtes HTML/CSS, optional Fluent UI Web Components. Kein schweres Framework nötig; React nur, falls die UI deutlich wächst.
 - Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
 
+### Sprachprofile (Phase 0b der Roadmap)
+
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Vorerst gibt es nur `de`.
+- Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
+- Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
+- Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
+- `unverified`-Formeln zeigen in Karte, Details und Export „vorläufig“. Hinweiskarten sind grau, ohne Wert und Ampel.
+- Die deutschen Formeln selbst stehen weiter in `formulas.ts`; das deutsche Profil ruft sie auf. LIX ist für alle Sprachen gemeinsam (`languages/shared.ts`), die Passiv-Heuristik liegt in `languages/de-passive.ts`.
+- Vorher-Nachher: Formel-IDs sind die Schlüssel im Ausgangswert (de: `fleschAmstad`, `wstf1`–`wstf4`, `lix` wie bisher, ältere Ausgangswerte bleiben gültig).
+
 ### Oberflächensprache (Phase 0a der Roadmap)
 
 - UI-Sprache = Office-Anzeigesprache (`Office.context.displayLanguage`), Rückfall `navigator.language`. Beginnt der Wert mit `de` → Deutsch, sonst Englisch. Keine manuelle Umschaltung.
 - Alle sichtbaren Texte in `src/i18n/de.ts` und `src/i18n/en.ts`. Der Typ `Messages` wird aus `de` abgeleitet; `en` muss dieselben Schlüssel haben (TypeScript-Fehler sonst). Keine fest verdrahteten Texte in HTML oder TS: Feste HTML-Texte tragen `data-i18n="schlüssel"` (Schlüssel unter `html`), der Test prüft, dass kein Text außerhalb solcher Elemente steht.
-- Die Analyse (`src/analysis/`) liefert keine UI-Texte, sondern Schlüssel: Flesch und LIX `band`, die Wiener Sachtextformeln `grade`, der Vergleich nur `key` je Kennzahl. Die Texte dazu liefert `format.ts` (`fleschLabel`, `lixLabel`, `schoolGradeLabel`, `metricLabel`).
+- Die Analyse (`src/analysis/`) liefert Zahlen und Schlüssel, keine Texte in der aktuellen Oberflächensprache. Texte, die an der Analysesprache hängen, stehen zweisprachig im Sprachprofil; `format.ts` wählt die passende Sprache (`localized`, `cardViews`, `formulaLines`, `metricLabel`).
 - Zahlen und Datum über `Intl.NumberFormat` / `Intl.DateTimeFormat` mit fester Locale je UI-Sprache (`de-DE`: 56,9 – `en-US`: 56.9), auch die Koeffizienten in den Formeln.
 - Ampel immer zusätzlich als Wort: leicht/mittel/schwer bzw. easy/medium/hard.
 - Formelnamen (Flesch (Amstad), Wiener Sachtextformel, LIX) und die Größen ASL, ASW, MS, SL, IW, ES bleiben in beiden Sprachen gleich.
@@ -222,6 +232,12 @@ src/
     compare.ts         # Ausgangswert anlegen/prüfen, Vorher-Nachher-Vergleich
     abbreviations.ts   # Abkürzungsliste
     fillerWords.ts     # Füllwortliste (V2)
+    languages/
+      types.ts         # LanguageProfile und zugehörige Typen
+      index.ts         # Register: getProfile, AVAILABLE_LANGUAGES
+      de.ts            # Sprachprofil Deutsch
+      de-passive.ts    # Passiv-Heuristik Deutsch
+      shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
     en.ts              # englische UI-Texte (Typ Messages)
@@ -251,11 +267,13 @@ tests/
   paragraphs.test.ts
   export.test.ts
   i18n.test.ts         # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
+  languages.test.ts    # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
+  languages-ui.test.ts # „vorläufig“ und Hinweiskarten (Testprofil)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungen als Schlüssel (`band` bzw. `grade`, Texte in `src/i18n/`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `traffic` (`green` / `yellow` / `red`).
+`AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
 
 ## Arbeitsweise
 

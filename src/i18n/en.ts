@@ -7,20 +7,15 @@
  * deutschen Quelle und werden in der Legende erklärt.
  */
 
-import type { MetricKey } from "../analysis/compare";
+import type { RawMetricKey } from "../analysis/compare";
 import type { Messages } from "./de";
 
 const n = (value: number) => new Intl.NumberFormat("en-US").format(value);
 const plural = (count: number, one: string, other: string) =>
   `${n(count)} ${count === 1 ? one : other}`;
 
-const metrics: Record<MetricKey, string> = {
-  fleschAmstad: "Flesch (Amstad)",
-  wstf1: "Wiener Sachtextformel 1",
-  wstf2: "Wiener Sachtextformel 2",
-  wstf3: "Wiener Sachtextformel 3",
-  wstf4: "Wiener Sachtextformel 4",
-  lix: "LIX",
+/** Bezeichnungen der Rohwerte im Vorher-Nachher-Vergleich (Formeltitel stehen im Sprachprofil). */
+const metrics: Record<RawMetricKey, string> = {
   sentences: "Sentences",
   words: "Words",
   syllables: "Syllables",
@@ -75,50 +70,14 @@ export const en: Messages = {
   scope: { selection: "selection", document: "entire document" },
   assessment: { better: "easier", worse: "harder", unchanged: "unchanged" },
   traffic: { green: "easy", yellow: "medium", red: "hard" },
+  preliminary: "preliminary",
+  preliminaryHint:
+    "The coefficients of this formula have not yet been checked against the original source.",
   trafficLabel: "Rating",
-  fleschBands: {
-    veryDifficult: "very difficult (academic)",
-    difficult: "difficult",
-    fairlyDifficult: "fairly difficult",
-    standard: "standard",
-    fairlyEasy: "fairly easy",
-    easy: "easy",
-    veryEasy: "very easy",
-  },
-  lixBands: {
-    easy: "easy",
-    medium: "medium",
-    difficult: "difficult",
-    veryDifficult: "very difficult (technical text)",
-  },
-  schoolGrade: (grade: number) => `≈ school grade ${n(grade)}`,
   metrics,
 
-  cards: {
-    flesch: {
-      name: "Flesch (Amstad)",
-      explanation:
-        "0–100, higher = easier to read. German adaptation of Flesch Reading Ease, based on sentence length and syllables per word.",
-    },
-    wstf: {
-      name: "Wiener Sachtextformel",
-      explanation:
-        "Approximate school grade the text suits (4 = very easy, 15 = very difficult). German formula.",
-    },
-    lix: {
-      name: "LIX",
-      explanation: "Avg. sentence length + share of words with > 6 letters. Lower = easier.",
-    },
-  },
-
   formulas: {
-    lixFormula: "words / sentences + long words × 100 / words",
-    clamped: (value: string) => `limited to the range 0–100: ${value}`,
-    detailsSummary: "Details: formulas and WSTF 2–4",
-    legend:
-      "ASL = avg. words per sentence, ASW = avg. syllables per word, MS = share of words with ≥ 3 syllables, " +
-      "SL = ASL, IW = share of words with > 6 letters, ES = share of one-syllable words (shares in percent). " +
-      "Inserted values are rounded. WSTF 2–4 are variants of the Wiener Sachtextformel with fewer inputs; WSTF 1 is the main one.",
+    detailsSummary: "Details: formulas",
   },
 
   raw: {
@@ -173,21 +132,12 @@ export const en: Messages = {
     noMatches: "No matches.",
     nominal: {
       title: "Nominal style",
-      explanation:
-        "Nouns ending in -ung, -heit, -keit, -ität, -ion, -ismus, -nis (also plural). " +
-        "Many of them often make a text abstract – sometimes a verb is clearer.",
     },
     filler: {
       title: "Filler words",
-      explanation:
-        "Words such as “eigentlich”, “quasi”, “sozusagen” (list in fillerWords.ts). " +
-        "Often dispensable, but sometimes used on purpose.",
     },
     passive: {
       title: "Possible passive",
-      explanation:
-        "Sentences with a form of “werden” and a likely past participle (“wird geprüft”). " +
-        "The passive is not wrong – it just often hides who acts.",
     },
     wordShare: (share: string, count: number) => `${share} · ${plural(count, "word", "words")}`,
     sentenceShare: (count: number, total: number, share: string) =>

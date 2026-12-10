@@ -8,26 +8,28 @@
 import {
   type AnalysisResult,
   MIN_WORDS_FOR_RELIABLE_INDICES,
-  type Rating,
   type StyleResult,
   type WordCount,
 } from "../analysis";
 import { type Baseline, type Comparison, textStart } from "../analysis/compare";
+import { getProfile } from "../analysis/languages";
+import type { StyleRules } from "../analysis/languages/types";
 import { type Messages, t } from "../i18n";
 import type { ExcludedParagraphs } from "./paragraphs";
 import {
   assessmentLabel,
+  type CardView,
+  cardViews,
   excludedSummary,
-  fleschLabel,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
   formulaLines,
-  lixLabel,
+  localized,
   metricLabel,
+  profileOf,
   rawValueRows,
-  schoolGradeLabel,
   scopeLabel,
   trafficColor,
   trafficLabel,
@@ -88,25 +90,43 @@ export interface ResultHandlers {
   onWordClick: (word: string) => void;
 }
 
-function indexCard(name: string, rating: Rating, label: string, explanation: string): HTMLElement {
+/** Kennzeichnung „vorläufig“ für Formeln mit ungeprüften Koeffizienten. */
+function preliminaryBadge(): HTMLElement {
+  const badge = h("span", "preliminary", t().preliminary);
+  badge.title = t().preliminaryHint;
+  return badge;
+}
+
+function indexCard(view: CardView): HTMLElement {
+  if (view.kind === "hint") {
+    // Reiner Hinweis: grau, ohne Wert und Ampel
+    return h(
+      "div",
+      "card hint-card",
+      h("div", "card-head", h("span", "card-name", view.title)),
+      h("div", "card-explanation", view.text)
+    );
+  }
   const card = h(
     "div",
     "card",
     h(
       "div",
       "card-head",
-      h("span", "card-name", name),
-      h(
-        "span",
-        `card-traffic ${rating.traffic}`,
-        `${t().trafficLabel}: ${trafficLabel(rating.traffic)}`
-      )
+      h("span", "card-name", view.title),
+      view.preliminary && preliminaryBadge(),
+      view.traffic &&
+        h(
+          "span",
+          `card-traffic ${view.traffic}`,
+          `${t().trafficLabel}: ${trafficLabel(view.traffic)}`
+        )
     ),
-    h("div", "card-value", formatNumber(rating.value, 1)),
-    h("div", "card-label", label),
-    h("div", "card-explanation", explanation)
+    h("div", "card-value", formatNumber(view.value, 1)),
+    h("div", "card-label", view.level),
+    h("div", "card-explanation", view.explanation)
   );
-  card.style.borderLeftColor = trafficColor(rating.traffic);
+  if (view.traffic) card.style.borderLeftColor = trafficColor(view.traffic);
   return card;
 }
 
@@ -126,14 +146,20 @@ function detailsSection(r: AnalysisResult): HTMLElement {
       h(
         "div",
         "formula",
-        h("div", "formula-name", line.name),
+        h(
+          "div",
+          "formula-name",
+          line.name,
+          line.preliminary && " ",
+          line.preliminary && preliminaryBadge()
+        ),
         h("code", undefined, line.formula),
         h("code", "formula-substituted", line.substituted),
         line.note ? h("div", "formula-note", line.note) : null
       )
     );
   }
-  details.append(h("p", "hint", t().formulas.legend));
+  details.append(h("p", "hint", localized(profileOf(r).formulaLegend)));
   return details;
 }
 
@@ -202,6 +228,7 @@ function styleIndicator(
 
 function styleSection(
   style: StyleResult,
+  rules: StyleRules,
   sentenceCount: number,
   handlers: ResultHandlers
 ): HTMLElement {
@@ -213,7 +240,7 @@ function styleSection(
     styleIndicator(
       m.nominal.title,
       m.wordShare(formatPercent(style.nominalShare), style.nominalWords),
-      m.nominal.explanation,
+      localized(rules.explanations.nominal),
       style.frequentNominalWords.length > 0
         ? wordList(style.frequentNominalWords, handlers.onWordClick)
         : null
@@ -221,7 +248,7 @@ function styleSection(
     styleIndicator(
       m.filler.title,
       m.wordShare(formatPercent(style.fillerShare), style.fillerWords),
-      m.filler.explanation,
+      localized(rules.explanations.filler),
       style.frequentFillerWords.length > 0
         ? wordList(style.frequentFillerWords, handlers.onWordClick)
         : null
@@ -246,7 +273,7 @@ function styleSection(
     styleIndicator(
       m.passive.title,
       m.sentenceShare(style.passiveSentences, sentenceCount, formatPercent(style.passiveShare)),
-      m.passive.explanation,
+      localized(rules.explanations.passive),
       passiveList
     )
   );
@@ -264,7 +291,7 @@ export function renderResults(
 
   if (excluded) container.append(h("p", "info", excludedSummary(excluded)));
 
-  if (!r.fleschAmstad || !r.wstf1 || !r.lix) {
+  if (!r.indices) {
     container.append(h("p", "notice", m.results.noWords));
     return;
   }
@@ -276,23 +303,12 @@ export function renderResults(
   }
 
   container.append(
-    h(
-      "div",
-      "cards",
-      indexCard(
-        m.cards.flesch.name,
-        r.fleschAmstad,
-        fleschLabel(r.fleschAmstad),
-        m.cards.flesch.explanation
-      ),
-      indexCard(m.cards.wstf.name, r.wstf1, schoolGradeLabel(r.wstf1), m.cards.wstf.explanation),
-      indexCard(m.cards.lix.name, r.lix, lixLabel(r.lix), m.cards.lix.explanation)
-    ),
+    h("div", "cards", ...cardViews(r).map(indexCard)),
     h("h2", undefined, m.raw.heading),
     rawValuesTable(r),
     detailsSection(r),
     causesSection(r, handlers),
-    styleSection(r.style, r.sentences, handlers)
+    styleSection(r.style, profileOf(r).style, r.sentences, handlers)
   );
 }
 
@@ -351,7 +367,7 @@ function comparisonTable(c: Comparison): HTMLElement {
       h(
         "tr",
         row.assessment === null ? "raw-row" : "index-row",
-        h("th", undefined, metricLabel(row.key)),
+        h("th", undefined, metricLabel(row.key, getProfile(c.language))),
         h("td", "num", fmt(row.baseline)),
         h("td", "num", fmt(row.current)),
         deltaCell

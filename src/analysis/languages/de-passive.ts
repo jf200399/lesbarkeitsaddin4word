@@ -1,0 +1,76 @@
+/*
+ * Passiv-Verdacht für deutsche Texte (Stil-Hinweis des deutschen Sprachprofils).
+ * Bewusst einfache Heuristik – Regeln und Grenzen siehe CLAUDE.md, Abschnitt „Stil-Hinweise“.
+ */
+
+/** Formen von „werden“ (Präsens, Präteritum, Konjunktiv II, Partizip „worden“). */
+const WERDEN_FORMS = new Set([
+  "werde",
+  "wirst",
+  "wird",
+  "werden",
+  "werdet",
+  "wurde",
+  "wurdest",
+  "wurden",
+  "wurdet",
+  "würde",
+  "würdest",
+  "würden",
+  "würdet",
+  "worden",
+]);
+
+/** Trennbare Vorsilben, die vor dem „ge“ eines Partizips stehen können („an-ge-passt“). */
+const SEPARABLE_PREFIX =
+  "(?:ab|an|auf|aus|bei|dar|durch|ein|fest|fort|frei|her|heraus|herein|hin|hinaus|hinein|los|mit|nach|nieder|über|um|unter|vor|voran|voraus|vorbei|weg|weiter|wieder|zu|zurück|zusammen)?";
+
+const GE_PARTICIPLE = new RegExp(`^${SEPARABLE_PREFIX}ge\\p{Ll}{2,}(?:t|en)$`, "u");
+const INSEPARABLE_PARTICIPLE = new RegExp(
+  `^${SEPARABLE_PREFIX}(?:be|er|ver|zer|ent|emp|miss)\\p{Ll}{2,}t$`,
+  "u"
+);
+const IERT_PARTICIPLE = /^\p{Ll}{3,}iert$/u;
+
+/**
+ * Infinitive von Verben, die mit „ge“ beginnen und auf „-en“ enden – sie sehen aus wie
+ * ein Partizip II, sind es aber nicht („wird gehen“ ist Futur, kein Passiv).
+ * Gilt auch mit trennbarer Vorsilbe („wird aufgeben“). Am Wortanfang verankert, damit
+ * echte Partizipien wie „gegeben“ oder „zurückgegeben“ nicht ausgeschlossen werden.
+ */
+const GE_INFINITIVE = new RegExp(
+  `^${SEPARABLE_PREFIX}ge(?:hen|ben|lten|nießen|winnen|schehen|stehen|hören|langen|brauchen|denken|nesen|stalten|wöhnen)$`,
+  "u"
+);
+
+/** Adjektive (auch gebeugt), die wie ein Partizip mit „ge“ oder „be/er“ aussehen. */
+const ADJECTIVE_LOOKALIKE =
+  /^(?:gesamt|genau|gewiss|gering|gerecht|gesund|geheim|gemein|gemeinsam|gerade|gern|gelegentlich|bereit|ernst|berühmt|bekannt|beliebt)/u;
+
+/**
+ * Erkennt ein mutmaßliches Partizip II (kleingeschrieben):
+ * - mit „ge“, ggf. nach trennbarer Vorsilbe: gebaut, gefunden, angepasst, eingegriffen
+ * - untrennbare Vorsilbe + „-t“: verletzt, besucht, erkannt, entwickelt
+ * - Fremdwort auf „-iert“: informiert, studiert
+ *
+ * Grenzen der Heuristik:
+ * - Untrennbare Verben mit Partizip auf „-en“ („beschlossen“, „vergessen“) werden nicht
+ *   erkannt, weil sie vom Infinitiv nicht zu unterscheiden sind → eher zu wenig Treffer.
+ * - Finite Verbformen wie „erzählt“ („er erzählt“) sehen aus wie Partizipien → vereinzelt
+ *   Fehltreffer, wenn im selben Satz eine Form von „werden“ steht.
+ */
+export function isParticiple(word: string): boolean {
+  if (!/^\p{Ll}+$/u.test(word)) return false;
+  if (WERDEN_FORMS.has(word) || ADJECTIVE_LOOKALIKE.test(word)) return false;
+  if (GE_PARTICIPLE.test(word)) return !GE_INFINITIVE.test(word);
+  return INSEPARABLE_PARTICIPLE.test(word) || IERT_PARTICIPLE.test(word);
+}
+
+/**
+ * Passiv-Verdacht: Der Satz enthält eine Form von „werden“ und ein mutmaßliches
+ * Partizip II – in beliebiger Reihenfolge („wird gebaut“, „…, weil es gebaut wird“).
+ */
+export function hasPassiveHint(words: string[]): boolean {
+  const lower = words.map((w) => w.toLowerCase());
+  return lower.some((w) => WERDEN_FORMS.has(w)) && words.some(isParticiple);
+}

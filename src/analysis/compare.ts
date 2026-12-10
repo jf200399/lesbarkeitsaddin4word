@@ -9,6 +9,8 @@
  */
 
 import type { AnalysisResult } from "./index";
+import { DEFAULT_LANGUAGE, getProfile } from "./languages";
+import type { LanguageCode, LanguageProfile } from "./languages/types";
 
 export type AnalysisScope = "selection" | "document";
 
@@ -17,13 +19,8 @@ export const BASELINE_VERSION = 1;
 /** Länge des gespeicherten Textanfangs (Zeichen, ohne „…“). */
 export const BASELINE_TEXT_START_LENGTH = 80;
 
-export type MetricKey =
-  | "fleschAmstad"
-  | "wstf1"
-  | "wstf2"
-  | "wstf3"
-  | "wstf4"
-  | "lix"
+/** Rohwerte und Stil-Kennzahlen, die in jeder Analysesprache gleich sind. */
+export type RawMetricKey =
   | "sentences"
   | "words"
   | "syllables"
@@ -37,12 +34,16 @@ export type MetricKey =
   | "fillerShare"
   | "passiveShare";
 
-/*
- * Die Bezeichnungen der Kennzahlen stehen in der Oberflächensprache in src/i18n/
- * (Schlüssel = MetricKey).
+/**
+ * Schlüssel einer Kennzahl: Formel-ID aus dem Sprachprofil (de: fleschAmstad, wstf1–4, lix)
+ * oder ein Rohwert. Die Bezeichnungen liefert die Oberfläche (Profil bzw. src/i18n/).
  */
-interface MetricDefinition {
+export type MetricKey = string;
+
+export interface MetricDefinition {
   key: MetricKey;
+  /** "index" = Formel aus dem Sprachprofil, "raw" = Rohwert oder Stil-Kennzahl. */
+  kind: "index" | "raw";
   /** Nachkommastellen für Anzeige und Bewertung der Differenz. */
   decimals: number;
   /** Welche Richtung als besser gilt; null = Differenz ohne Wertung (Rohwerte). */
@@ -51,95 +52,41 @@ interface MetricDefinition {
 }
 
 /*
- * Bewertung nur bei den Indizes: FRE höher = besser, WSTF und LIX niedriger = besser.
- * Rohwerte bekommen bewusst keine Wertung (siehe Grundsatz „Ehrliche Einordnung“).
+ * Rohwerte bekommen bewusst keine Wertung (siehe Grundsatz „Ehrliche Einordnung“),
+ * Stil-Hinweise ebenfalls nicht (Heuristiken).
  */
-export const METRICS: readonly MetricDefinition[] = [
-  {
-    key: "fleschAmstad",
+const RAW_METRICS: readonly MetricDefinition[] = (
+  [
+    ["sentences", 0, (r) => r.sentences],
+    ["words", 0, (r) => r.words],
+    ["syllables", 0, (r) => r.syllables],
+    ["characters", 0, (r) => r.characters],
+    ["avgSentenceLength", 1, (r) => r.avgSentenceLength],
+    ["avgSyllablesPerWord", 2, (r) => r.avgSyllablesPerWord],
+    ["longWordShare", 1, (r) => r.longWordShare],
+    ["polysyllableShare", 1, (r) => r.polysyllableShare],
+    ["monosyllableShare", 1, (r) => r.monosyllableShare],
+    ["nominalShare", 1, (r) => r.style.nominalShare],
+    ["fillerShare", 1, (r) => r.style.fillerShare],
+    ["passiveShare", 1, (r) => r.style.passiveShare],
+  ] as [RawMetricKey, number, (r: AnalysisResult) => number][]
+).map(([key, decimals, get]) => ({ key, kind: "raw", decimals, better: null, get }));
+
+/**
+ * Kennzahlen des Vergleichs für ein Sprachprofil: zuerst alle Formeln des Profils
+ * (Bewertung nach Richtung, z. B. Flesch höher = besser, WSTF und LIX niedriger = besser),
+ * dann die Rohwerte.
+ */
+export function metricsFor(profile: LanguageProfile): MetricDefinition[] {
+  const indexMetrics = profile.formulas.map((formula): MetricDefinition => ({
+    key: formula.id,
+    kind: "index",
     decimals: 1,
-    better: "higher",
-    get: (r) => r.fleschAmstad?.value ?? null,
-  },
-  {
-    key: "wstf1",
-    decimals: 1,
-    better: "lower",
-    get: (r) => r.wstf1?.value ?? null,
-  },
-  {
-    key: "wstf2",
-    decimals: 1,
-    better: "lower",
-    get: (r) => r.wstf2?.value ?? null,
-  },
-  {
-    key: "wstf3",
-    decimals: 1,
-    better: "lower",
-    get: (r) => r.wstf3?.value ?? null,
-  },
-  {
-    key: "wstf4",
-    decimals: 1,
-    better: "lower",
-    get: (r) => r.wstf4?.value ?? null,
-  },
-  { key: "lix", decimals: 1, better: "lower", get: (r) => r.lix?.value ?? null },
-  { key: "sentences", decimals: 0, better: null, get: (r) => r.sentences },
-  { key: "words", decimals: 0, better: null, get: (r) => r.words },
-  { key: "syllables", decimals: 0, better: null, get: (r) => r.syllables },
-  { key: "characters", decimals: 0, better: null, get: (r) => r.characters },
-  {
-    key: "avgSentenceLength",
-    decimals: 1,
-    better: null,
-    get: (r) => r.avgSentenceLength,
-  },
-  {
-    key: "avgSyllablesPerWord",
-    decimals: 2,
-    better: null,
-    get: (r) => r.avgSyllablesPerWord,
-  },
-  {
-    key: "longWordShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.longWordShare,
-  },
-  {
-    key: "polysyllableShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.polysyllableShare,
-  },
-  {
-    key: "monosyllableShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.monosyllableShare,
-  },
-  // Stil-Hinweise: ebenfalls ohne Wertung (Heuristiken)
-  {
-    key: "nominalShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.style.nominalShare,
-  },
-  {
-    key: "fillerShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.style.fillerShare,
-  },
-  {
-    key: "passiveShare",
-    decimals: 1,
-    better: null,
-    get: (r) => r.style.passiveShare,
-  },
-];
+    better: formula.easier,
+    get: (r) => r.indices?.[formula.id]?.value ?? null,
+  }));
+  return [...indexMetrics, ...RAW_METRICS];
+}
 
 export interface Baseline {
   version: typeof BASELINE_VERSION;
@@ -151,6 +98,7 @@ export interface Baseline {
   words: number;
   /** Ob Überschriften, Titel und Listenpunkte ausgeschlossen waren (ältere Ausgangswerte: false). */
   excludesHeadingsAndLists: boolean;
+  /** Werte je Kennzahl; Formeln unter ihrer ID aus dem Sprachprofil. */
   metrics: Record<MetricKey, number | null>;
 }
 
@@ -158,6 +106,7 @@ export type Assessment = "better" | "worse" | "unchanged" | null;
 
 export interface ComparisonRow {
   key: MetricKey;
+  kind: "index" | "raw";
   decimals: number;
   baseline: number | null;
   current: number | null;
@@ -169,6 +118,8 @@ export interface ComparisonRow {
 
 export interface Comparison {
   baseline: Baseline;
+  /** Analysesprache der aktuellen Analyse; nach ihrem Profil sind die Zeilen gebildet. */
+  language: LanguageCode;
   /** true, wenn der aktuelle Analysebereich vom Bereich des Ausgangswerts abweicht. */
   scopeChanged: boolean;
   /** true, wenn die Option „Überschriften und Listen ausschließen“ anders gesetzt ist. */
@@ -198,8 +149,10 @@ export function createBaseline(
   now: Date = new Date(),
   excludesHeadingsAndLists = false
 ): Baseline {
-  const metrics = {} as Record<MetricKey, number | null>;
-  for (const metric of METRICS) metrics[metric.key] = metric.get(result);
+  const metrics: Record<MetricKey, number | null> = {};
+  for (const metric of metricsFor(getProfile(result.language))) {
+    metrics[metric.key] = metric.get(result);
+  }
   return {
     version: BASELINE_VERSION,
     createdAt: now.toISOString(),
@@ -223,13 +176,17 @@ export function parseBaseline(value: unknown): Baseline | null {
   if (b.scope !== "selection" && b.scope !== "document") return null;
   if (typeof b.textStart !== "string" || typeof b.words !== "number") return null;
   if (typeof b.metrics !== "object" || b.metrics === null) return null;
-  // Kennzahlen, die es beim Speichern noch nicht gab, gelten als fehlend (null)
-  const metrics = {} as Record<MetricKey, number | null>;
-  for (const metric of METRICS) {
-    const v = (b.metrics as Record<string, unknown>)[metric.key];
-    if (v === undefined || v === null) metrics[metric.key] = null;
-    else if (typeof v === "number") metrics[metric.key] = v;
+  // Jeder gespeicherte Wert muss eine Zahl oder null sein.
+  const metrics: Record<MetricKey, number | null> = {};
+  for (const [key, v] of Object.entries(b.metrics as Record<string, unknown>)) {
+    if (v === null) metrics[key] = null;
+    else if (typeof v === "number") metrics[key] = v;
     else return null;
+  }
+  // Kennzahlen, die es beim Speichern noch nicht gab, gelten als fehlend (null).
+  // Ausgangswerte ohne Sprachangabe stammen aus der deutschen Analyse.
+  for (const metric of metricsFor(getProfile(DEFAULT_LANGUAGE))) {
+    if (!(metric.key in metrics)) metrics[metric.key] = null;
   }
   const excludes = (b as { excludesHeadingsAndLists?: unknown }).excludesHeadingsAndLists;
   if (excludes !== undefined && typeof excludes !== "boolean") return null;
@@ -242,8 +199,8 @@ export function compareWithBaseline(
   currentScope: AnalysisScope,
   currentExcludesHeadingsAndLists = false
 ): Comparison {
-  const rows = METRICS.map((metric): ComparisonRow => {
-    const before = baseline.metrics[metric.key];
+  const rows = metricsFor(getProfile(current.language)).map((metric): ComparisonRow => {
+    const before = baseline.metrics[metric.key] ?? null;
     const after = metric.get(current);
     const delta = before === null || after === null ? null : round(after - before, metric.decimals);
 
@@ -256,6 +213,7 @@ export function compareWithBaseline(
 
     return {
       key: metric.key,
+      kind: metric.kind,
       decimals: metric.decimals,
       baseline: before,
       current: after,
@@ -266,6 +224,7 @@ export function compareWithBaseline(
 
   return {
     baseline,
+    language: current.language,
     scopeChanged: baseline.scope !== currentScope,
     exclusionChanged: baseline.excludesHeadingsAndLists !== currentExcludesHeadingsAndLists,
     rows,

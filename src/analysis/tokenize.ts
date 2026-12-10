@@ -1,9 +1,12 @@
 /*
- * Zerlegung deutscher Texte in Sätze und Wörter.
- * Regeln siehe CLAUDE.md, Abschnitt „Textverarbeitung“.
+ * Zerlegung von Texten in Sätze und Wörter.
+ * Regeln siehe CLAUDE.md, Abschnitt „Textverarbeitung“. Sprachabhängiges (Abkürzungen,
+ * Apostroph, Anführungszeichen, Satzanfangszeichen, Ordnungszahlen) kommt aus den
+ * TextRules des Sprachprofils; Standard ist Deutsch.
  */
 
-import { isAbbreviation } from "./abbreviations";
+import { de } from "./languages/de";
+import type { TextRules } from "./languages/types";
 
 export interface TokenizeOptions {
   /** Zahlen („2024“, „3,5“) als Wörter zählen. Standard: false. */
@@ -29,36 +32,76 @@ export interface Sentence {
 // eslint-disable-next-line no-control-regex -- Steuerzeichen aus Word-Text sind hier gewollt
 const PARAGRAPH_BREAK = /[\r\n\v\f\u0007\u2028\u2029]+/;
 
-/** Satzendezeichen, ggf. gefolgt von schließenden Anführungszeichen/Klammern. */
-const TERMINATOR = /(?:\.{3}|[.!?…])+["'»«“”‘’)\]]*/gu;
-
-/** Nach einem Satzende: Leerraum, optional öffnende Anführungszeichen/Klammern, dann Großbuchstabe. */
-const NEXT_SENTENCE_START = /^\s+["'„‚»«“‘([]*\p{Lu}/u;
-
 /** Token direkt vor einem Punkt: Buchstaben, Ziffern und innere Punkte („z.B“, „24.12“, „usw“). */
 const TOKEN_BEFORE_DOT = /[\p{L}\p{N}.]+$/u;
 
 /*
  * Ein Token ist (in dieser Vorrangreihenfolge) E-Mail-Adresse, URL, Wort oder Zahl.
- * - Wort: beginnt mit einem Buchstaben; Bindestrich-Komposita („E-Mail-Adresse“)
- *   und Apostroph-Formen („geht’s“) bilden ein Wort; Ziffern im Wort sind erlaubt („H2O“).
+ * - Wort: beginnt mit einem Buchstaben; Bindestrich-Komposita („E-Mail-Adresse“) bilden
+ *   ein Wort; Ziffern im Wort sind erlaubt („H2O“). Apostroph laut Profil: "joins" →
+ *   „geht’s“ ist ein Wort; "splits" → „l’homme“ sind zwei Wörter.
  * - Zahl: „2024“, „3,5“, „1.000“.
  * URLs und E-Mail-Adressen werden als Ganzes erkannt, damit ihre Bestandteile
  * nicht als Wörter zählen.
  */
-const TOKEN = new RegExp(
-  [
-    String.raw`(?<email>[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+)`,
-    // URL ohne abschließendes Satzzeichen („Siehe www.example.de.“)
-    String.raw`(?<url>(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]"'»«“”’])`,
-    String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011'’][\p{L}\p{N}]+)*)`,
-    String.raw`(?<number>\p{N}+(?:[.,]\p{N}+)*)`,
-  ].join("|"),
-  "giu"
-);
+const TOKEN_PARTS = {
+  email: String.raw`(?<email>[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+)`,
+  // URL ohne abschließendes Satzzeichen („Siehe www.example.de.“)
+  url: String.raw`(?<url>(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]"'»«“”’])`,
+  wordJoined: String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011'’][\p{L}\p{N}]+)*)`,
+  wordSplit: String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011][\p{L}\p{N}]+)*)`,
+  number: String.raw`(?<number>\p{N}+(?:[.,]\p{N}+)*)`,
+};
 
-/** Ordnungszahlen/Datumsteile mit höchstens 3 Ziffern gelten nicht als Satzende („am 3. Oktober“). */
+/** Ordnungszahlen/Datumsteile mit höchstens 3 Ziffern gelten nicht als Satzende („am 3. Oktober“), wenn das Profil es vorsieht. */
 const MAX_ORDINAL_DIGITS = 3;
+
+/** Zeichen für eine Zeichenklasse in einem regulären Ausdruck maskieren. */
+function charClass(chars: string): string {
+  return chars.replace(/[\\\]^[-]/g, (ch) => `\\${ch}`);
+}
+
+interface CompiledRules {
+  /** Satzendezeichen, ggf. gefolgt von schließenden Anführungszeichen/Klammern. */
+  terminator: RegExp;
+  /** Nach einem Satzende: Leerraum, optional öffnende Anführungszeichen/Klammern, dann Satzanfang. */
+  nextSentenceStart: RegExp;
+  /** E-Mail, URL, Wort oder Zahl (siehe TOKEN_PARTS). */
+  token: RegExp;
+}
+
+const compiledCache = new WeakMap<TextRules, CompiledRules>();
+
+/** Baut die regulären Ausdrücke eines Profils einmal und merkt sie sich. */
+function compile(rules: TextRules): CompiledRules {
+  const cached = compiledCache.get(rules);
+  if (cached) return cached;
+
+  const sentenceStart = rules.sentenceStartChars
+    ? String.raw`(?:\p{Lu}|[` + charClass(rules.sentenceStartChars) + "])"
+    : String.raw`\p{Lu}`;
+  const compiled: CompiledRules = {
+    terminator: new RegExp(
+      String.raw`(?:\.{3}|[.!?…])+[` + charClass(rules.closingQuotes) + String.raw`)\]]*`,
+      "gu"
+    ),
+    nextSentenceStart: new RegExp(
+      String.raw`^\s+[` + charClass(rules.openingQuotes) + "([]*" + sentenceStart,
+      "u"
+    ),
+    token: new RegExp(
+      [
+        TOKEN_PARTS.email,
+        TOKEN_PARTS.url,
+        rules.apostrophe === "joins" ? TOKEN_PARTS.wordJoined : TOKEN_PARTS.wordSplit,
+        TOKEN_PARTS.number,
+      ].join("|"),
+      "giu"
+    ),
+  };
+  compiledCache.set(rules, compiled);
+  return compiled;
+}
 
 /**
  * Bereinigt Word-spezifische Sonderzeichen und normalisiert Unicode (NFC),
@@ -78,36 +121,40 @@ function normalize(text: string): string {
 /**
  * Entscheidet, ob ein einzelner Punkt an Position `dotIndex` ein Satzende ist.
  * Kein Satzende bei Abkürzungen, Einzelbuchstaben (Initialen, „z. B.“)
- * und Zahlen mit höchstens 3 Ziffern (Ordnungszahlen, Datumsangaben).
+ * und – falls das Profil es vorsieht – Zahlen mit höchstens 3 Ziffern
+ * (Ordnungszahlen, Datumsangaben).
  */
-function isSentenceEndingDot(paragraph: string, dotIndex: number): boolean {
+function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRules): boolean {
   const match = TOKEN_BEFORE_DOT.exec(paragraph.slice(0, dotIndex));
   if (!match) return true;
 
   const token = match[0];
-  if (isAbbreviation(token)) return false;
+  if (rules.abbreviations.has(token.toLowerCase())) return false;
 
   const lastPart = token.split(".").pop() ?? "";
   if (/^\p{L}$/u.test(lastPart)) return false;
-  if (/^\p{N}+$/u.test(lastPart) && lastPart.length <= MAX_ORDINAL_DIGITS) return false;
+  if (rules.ordinalDot && /^\p{N}+$/u.test(lastPart) && lastPart.length <= MAX_ORDINAL_DIGITS) {
+    return false;
+  }
 
   return true;
 }
 
 /** Zerlegt einen Absatz (ohne Zeilenumbrüche) in Satztexte. */
-function splitParagraph(paragraph: string): string[] {
+function splitParagraph(paragraph: string, rules: TextRules): string[] {
+  const { terminator, nextSentenceStart } = compile(rules);
   const sentences: string[] = [];
   let start = 0;
 
-  for (const match of paragraph.matchAll(TERMINATOR)) {
+  for (const match of paragraph.matchAll(terminator)) {
     const end = match.index + match[0].length;
     const rest = paragraph.slice(end);
 
-    const followedBySentence = rest.trim() === "" || NEXT_SENTENCE_START.test(rest);
+    const followedBySentence = rest.trim() === "" || nextSentenceStart.test(rest);
     if (!followedBySentence) continue;
 
     if (match[0].startsWith(".") && !match[0].startsWith("..")) {
-      if (!isSentenceEndingDot(paragraph, match.index)) continue;
+      if (!isSentenceEndingDot(paragraph, match.index, rules)) continue;
     }
 
     sentences.push(paragraph.slice(start, end));
@@ -122,14 +169,20 @@ function splitParagraph(paragraph: string): string[] {
  * Zerlegt einen Text in Satztexte. Absatz- und Zeilenumbrüche sind immer
  * Satzgrenzen (Überschriften, Listenpunkte).
  */
-export function splitSentences(text: string): string[] {
-  return normalize(text).split(PARAGRAPH_BREAK).flatMap(splitParagraph);
+export function splitSentences(text: string, rules: TextRules = de.text): string[] {
+  return normalize(text)
+    .split(PARAGRAPH_BREAK)
+    .flatMap((paragraph) => splitParagraph(paragraph, rules));
 }
 
 /** Liefert die Wörter eines Textes in Textreihenfolge gemäß den Optionen. */
-export function tokenizeWords(text: string, options: TokenizeOptions = {}): string[] {
+export function tokenizeWords(
+  text: string,
+  options: TokenizeOptions = {},
+  rules: TextRules = de.text
+): string[] {
   const words: string[] = [];
-  for (const match of normalize(text).matchAll(TOKEN)) {
+  for (const match of normalize(text).matchAll(compile(rules).token)) {
     const groups = match.groups ?? {};
     if (
       groups.word !== undefined ||
@@ -147,9 +200,13 @@ export function tokenizeWords(text: string, options: TokenizeOptions = {}): stri
  * Zerlegt einen Text in Sätze mit ihren Wörtern.
  * Sätze ohne gezählte Wörter (z. B. nur „***“ oder eine Zahl) werden verworfen.
  */
-export function tokenize(text: string, options: TokenizeOptions = {}): Sentence[] {
-  return splitSentences(text)
-    .map((sentence) => ({ text: sentence, words: tokenizeWords(sentence, options) }))
+export function tokenize(
+  text: string,
+  options: TokenizeOptions = {},
+  rules: TextRules = de.text
+): Sentence[] {
+  return splitSentences(text, rules)
+    .map((sentence) => ({ text: sentence, words: tokenizeWords(sentence, options, rules) }))
     .filter((sentence) => sentence.words.length > 0);
 }
 

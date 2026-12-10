@@ -51,8 +51,3 @@ export const ABBREVIATIONS: ReadonlySet<string> = new Set([
   "str",
   "tel",
 ]);
-
-/** Prüft, ob ein Token (ohne abschließenden Punkt) eine bekannte Abkürzung ist. */
-export function isAbbreviation(token: string): boolean {
-  return ABBREVIATIONS.has(token.toLowerCase());
-}

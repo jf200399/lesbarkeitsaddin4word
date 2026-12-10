@@ -79,7 +79,7 @@ function bandOf<K extends string>(value: number, bands: Band<K>[]): K {
  * Ampel aus zwei Grenzwerten (jeweils halboffen, Grenzwert gehört zur Stufe, die dort beginnt).
  * `higherIsEasier`: bei Flesch true (höher = leichter), bei WSTF und LIX false.
  */
-function trafficLight(
+export function trafficLight(
   value: number,
   yellowFrom: number,
   redFrom: number,
@@ -115,6 +115,11 @@ const FLESCH_BANDS: Band<FleschBand>[] = [
   { min: 90, band: "veryEasy" }, // sehr leicht
 ];
 
+/** Einordnungsstufe nach Amstad für einen (begrenzten) Flesch-Wert. */
+export function fleschBand(value: number): FleschBand {
+  return bandOf(value, FLESCH_BANDS);
+}
+
 /**
  * @param asl durchschnittliche Satzlänge (Wörter / Sätze)
  * @param asw durchschnittliche Silben pro Wort (Silben / Wörter)
@@ -125,7 +130,7 @@ export function fleschAmstad(asl: number, asw: number): FleschRating {
   return {
     value,
     unclampedValue,
-    band: bandOf(value, FLESCH_BANDS),
+    band: fleschBand(value),
     traffic: trafficLight(value, 60, 50, true),
   };
 }
@@ -203,11 +208,16 @@ const LIX_BANDS: Band<LixBand>[] = [
   { min: 60, band: "veryDifficult" }, // sehr schwer (Fachtext)
 ];
 
+/** Einordnungsstufe des LIX. */
+export function lixBand(value: number): LixBand {
+  return bandOf(value, LIX_BANDS);
+}
+
 /**
  * @param asl durchschnittliche Satzlänge (Wörter / Sätze)
  * @param longWordShare Prozentanteil der Wörter mit > 6 Buchstaben
  */
 export function lix(asl: number, longWordShare: number): LixRating {
   const value = asl + longWordShare;
-  return { value, band: bandOf(value, LIX_BANDS), traffic: trafficLight(value, 40, 50, false) };
+  return { value, band: lixBand(value), traffic: trafficLight(value, 40, 50, false) };
 }

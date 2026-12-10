@@ -8,22 +8,22 @@
 
 import type { AnalysisResult } from "../analysis";
 import { textStart, type AnalysisScope, type Comparison } from "../analysis/compare";
+import { getProfile } from "../analysis/languages";
 import { t } from "../i18n";
 import {
   assessmentLabel,
+  cardViews,
   excludedSummary,
-  fleschLabel,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
   formulaLines,
-  lixLabel,
   metricLabel,
   rawValueRows,
-  schoolGradeLabel,
   scopeLabel,
   trafficLabel,
+  withStatus,
 } from "./format";
 import type { ExcludedParagraphs } from "./paragraphs";
 
@@ -60,7 +60,7 @@ function buildBlocks(input: ExportInput): Block[] {
   blocks.push({ kind: "paragraph", text: context });
   if (input.excluded) blocks.push({ kind: "paragraph", text: excludedSummary(input.excluded) });
 
-  if (!r.fleschAmstad || !r.wstf1 || !r.lix) {
+  if (!r.indices) {
     blocks.push({ kind: "paragraph", text: m.results.noWords });
     return blocks;
   }
@@ -68,27 +68,22 @@ function buildBlocks(input: ExportInput): Block[] {
     blocks.push({ kind: "paragraph", text: x.shortText(r.words) });
   }
 
-  const indexRow = (name: string, value: number, label: string, traffic: typeof r.lix.traffic) => [
-    name,
-    formatNumber(value, 1),
-    label,
-    trafficLabel(traffic),
-  ];
   blocks.push(
     { kind: "heading", level: 2, text: x.indices },
     {
       kind: "table",
       head: [x.index, x.value, x.rating, m.trafficLabel],
-      rows: [
-        indexRow(
-          m.metrics.fleschAmstad,
-          r.fleschAmstad.value,
-          fleschLabel(r.fleschAmstad),
-          r.fleschAmstad.traffic
-        ),
-        indexRow(m.metrics.wstf1, r.wstf1.value, schoolGradeLabel(r.wstf1), r.wstf1.traffic),
-        indexRow(m.metrics.lix, r.lix.value, lixLabel(r.lix), r.lix.traffic),
-      ],
+      // Karten laut Sprachprofil; reine Hinweiskarten ohne Wert und Ampel
+      rows: cardViews(r).map((card) =>
+        card.kind === "hint"
+          ? [card.title, "–", card.text, "–"]
+          : [
+              withStatus(card.title, card.preliminary ? "unverified" : "verified"),
+              formatNumber(card.value, 1),
+              card.level,
+              card.traffic ? trafficLabel(card.traffic) : "–",
+            ]
+      ),
     },
     { kind: "heading", level: 2, text: m.raw.heading },
     { kind: "table", head: [m.comparison.metric, x.value], rows: rawValueRows(r) },
@@ -97,7 +92,8 @@ function buildBlocks(input: ExportInput): Block[] {
       kind: "list",
       ordered: false,
       items: formulaLines(r).map(
-        (l) => `${l.name}: ${l.formula} → ${l.substituted}${l.note ? ` (${l.note})` : ""}`
+        (l) =>
+          `${withStatus(l.name, l.preliminary ? "unverified" : "verified")}: ${l.formula} → ${l.substituted}${l.note ? ` (${l.note})` : ""}`
       ),
     },
     { kind: "heading", level: 2, text: m.results.longestSentences },
@@ -180,7 +176,7 @@ function buildBlocks(input: ExportInput): Block[] {
       kind: "table",
       head: [m.comparison.metric, m.comparison.before, m.comparison.now, m.comparison.delta],
       rows: comparison.rows.map((row) => [
-        metricLabel(row.key),
+        metricLabel(row.key, getProfile(comparison.language)),
         fmt(row.baseline, row.decimals),
         fmt(row.current, row.decimals),
         row.delta === null

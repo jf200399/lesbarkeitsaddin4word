@@ -19,12 +19,12 @@ describe("analyzeText", () => {
 
   it.each(fixtures)("$name: Indizes", ({ text, expected }) => {
     const result = analyzeText(text);
-    expect(result.fleschAmstad?.value).toBeCloseTo(expected.fleschAmstad, 2);
-    expect(result.wstf1?.value).toBeCloseTo(expected.wstf1, 2);
-    expect(result.wstf2?.value).toBeCloseTo(expected.wstf2, 2);
-    expect(result.wstf3?.value).toBeCloseTo(expected.wstf3, 2);
-    expect(result.wstf4?.value).toBeCloseTo(expected.wstf4, 2);
-    expect(result.lix?.value).toBeCloseTo(expected.lix, 2);
+    expect(result.indices?.fleschAmstad.value).toBeCloseTo(expected.fleschAmstad, 2);
+    expect(result.indices?.wstf1.value).toBeCloseTo(expected.wstf1, 2);
+    expect(result.indices?.wstf2.value).toBeCloseTo(expected.wstf2, 2);
+    expect(result.indices?.wstf3.value).toBeCloseTo(expected.wstf3, 2);
+    expect(result.indices?.wstf4.value).toBeCloseTo(expected.wstf4, 2);
+    expect(result.indices?.lix.value).toBeCloseTo(expected.lix, 2);
   });
 
   it.each(fixtures)("$name: häufigste lange Wörter", ({ text, expected }) => {
@@ -106,12 +106,7 @@ describe("analyzeText", () => {
       avgSyllablesPerWord: 0,
       longWordShare: 0,
       longestSentence: null,
-      fleschAmstad: null,
-      wstf1: null,
-      wstf2: null,
-      wstf3: null,
-      wstf4: null,
-      lix: null,
+      indices: null,
       longestSentences: [],
       frequentLongWords: [],
       isShortText: true,

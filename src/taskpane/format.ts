@@ -3,10 +3,12 @@
  * Zahlen, Datum und Texte folgen der Oberflächensprache (src/i18n).
  */
 
-import type { AnalysisResult, FleschRating, LixRating, SchoolGradeRating } from "../analysis";
+import type { AnalysisResult } from "../analysis";
 import type { TrafficLight } from "../analysis/formulas";
-import type { AnalysisScope, Assessment, MetricKey } from "../analysis/compare";
-import { t } from "../i18n";
+import type { AnalysisScope, Assessment, MetricKey, RawMetricKey } from "../analysis/compare";
+import { getFormula, getProfile } from "../analysis/languages";
+import type { FormulaFormatter, LanguageProfile, LocalizedText } from "../analysis/languages/types";
+import { getUiLanguage, t } from "../i18n";
 import type { ExcludedParagraphs } from "./paragraphs";
 
 const MINUS = "−";
@@ -59,20 +61,25 @@ export function assessmentLabel(assessment: Assessment): string {
   return assessment === null ? "" : t().assessment[assessment];
 }
 
-export function metricLabel(key: MetricKey): string {
-  return t().metrics[key];
+/** Text aus einem Sprachprofil in der aktuellen Oberflächensprache. */
+export function localized(text: LocalizedText): string {
+  return text[getUiLanguage()];
 }
 
-export function fleschLabel(rating: FleschRating): string {
-  return t().fleschBands[rating.band];
+/** Sprachprofil, nach dem ein Ergebnis berechnet wurde. */
+export function profileOf(r: AnalysisResult): LanguageProfile {
+  return getProfile(r.language);
 }
 
-export function lixLabel(rating: LixRating): string {
-  return t().lixBands[rating.band];
+/** Bezeichnung einer Kennzahl: Formeltitel aus dem Profil oder Rohwert aus src/i18n/. */
+export function metricLabel(key: MetricKey, profile: LanguageProfile): string {
+  const formula = profile.formulas.find((f) => f.id === key);
+  return formula ? localized(formula.title) : t().metrics[key as RawMetricKey];
 }
 
-export function schoolGradeLabel(rating: SchoolGradeRating): string {
-  return t().schoolGrade(rating.grade);
+/** Kennzeichnung ungeprüfter Formeln, z. B. „Flesch (…) (vorläufig)“. */
+export function withStatus(title: string, status: "verified" | "unverified"): string {
+  return status === "unverified" ? `${title} (${t().preliminary})` : title;
 }
 
 /** Ampelfarben (gut unterscheidbar, auch auf weißem Grund). */
@@ -93,6 +100,8 @@ export function trafficLabel(traffic: TrafficLight): string {
 
 export interface FormulaLine {
   name: string;
+  /** true bei Formeln mit Status „unverified“ (Anzeige „vorläufig“). */
+  preliminary: boolean;
   /** Formel mit Variablen. */
   formula: string;
   /** Formel mit eingesetzten (gerundeten) Rohwerten und Ergebnis. */
@@ -100,59 +109,73 @@ export interface FormulaLine {
   note?: string;
 }
 
+/** Zahlformatierung für die Formelanzeige in der Oberflächensprache. */
+function formulaFormatter(): FormulaFormatter {
+  return {
+    ui: getUiLanguage(),
+    // Koeffizient mit seiner eigenen Zahl an Nachkommastellen
+    coefficient: (v) => formatNumber(v, (String(v).split(".")[1] ?? "").length),
+    number: formatNumber,
+  };
+}
+
 /**
- * Formeln mit eingesetzten Rohwerten für die Details-Ansicht.
- * Koeffizienten und Werte im Zahlenformat der Oberflächensprache.
+ * Formeln des Sprachprofils mit eingesetzten Rohwerten für die Details-Ansicht.
  * Liefert eine leere Liste, wenn der Text keine Wörter enthält.
  */
 export function formulaLines(r: AnalysisResult): FormulaLine[] {
-  if (!r.fleschAmstad || !r.wstf1 || !r.wstf2 || !r.wstf3 || !r.wstf4 || !r.lix) return [];
+  const indices = r.indices;
+  if (!indices) return [];
+  const format = formulaFormatter();
+  return profileOf(r).formulas.map((formula) => ({
+    name: localized(formula.title),
+    preliminary: formula.status === "unverified",
+    ...formula.describe(r, indices[formula.id], format),
+  }));
+}
 
-  const m = t();
-  /** Koeffizient mit seiner eigenen Zahl an Nachkommastellen. */
-  const c = (v: number) => formatNumber(v, (String(v).split(".")[1] ?? "").length);
-  const n1 = (v: number) => formatNumber(v, 1);
-  const n2 = (v: number) => formatNumber(v, 2);
-  const asl = n1(r.avgSentenceLength);
-  const ms = n1(r.polysyllableShare);
-  const iw = n1(r.longWordShare);
-  const es = n1(r.monosyllableShare);
+/** Karte im Ergebnisbereich, fertig für Anzeige und Export. */
+export type CardView =
+  | {
+      kind: "formula";
+      id: string;
+      title: string;
+      preliminary: boolean;
+      value: number;
+      level: string;
+      /** null = Formel ohne Ampel (neutral). */
+      traffic: TrafficLight | null;
+      explanation: string;
+    }
+  | { kind: "hint"; id: string; title: string; text: string };
 
-  const flesch = r.fleschAmstad;
-  return [
-    {
-      name: m.metrics.fleschAmstad,
-      formula: `${c(180)} − ASL − ${c(58.5)} × ASW`,
-      substituted: `${c(180)} − ${asl} − ${c(58.5)} × ${n2(r.avgSyllablesPerWord)} = ${n1(flesch.unclampedValue)}`,
-      note:
-        flesch.unclampedValue !== flesch.value ? m.formulas.clamped(n1(flesch.value)) : undefined,
-    },
-    {
-      name: m.metrics.wstf1,
-      formula: `${c(0.1935)} × MS + ${c(0.1672)} × SL + ${c(0.1297)} × IW − ${c(0.0327)} × ES − ${c(0.875)}`,
-      substituted: `${c(0.1935)} × ${ms} + ${c(0.1672)} × ${asl} + ${c(0.1297)} × ${iw} − ${c(0.0327)} × ${es} − ${c(0.875)} = ${n1(r.wstf1.value)}`,
-    },
-    {
-      name: m.metrics.wstf2,
-      formula: `${c(0.2007)} × MS + ${c(0.1682)} × SL + ${c(0.1373)} × IW − ${c(2.779)}`,
-      substituted: `${c(0.2007)} × ${ms} + ${c(0.1682)} × ${asl} + ${c(0.1373)} × ${iw} − ${c(2.779)} = ${n1(r.wstf2.value)}`,
-    },
-    {
-      name: m.metrics.wstf3,
-      formula: `${c(0.2963)} × MS + ${c(0.1905)} × SL − ${c(1.1144)}`,
-      substituted: `${c(0.2963)} × ${ms} + ${c(0.1905)} × ${asl} − ${c(1.1144)} = ${n1(r.wstf3.value)}`,
-    },
-    {
-      name: m.metrics.wstf4,
-      formula: `${c(0.2744)} × MS + ${c(0.2656)} × SL − ${c(1.693)}`,
-      substituted: `${c(0.2744)} × ${ms} + ${c(0.2656)} × ${asl} − ${c(1.693)} = ${n1(r.wstf4.value)}`,
-    },
-    {
-      name: m.metrics.lix,
-      formula: m.formulas.lixFormula,
-      substituted: `${r.words} / ${r.sentences} + ${r.longWords} × 100 / ${r.words} = ${n1(r.lix.value)}`,
-    },
-  ];
+/** Karten laut Sprachprofil; leer, wenn der Text keine Wörter enthält. */
+export function cardViews(r: AnalysisResult): CardView[] {
+  const indices = r.indices;
+  if (!indices) return [];
+  const profile = profileOf(r);
+  return profile.cards.map((card): CardView => {
+    if (card.kind === "hint") {
+      return {
+        kind: "hint",
+        id: card.id,
+        title: localized(card.title),
+        text: localized(card.text),
+      };
+    }
+    const formula = getFormula(profile, card.formula);
+    const index = indices[formula.id];
+    return {
+      kind: "formula",
+      id: formula.id,
+      title: localized(card.title ?? formula.title),
+      preliminary: formula.status === "unverified",
+      value: index.value,
+      level: localized(formula.level(index.value)),
+      traffic: index.traffic,
+      explanation: localized(card.explanation),
+    };
+  });
 }
 
 /**

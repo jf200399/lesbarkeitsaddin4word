@@ -6,19 +6,14 @@
  * Dezimalwerte kommen bereits formatiert als Zeichenkette an.
  */
 
-import type { MetricKey } from "../analysis/compare";
+import type { RawMetricKey } from "../analysis/compare";
 
 const n = (value: number) => new Intl.NumberFormat("de-DE").format(value);
 const plural = (count: number, one: string, other: string) =>
   `${n(count)} ${count === 1 ? one : other}`;
 
-const metrics: Record<MetricKey, string> = {
-  fleschAmstad: "Flesch (Amstad)",
-  wstf1: "Wiener Sachtextformel 1",
-  wstf2: "Wiener Sachtextformel 2",
-  wstf3: "Wiener Sachtextformel 3",
-  wstf4: "Wiener Sachtextformel 4",
-  lix: "LIX",
+/** Bezeichnungen der Rohwerte im Vorher-Nachher-Vergleich (Formeltitel stehen im Sprachprofil). */
+const metrics: Record<RawMetricKey, string> = {
   sentences: "Sätze",
   words: "Wörter",
   syllables: "Silben",
@@ -78,49 +73,15 @@ export const de = {
   assessment: { better: "leichter", worse: "schwerer", unchanged: "unverändert" },
   /** Ampel als Wort – die Farbe ist nie das einzige Signal. */
   traffic: { green: "leicht", yellow: "mittel", red: "schwer" },
+  /** Kennzeichnung von Formeln, deren Koeffizienten noch nicht gegen die Quelle geprüft sind. */
+  preliminary: "vorläufig",
+  preliminaryHint:
+    "Die Koeffizienten dieser Formel sind noch nicht gegen die Originalquelle geprüft.",
   trafficLabel: "Ampel",
-  fleschBands: {
-    veryDifficult: "sehr schwer (wissenschaftlich)",
-    difficult: "schwer",
-    fairlyDifficult: "mittelschwer",
-    standard: "mittel",
-    fairlyEasy: "mittelleicht",
-    easy: "leicht",
-    veryEasy: "sehr leicht",
-  },
-  lixBands: {
-    easy: "leicht",
-    medium: "mittel",
-    difficult: "schwer",
-    veryDifficult: "sehr schwer (Fachtext)",
-  },
-  schoolGrade: (grade: number) => `≈ Schulstufe ${n(grade)}`,
   metrics,
 
-  cards: {
-    flesch: {
-      name: "Flesch (Amstad)",
-      explanation: "0–100, höher = leichter lesbar. Aus Satzlänge und Silben pro Wort.",
-    },
-    wstf: {
-      name: "Wiener Sachtextformel",
-      explanation:
-        "Ungefähre Schulstufe, für die der Text geeignet ist (4 = sehr leicht, 15 = sehr schwer).",
-    },
-    lix: {
-      name: "LIX",
-      explanation: "Ø Satzlänge + Anteil Wörter mit > 6 Buchstaben. Niedriger = leichter.",
-    },
-  },
-
   formulas: {
-    lixFormula: "Wörter / Sätze + lange Wörter × 100 / Wörter",
-    clamped: (value: string) => `auf den Bereich 0–100 begrenzt: ${value}`,
-    detailsSummary: "Details: Formeln und WSTF 2–4",
-    legend:
-      "MS = Anteil Wörter mit ≥ 3 Silben, SL = ASL = Ø Wörter pro Satz, IW = Anteil Wörter mit > 6 Buchstaben, " +
-      "ES = Anteil einsilbiger Wörter (jeweils in Prozent). Eingesetzte Werte sind gerundet. " +
-      "WSTF 2–4 sind Varianten der Wiener Sachtextformel mit weniger Größen; maßgeblich ist WSTF 1.",
+    detailsSummary: "Details: Formeln",
   },
 
   raw: {
@@ -176,21 +137,12 @@ export const de = {
     noMatches: "Keine Fundstellen.",
     nominal: {
       title: "Nominalstil",
-      explanation:
-        "Substantive auf -ung, -heit, -keit, -ität, -ion, -ismus, -nis (auch im Plural). " +
-        "Viele davon machen Texte oft abstrakt – manchmal ist ein Verb anschaulicher.",
     },
     filler: {
       title: "Füllwörter",
-      explanation:
-        "Wörter wie „eigentlich“, „quasi“, „sozusagen“ (Liste in fillerWords.ts). " +
-        "Oft verzichtbar, manchmal aber bewusst gesetzt.",
     },
     passive: {
       title: "Passiv-Verdacht",
-      explanation:
-        "Sätze mit einer Form von „werden“ und einem mutmaßlichen Partizip II („wird geprüft“). " +
-        "Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
     },
     wordShare: (share: string, count: number) => `${share} · ${plural(count, "Wort", "Wörter")}`,
     sentenceShare: (count: number, total: number, share: string) =>

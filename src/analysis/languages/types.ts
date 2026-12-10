@@ -1,0 +1,173 @@
+/*
+ * Sprachprofil einer Analysesprache (ROADMAP-Sprachen.md, Phase 0b).
+ *
+ * Ein Profil bündelt alles, was an der Sprache des Textes hängt: Silbenzählung,
+ * Regeln der Satzerkennung, Formeln mit Ampelgrenzen, Stil-Listen. Die Kernlogik
+ * (tokenize.ts, index.ts, style.ts) ist sprachneutral und liest nur das Profil.
+ *
+ * Texte, die je Analysesprache verschieden sind (Kartentitel, Erklärungen,
+ * Einordnungen), stehen im Profil in beiden Oberflächensprachen (LocalizedText).
+ * Allgemeine Oberflächentexte bleiben in src/i18n/.
+ */
+
+import type { TrafficLight } from "../formulas";
+
+/** Analysesprachen, die vollständig umgesetzt und getestet sind. */
+export type LanguageCode = "de";
+
+/** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
+export type UiLanguage = "de" | "en";
+
+/** Text in allen Oberflächensprachen – TypeScript meldet eine fehlende Sprache. */
+export type LocalizedText = Record<UiLanguage, string>;
+
+/** Gezählte Rohwerte, aus denen alle Formeln rechnen. Anteile in Prozent (0–100). */
+export interface TextStatistics {
+  sentences: number;
+  words: number;
+  syllables: number;
+  /** Buchstaben aller gezählten Wörter (für buchstabenbasierte Formeln). */
+  letters: number;
+  /** Wörter mit mehr als 6 Buchstaben. */
+  longWords: number;
+  /** Wörter mit mindestens 3 Silben. */
+  polysyllables: number;
+  /** Einsilbige Wörter. */
+  monosyllables: number;
+  /** ASL: Wörter / Sätze. */
+  avgSentenceLength: number;
+  /** ASW: Silben / Wörter. */
+  avgSyllablesPerWord: number;
+  longWordShare: number;
+  polysyllableShare: number;
+  monosyllableShare: number;
+}
+
+/** Zahlformatierung für die Formelanzeige; stellt die Oberfläche bereit (format.ts). */
+export interface FormulaFormatter {
+  ui: UiLanguage;
+  /** Koeffizient mit seinen eigenen Nachkommastellen („58,5“, „0,1935“). */
+  coefficient(value: number): string;
+  /** Wert mit fester Anzahl Nachkommastellen. */
+  number(value: number, decimals: number): string;
+}
+
+/** Formel mit Variablen und mit eingesetzten (gerundeten) Rohwerten, in der Oberflächensprache. */
+export interface FormulaDescription {
+  formula: string;
+  substituted: string;
+  note?: string;
+}
+
+/**
+ * Ampelgrenzen als zwei aufsteigende Werte `lower` < `upper` der Skala. Grenzen sind halboffen:
+ * Ein Wert genau auf einer Grenze gehört zur Stufe darüber. Eingeordnet wird der auf eine
+ * Nachkommastelle gerundete (angezeigte) Wert.
+ * - Höher = leichter (Flesch 50/60): unter 50 rot, 50 bis unter 60 gelb, ab 60 grün.
+ * - Niedriger = leichter (LIX 40/50): unter 40 grün, 40 bis unter 50 gelb, ab 50 rot.
+ */
+export interface TrafficThresholds {
+  lower: number;
+  upper: number;
+}
+
+export interface FormulaDefinition {
+  /** Stabile ID; dient auch als Schlüssel im gespeicherten Ausgangswert. */
+  id: string;
+  title: LocalizedText;
+  /** verified = Koeffizienten gegen die Quelle geprüft; unverified = in der UI „vorläufig“. */
+  status: "verified" | "unverified";
+  /** Quellenangabe (Autor, Jahr, Titel). */
+  source: string;
+  /** Welche Richtung leichter bedeutet (für Ampel und Vorher-Nachher). */
+  easier: "higher" | "lower";
+  /** Ampelgrenzen; null = keine Ampel (neutral, z. B. bei nur bedingt übertragbaren Skalen). */
+  traffic: TrafficThresholds | null;
+  /** Wertebereich, auf den begrenzt wird (z. B. Flesch 0–100); null = keine Begrenzung. */
+  clamp: { min: number; max: number } | null;
+  /** Unbegrenzter Wert aus den Rohwerten. */
+  compute(stats: TextStatistics): number;
+  /** Einordnung des (begrenzten) Wertes, z. B. „mittelschwer“ oder „≈ Schulstufe 8“. */
+  level(value: number): LocalizedText;
+  /** Formel und eingesetzte Werte für die Details-Ansicht. */
+  describe(
+    stats: TextStatistics,
+    result: IndexResult,
+    format: FormulaFormatter
+  ): FormulaDescription;
+}
+
+/** Ergebnis einer Formel. */
+export interface IndexResult {
+  /** Wert nach Begrenzung (clamp). */
+  value: number;
+  /** Wert vor der Begrenzung. */
+  unclampedValue: number;
+  /** null, wenn die Formel keine Ampel hat. */
+  traffic: TrafficLight | null;
+}
+
+/** Karte im Ergebnisbereich: eine Formel oder ein reiner Hinweis (grau, ohne Ampel). */
+export type CardDefinition =
+  | {
+      kind: "formula";
+      formula: string;
+      /** Kartentitel, falls er vom Formeltitel abweicht. */
+      title?: LocalizedText;
+      explanation: LocalizedText;
+    }
+  | {
+      kind: "hint";
+      id: string;
+      title: LocalizedText;
+      text: LocalizedText;
+    };
+
+/** Regeln der Satz- und Worterkennung. */
+export interface TextRules {
+  /** Abkürzungen ohne Schlusspunkt, kleingeschrieben, mehrteilige ohne Leerzeichen („z.b“). */
+  abbreviations: ReadonlySet<string>;
+  /** "joins": Apostroph gehört zum Wort (geht’s); "splits": Elision trennt (l’homme = 2 Wörter). */
+  apostrophe: "joins" | "splits";
+  /** Zeichen, mit denen ein Satz zusätzlich zu Großbuchstaben beginnen kann (es: ¿ ¡). */
+  sentenceStartChars: string;
+  /** Öffnende Anführungszeichen (vor einem Satzanfang erlaubt). */
+  openingQuotes: string;
+  /** Schließende Anführungszeichen (nach einem Satzende erlaubt). */
+  closingQuotes: string;
+  /** Zahl mit höchstens 3 Ziffern vor einem Punkt ist eine Ordnungszahl, kein Satzende (de: „am 3. Oktober“). */
+  ordinalDot: boolean;
+}
+
+/** Listen und Regeln für die Stil-Hinweise. */
+export interface StyleRules {
+  fillerWords: ReadonlySet<string>;
+  /** Endungen von Nominalisierungen (kleingeschrieben, inkl. Plural). */
+  nominalEndings: readonly string[];
+  /** Mindestlänge des (letzten) Wortteils in Buchstaben. */
+  nominalMinLength: number;
+  /** Nur großgeschriebene Wörter zählen (de: Substantive). */
+  nominalCapitalizedOnly: boolean;
+  /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge). */
+  hasPassiveHint(words: string[]): boolean;
+  explanations: {
+    nominal: LocalizedText;
+    filler: LocalizedText;
+    passive: LocalizedText;
+  };
+}
+
+export interface LanguageProfile {
+  code: LanguageCode;
+  /** Name der Sprache in beiden Oberflächensprachen. */
+  name: LocalizedText;
+  countSyllables(word: string): number;
+  text: TextRules;
+  /** Alle Formeln dieser Sprache (Details-Ansicht, Vorher-Nachher), in Anzeigereihenfolge. */
+  formulas: readonly FormulaDefinition[];
+  /** Karten im Ergebnisbereich, in Anzeigereihenfolge. */
+  cards: readonly CardDefinition[];
+  /** Legende zu den Formelgrößen in der Details-Ansicht. */
+  formulaLegend: LocalizedText;
+  style: StyleRules;
+}

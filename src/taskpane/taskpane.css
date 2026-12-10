@@ -194,6 +194,23 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* Formel mit ungeprüften Koeffizienten */
+.preliminary {
+  font-size: 11px;
+  padding: 0 6px;
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* Reiner Hinweis statt Formel: grau, ohne Wert und Ampel */
+.hint-card {
+  border-left-color: var(--border);
+  background: #f5f5f5;
+}
+
 /* Ampel als Wort – die Farbe ist nie das einzige Signal */
 .card-traffic {
   font-size: 11px;
