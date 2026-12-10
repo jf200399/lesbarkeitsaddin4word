@@ -153,6 +153,8 @@ export type CardView =
       /** null = Formel ohne Ampel (neutral). */
       traffic: TrafficLight | null;
       explanation: string;
+      /** Tooltip an der Karte; null = keiner. */
+      tooltip: string | null;
     }
   | { kind: "hint"; id: string; title: string; text: string };
 
@@ -182,6 +184,7 @@ export function cardViews(r: AnalysisResult): CardView[] {
       level: localized(formula.level(index.value)),
       traffic: index.traffic,
       explanation: localized(card.explanation),
+      tooltip: card.tooltip ? localized(card.tooltip) : null,
     };
   });
 }

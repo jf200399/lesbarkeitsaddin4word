@@ -19,7 +19,7 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   | Niederländisch | Flesch-Douma, LIX; in den Details Leesindex Brouwer |
   | Französisch | Flesch nach Kandel & Moles (vorläufig), LIX |
   | Portugiesisch | Flesch nach Martins, LIX |
-  | Polnisch | FOG-PL (vorläufig), LIX |
+  | Polnisch | FOG-PL, LIX |
 
 - **Rohwerte**: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.
 - **Details**: alle Formeln mit eingesetzten Werten.

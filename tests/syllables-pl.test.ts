@@ -27,11 +27,24 @@ const cases: [string, number][] = [
   // Hiatus aus zwei Vokalen
   ["nauka", 3],
   ["muzeum", 3],
-  // Vorschlag: au/eu am Wortanfang = eine Silbe
+  // au/eu am Wortanfang = eine Silbe, im Inneren getrennt (Vorsilbe)
   ["auto", 2],
   ["autor", 2],
   ["Europa", 3],
   ["euro", 2],
+  ["zaufanie", 4],
+  ["nauczyciel", 4],
+  // Lehnwörter mit au/eu im Inneren (Stammliste, alle Formen)
+  ["pauza", 2],
+  ["pauzy", 2],
+  ["restauracja", 4],
+  ["restauracji", 4],
+  ["neutralny", 3],
+  ["neutralność", 3],
+  ["terapeuta", 4],
+  ["terapeutka", 4],
+  ["farmaceuta", 4],
+  ["reumatyzm", 3],
   // ohne Vokal: 0 Silben
   ["w", 0],
   ["z", 0],

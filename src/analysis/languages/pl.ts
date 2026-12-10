@@ -5,12 +5,12 @@
  *
  * Karten: Hinweis statt Flesch (keine etablierte Anpassung), FOG-PL, LIX.
  * Ampel:
- * - FOG-PL: grün unter 8, gelb 8 bis unter 11, rot ab 11 (wie Wiener Sachtextformel, Roadmap);
- *   Schwelle „4 Silben“ unverified → in Karte, Details und Export „vorläufig“
+ * - FOG-PL: grün unter 11, gelb 11 bis unter 13, rot ab 13 (polnische Empfehlung für öffentliche
+ *   Kommunikation: FOG 9–10; abweichend von WSTF und Flesch-Kincaid)
  * - LIX: wie Deutsch
  */
 
-import { fogPl } from "../formulas";
+import { type FogPlBand, fogPl, fogPlBand } from "../formulas";
 import { countSyllablesPl } from "../syllables-pl";
 import { hasImpersonalHintPl, hasPassiveHintPl } from "./pl-passive";
 import { LIX_CARD, LIX_FORMULA } from "./shared";
@@ -27,7 +27,7 @@ export const ABBREVIATION_WORDS_PL: ReadonlyMap<string, number> = new Map([
   ["prof.", 4], // pro-fe-so-ra
   ["r.", 2], // ro-ku
   ["np.", 3], // na przy-kład
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen)
+  // weitere Abkürzungen (bestätigt; Silben der ausgeschriebenen Form)
   ["Prof.", 4], // pro-fe-so-ra
   ["Np.", 3], // na przy-kład
   ["dr", 2], // dok-tor
@@ -110,27 +110,35 @@ function nounForms(stem: string, endings: string[]): string[] {
   return endings.map((e) => stem + e);
 }
 
-/** Einordnung von FOG-PL: ungefähre Zahl der Schuljahre. */
-function schoolYear(value: number): LocalizedText {
-  const year = Math.round(value);
-  return { de: `≈ Schuljahr ${year}`, en: `≈ school year ${year}` };
-}
+/** Einordnung von FOG-PL nach der polnischen Skala (Bildungsstufe). */
+const FOG_PL_LEVELS: Record<FogPlBand, LocalizedText> = {
+  primary: { de: "Grundschule", en: "primary school" },
+  lowerSecondary: {
+    de: "Mittelstufe (früher Gymnasium)",
+    en: "lower secondary school",
+  },
+  upperSecondary: { de: "Oberstufe", en: "upper secondary school" },
+  bachelor: { de: "Bachelorstudium", en: "bachelor's studies" },
+  master: { de: "Masterstudium", en: "master's studies" },
+  doctoralStudies: { de: "Promotionsstudium", en: "doctoral studies" },
+  doctorate: { de: "erfordert Promotion", en: "requires a doctorate" },
+};
 
 const FORMULAS: FormulaDefinition[] = [
   {
     id: "fogPl",
     title: { de: "FOG-PL", en: "FOG-PL" },
-    // Schwelle „schweres Wort = mindestens 4 Silben“ laut Roadmap noch zu prüfen
-    status: "unverified",
+    // geprüft: Schwelle „schweres Wort = mindestens 4 Silben“ belegt
+    status: "verified",
     source:
-      "Pisarek, Walery (1969): Jak mierzyć zrozumiałość tekstu? Zeszyty Prasoznawcze 4 (42), S. 35–48; " +
-      "Broda, Bartosz u. a. (2014): Measuring Readability of Polish Texts: Baseline Experiments. LREC 2014.",
+      "Polnische Fog-Adaptation (FOG-PL), Pracownia Prostej Polszczyzny, Universität Wrocław " +
+      "(logios.pl, Jasnopis). Grundlage: Gunning, Robert (1952): The Technique of Clear Writing.",
     easier: "lower",
-    // Ampel: grün unter 8, gelb 8 bis unter 11, rot ab 11 (wie Wiener Sachtextformel)
-    traffic: { lower: 8, upper: 11 },
+    // Ampel: grün unter 11, gelb 11 bis unter 13, rot ab 13 (Empfehlung öffentliche Kommunikation)
+    traffic: { lower: 11, upper: 13 },
     clamp: null,
     compute: (s) => fogPl(s.avgSentenceLength, s.words, s.fourPlusSyllableWords),
-    level: schoolYear,
+    level: (value) => FOG_PL_LEVELS[fogPlBand(value)],
     describe: (s, r, f) => {
       const c = f.coefficient;
       const hard = s.words === 0 ? 0 : (100 * s.fourPlusSyllableWords) / s.words;
@@ -157,8 +165,9 @@ export const pl: LanguageProfile = {
     // „…” und «…» bzw. »…«
     openingQuotes: '"„«»',
     closingQuotes: '"”»«',
-    // Vorschlag: Ordnungszahlen mit Punkt wie im Deutschen („5. rocznica“)
-    ordinalDot: true,
+    // Keine Ordnungszahl-Regel nötig: „Zahl + Punkt“ beendet den Satz nur, wenn ein Großbuchstabe
+    // folgt. „3. maja“ (Monatsnamen klein) bleibt so ein Satz, „w 2021. Potem“ sind zwei.
+    ordinalDot: false,
   },
 
   formulas: FORMULAS,
@@ -181,8 +190,16 @@ export const pl: LanguageProfile = {
       kind: "formula",
       formula: "fogPl",
       explanation: {
-        de: "Ungefähre Zahl der Schuljahre, die der Text voraussetzt – aus Satzlänge und dem Anteil von Wörtern mit mindestens 4 Silben.",
-        en: "Approximate years of schooling the text requires – based on sentence length and the share of words with 4 or more syllables.",
+        de: "Bildungsstufe, die der Text ungefähr voraussetzt – aus Satzlänge und dem Anteil von Wörtern mit mindestens 4 Silben. Niedriger = leichter.",
+        en: "Approximate level of education the text requires – based on sentence length and the share of words with 4 or more syllables. Lower = easier.",
+      },
+      tooltip: {
+        de:
+          "Das Original zählt die Grundformen (Nominativ bzw. Infinitiv) und lässt Eigennamen und " +
+          "Konjunktionen weg. Hier zählen die gebeugten Formen, daher liegen die Werte eher etwas höher.",
+        en:
+          "The original counts base forms (nominative or infinitive) and leaves out proper names and " +
+          "conjunctions. Here the inflected forms count, so values tend to be slightly higher.",
       },
     },
     LIX_CARD,

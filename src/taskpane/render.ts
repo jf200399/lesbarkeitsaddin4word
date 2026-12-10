@@ -133,6 +133,7 @@ function indexCard(view: CardView): HTMLElement {
     line.title = t().ratingPreliminaryHint;
     card.append(line);
   }
+  if (view.tooltip) card.title = view.tooltip;
   if (view.traffic) card.style.borderLeftColor = trafficColor(view.traffic);
   return card;
 }

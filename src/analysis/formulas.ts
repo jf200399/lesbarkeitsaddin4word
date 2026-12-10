@@ -452,16 +452,43 @@ export function martinsBand(value: number): MartinsBand {
 }
 
 /*
- * 16. FOG-PL (Polnisch) – Schwelle UNVERIFIED (Roadmap)
- * Gunning-Fog-Index für das Polnische, „schwere Wörter“ = mindestens 4 Silben (statt 3 wie im
- * Englischen, weil polnische Wörter im Schnitt länger sind).
- * Quellen: Pisarek, Walery (1969): Jak mierzyć zrozumiałość tekstu? Zeszyty Prasoznawcze 4 (42),
- *          S. 35–48 (Anpassung des Fog-Index); Broda, Bartosz; Ogrodniczuk, Maciej; Nitoń, Bartłomiej;
- *          Gruszczyński, Włodzimierz (2014): Measuring Readability of Polish Texts: Baseline
- *          Experiments. LREC 2014 (FOG-PL in Jasnopis).
- * Grundlage: Gunning, Robert (1952): The Technique of Clear Writing. New York: McGraw-Hill.
- * FOG-PL = 0,4 × (ASL + 100 × Wörter mit ≥ 4 Silben / Wörter); ≈ Schuljahre. Niedriger = leichter.
+ * 16. FOG-PL (Polnisch) – geprüft (verified)
+ * Polnische Adaptation des Gunning-Fog-Index: „schwere Wörter“ = mindestens 4 Silben (statt 3
+ * wie im Englischen, weil polnische Wörter im Schnitt länger sind).
+ * Quelle: polnische Fog-Adaptation der Pracownia Prostej Polszczyzny, Universität Wrocław
+ *         (logios.pl, Jasnopis). Grundlage: Gunning, Robert (1952): The Technique of Clear
+ *         Writing. New York: McGraw-Hill.
+ * FOG-PL = 0,4 × (ASL + 100 × Wörter mit ≥ 4 Silben / Wörter). Niedriger = leichter.
+ * Bekannte Abweichung: Das Original zählt die Silben der Grundformen (Nominativ bzw. Infinitiv)
+ * und lässt Eigennamen und Konjunktionen weg. Wir zählen die gebeugten Formen, wie sie im Text
+ * stehen (ohne Lemmatisierung); unsere Werte liegen daher eher etwas höher.
+ * Skala (Bildungsstufe): 1–6 Grundschule, 7–9 Mittelstufe, 10–12 Oberstufe, 13–15 Bachelor,
+ * 16–17 Master, 18–21 Promotionsstudium, ab 22 erfordert Promotion.
  */
 export function fogPl(asl: number, words: number, fourPlusSyllableWords: number): number {
   return 0.4 * (asl + (words === 0 ? 0 : (100 * fourPlusSyllableWords) / words));
+}
+
+export type FogPlBand =
+  | "primary"
+  | "lowerSecondary"
+  | "upperSecondary"
+  | "bachelor"
+  | "master"
+  | "doctoralStudies"
+  | "doctorate";
+
+const FOG_PL_BANDS: Band<FogPlBand>[] = [
+  { min: -Infinity, band: "primary" }, // unter 7: Grundschule (Skala ab 1)
+  { min: 7, band: "lowerSecondary" }, // 7 bis unter 10: Mittelstufe (früher Gymnasium)
+  { min: 10, band: "upperSecondary" }, // 10 bis unter 13: Oberstufe
+  { min: 13, band: "bachelor" }, // 13 bis unter 16: Bachelorstudium
+  { min: 16, band: "master" }, // 16 bis unter 18: Masterstudium
+  { min: 18, band: "doctoralStudies" }, // 18 bis unter 22: Promotionsstudium
+  { min: 22, band: "doctorate" }, // ab 22: erfordert Promotion
+];
+
+/** FOG-PL-Stufe eines Wertes. */
+export function fogPlBand(value: number): FogPlBand {
+  return bandOf(value, FOG_PL_BANDS);
 }

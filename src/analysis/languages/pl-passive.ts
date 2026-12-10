@@ -11,7 +11,8 @@
  *    außer Adjektiven wie „zielony“, „drewniany“, „święty“, „zmęczony“ (NON_PARTICIPLES).
  * 2. Unpersönliche Form auf -no/-to (hasImpersonalHintPl, eigene Zeile): „przeprowadzono“,
  *    „stwierdzono“, „przyjęto“ – typisch für Amtssprache, verschweigt wie das Passiv, wer handelt.
- *    Endungen -ano, -ono, -ęto, -yto, -uto, -ito; außer „rano“, „ono“, „święto“, „zielono“ …
+ *    Endungen -ano, -ono, -ęto, -yto, -uto, -ito, mindestens 6 Buchstaben; außer Adverbien und
+ *    Substantiven wie „zielono“, „święto“, „kopyto“ („rano“, „miasto“ fallen ohnehin heraus).
  *
  * Grenzen: Passiv mit „się“ („buduje się domy“) wird nicht erkannt; Satzglieder zwischen
  * Hilfsverb und Partizip („został przez sąd uznany“) unterbrechen. Alle Listen in NFC.
@@ -200,27 +201,22 @@ export function hasPassiveHintPl(sentenceWords: string[]): boolean {
 // Unpersönliche Form auf -no/-to (eigene Zeile, nicht im Passiv-Verdacht)
 // ---------------------------------------------------------------------------
 
-const IMPERSONAL = /^\p{Ll}{2,}(?:an|on|ęt|yt|ut|it)o$/u;
+const IMPERSONAL = /^\p{Ll}{3,}(?:an|on|ęt|yt|ut|it)o$/u;
 
 /** Wörter mit dieser Endung, die keine unpersönliche Verbform sind (kleingeschrieben). */
 const NON_IMPERSONAL: ReadonlySet<string> = nfcSet([
-  "rano",
-  "siano",
-  "piano",
-  "ono",
-  "łono",
   "zielono",
   "czerwono",
-  "słono",
   "szalono",
   "święto",
-  "żyto",
   "koryto",
   "kopyto",
-  "sito",
 ]);
 
-/** Unpersönliche Form auf -no/-to im Satz; am Satzanfang darf sie großgeschrieben sein. */
+/**
+ * Unpersönliche Form auf -no/-to im Satz (mindestens 6 Buchstaben); am Satzanfang darf sie
+ * großgeschrieben sein.
+ */
 export function hasImpersonalHintPl(sentenceWords: string[]): boolean {
   return sentenceWords.some((w, i) => {
     const word = w.normalize("NFC");

@@ -40,21 +40,37 @@ describe("Polnische Formeln", () => {
     expect(fogPl(0, 0, 0)).toBe(0);
   });
 
-  it("Ampel wie Wiener Sachtextformel, keine Begrenzung, Einordnung ≈ Schuljahr", () => {
+  it("Ampel nach polnischer Empfehlung (grün unter 11, gelb bis unter 13), keine Begrenzung", () => {
     const f = getFormula(pl, "fogPl");
     // 100 Wörter, keine schweren: FOG-PL = 0,4·ASL
     const at = (value: number) => computeIndex(f, stats({ avgSentenceLength: value / 0.4 }));
-    expect(at(7.9).traffic).toBe("green");
-    expect(at(8).traffic).toBe("yellow");
-    expect(at(10.9).traffic).toBe("yellow");
-    expect(at(11).traffic).toBe("red");
+    expect(at(10.9).traffic).toBe("green");
+    expect(at(11).traffic).toBe("yellow");
+    expect(at(12.9).traffic).toBe("yellow");
+    expect(at(13).traffic).toBe("red");
     expect(computeIndex(f, stats({ avgSentenceLength: 100 })).value).toBeCloseTo(40, 10);
-    expect(f.level(19.87).de).toBe("≈ Schuljahr 20");
   });
 
-  it("Schwelle unverified: Karte „vorläufig“; Karten Hinweis, FOG-PL, LIX", () => {
+  it("Einordnung nach der polnischen FOG-Skala", () => {
+    const level = (v: number) => getFormula(pl, "fogPl").level(v).de;
+    expect(level(2.5)).toBe("Grundschule");
+    expect(level(6.9)).toBe("Grundschule");
+    expect(level(7)).toBe("Mittelstufe (früher Gymnasium)");
+    expect(level(9.9)).toBe("Mittelstufe (früher Gymnasium)");
+    expect(level(10)).toBe("Oberstufe");
+    expect(level(12.9)).toBe("Oberstufe");
+    expect(level(13)).toBe("Bachelorstudium");
+    expect(level(16)).toBe("Masterstudium");
+    expect(level(17.9)).toBe("Masterstudium");
+    expect(level(18)).toBe("Promotionsstudium");
+    expect(level(19.87)).toBe("Promotionsstudium");
+    expect(level(21.9)).toBe("Promotionsstudium");
+    expect(level(22)).toBe("erfordert Promotion");
+  });
+
+  it("geprüft: nicht „vorläufig“; Tooltip zur Abweichung; Karten Hinweis, FOG-PL, LIX", () => {
     expect(pl.formulas.map((f) => [f.id, f.status])).toEqual([
-      ["fogPl", "unverified"],
+      ["fogPl", "verified"],
       ["lix", "verified"],
     ]);
     expect(pl.cards.map((c) => (c.kind === "formula" ? c.formula : c.id))).toEqual([
@@ -64,7 +80,10 @@ describe("Polnische Formeln", () => {
     ]);
     const views = cardViews(analyzeText("Ola mieszka w domu.", {}, pl));
     expect(views[0].kind).toBe("hint");
-    expect(views[1].kind === "formula" && views[1].preliminary).toBe(true);
+    const fog = views[1];
+    expect(fog.kind === "formula" && fog.preliminary).toBe(false);
+    expect(fog.kind === "formula" && fog.tooltip).toMatch(/^Das Original zählt die Grundformen/);
+    expect(views[2].kind === "formula" && views[2].tooltip).toBeNull();
   });
 });
 
@@ -81,9 +100,11 @@ describe("Polnische Textregeln", () => {
     expect(words("Pisał m.in. dr Kowalski")).toEqual(["Pisał", "m.in.", "dr", "Kowalski"]);
   });
 
-  it("Vorschlag: Ordnungszahl mit Punkt beendet keinen Satz, Jahreszahl schon", () => {
+  it("Zahl + Punkt: Satzende nur vor Großbuchstaben", () => {
     expect(splitSentences("To była 5. rocznica ślubu.", pl.text)).toHaveLength(1);
+    expect(splitSentences("Urodził się 3. maja w Krakowie.", pl.text)).toHaveLength(1);
     expect(splitSentences("Stało się to w 2021. Potem było lepiej.", pl.text)).toHaveLength(2);
+    expect(splitSentences("Było ich 12. Potem przyszło więcej.", pl.text)).toHaveLength(2);
   });
 
   it("Anführungszeichen „…” und «…»", () => {
@@ -150,7 +171,10 @@ describe("Polnische Stil-Hinweise", () => {
     expect(hint("W 2021 r. przeprowadzono badanie.")).toBe(true);
     expect(hint("Stwierdzono, że to błąd.")).toBe(true);
     expect(hint("Przyjęto nową ustawę.")).toBe(true);
-    expect(hint("Rano idzie na spacer.")).toBe(false);
+    expect(hint("Rano było zimno.")).toBe(false);
+    expect(hint("Miasto jest duże.")).toBe(false);
+    expect(hint("Wzięto pod uwagę opinie.")).toBe(true);
+    expect(hint("Na dworze jest zielono.")).toBe(false);
     expect(hint("Wczoraj było święto.")).toBe(false);
     expect(hint("Pojechał do Milano.")).toBe(false);
 

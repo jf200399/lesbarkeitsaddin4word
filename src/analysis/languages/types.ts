@@ -123,6 +123,8 @@ export type CardDefinition =
       /** Kartentitel, falls er vom Formeltitel abweicht. */
       title?: LocalizedText;
       explanation: LocalizedText;
+      /** Tooltip an der Karte, z. B. bekannte Abweichung vom Original (pl: FOG-PL). */
+      tooltip?: LocalizedText;
     }
   | {
       kind: "hint";

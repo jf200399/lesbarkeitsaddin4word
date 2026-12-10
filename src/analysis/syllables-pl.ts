@@ -7,8 +7,10 @@
  *   verschiedenen Silben (na-u-ka, mu-ze-um).
  * - i vor einem Vokal ist kein eigener Silbenkern, sondern zeigt die Erweichung an
  *   (nie = 1, mie-szka, śnia-da-nie, co-dzien-nie, zro-zu-mia-łość).
- * - Vorschlag: au und eu am Wortanfang bilden eine Silbe (au-to, au-tor, Eu-ro-pa, eu-ro);
- *   im Wortinneren bleibt es beim Hiatus (na-u-ka).
+ * - au und eu am Wortanfang bilden eine Silbe (au-to, au-tor, Eu-ro-pa, eu-ro); im Wortinneren
+ *   bleiben sie getrennt, weil dort meist eine Vorsilbe davorsteht (na-u-ka, za-u-fa-nie,
+ *   na-u-czy-ciel). Ausnahme: Lehnwörter mit au/eu im Inneren (INNER_DIPHTHONG_STEMS:
+ *   pau-za, re-stau-ra-cja, neu-tral-ny, te-ra-peu-ta, far-ma-ceu-ta, reu-ma-tyzm), alle Formen.
  * - Bindestrich-Wörter: Teile einzeln zählen und summieren.
  * - Wörter ohne Vokal zählen 0 (Präpositionen w, z – laut Fixtures). Ausnahmeliste hat Vorrang.
  */
@@ -24,6 +26,19 @@ const VOWELS = "aąeęioóuy";
 
 /** au/eu am Wortanfang: eine Silbe (Lehnwörter: auto, Europa). */
 const INITIAL_DIPHTHONG = /^[ae]u/;
+
+/**
+ * Wortanfänge von Lehnwörtern mit au/eu im Wortinneren als einer Silbe (alle gebeugten Formen
+ * und Ableitungen: pauzy, restauracji, neutralność, terapeutka, reumatyczny).
+ */
+const INNER_DIPHTHONG_STEMS: readonly string[] = [
+  "pauz",
+  "restaurac",
+  "neutral",
+  "terapeut",
+  "farmaceut",
+  "reumat",
+];
 
 /** Wörter mit abweichender Silbenzahl (kleingeschrieben). Vorrang vor der Berechnung. */
 export const SYLLABLE_EXCEPTIONS_PL: ReadonlyMap<string, number> = new Map();
@@ -43,6 +58,7 @@ function countPart(part: string): number {
     syllables++;
   }
   if (INITIAL_DIPHTHONG.test(part)) syllables--;
+  if (INNER_DIPHTHONG_STEMS.some((stem) => part.startsWith(stem))) syllables--;
   return syllables;
 }
 

@@ -89,7 +89,7 @@ ASL = Wörter/Sätze, ASW = Silben/Wörter. Flesch-Skalen: 0–100, höher = lei
 | nl | Flesch-Douma (1960): 206,84 − 0,93·ASL − 77·ASW (verified); eigene Skala nach Douma (Onze Taal 1977): unter 30 sehr schwer (Universität), 30–45 schwer, 45–60 ziemlich schwer, 60–70 normal, 70–80 ziemlich leicht, 80–90 leicht, ab 90 sehr leicht. In Details: Leesindex Brouwer (1963): 195 − 2·ASL − 67·ASW (verified), begrenzt auf 0–100; belegt sind nur die Ränder der Skala (sehr leicht 80–100, sehr schwer 0–25), daher ohne Einordnung und Ampel | Hinweis: Die niederländischen Schulstufen-Formeln (z. B. CLIB von Staphorsius) brauchen Worthäufigkeitslisten, die das Add-in nicht enthält | LIX |
 | fr | Kandel & Moles: 207 − 1,015·ASL − 73,6·ASW (**unverified**) | Hinweis: keine einfache, anerkannte Formel | LIX |
 | pt | Martins et al.: 248,835 − 1,015·ASL − 84,6·ASW (verified; Skala nach Martins: 75–100 sehr leicht, 50–75 leicht, 25–50 ziemlich schwer, 0–25 sehr schwer) | Hinweis | LIX |
-| pl | Hinweis: keine etablierte Flesch-Anpassung | FOG-PL: 0,4·(ASL + % Wörter mit ≥ 4 Silben) (**unverified**, Schwelle 4 Silben prüfen) | LIX |
+| pl | Hinweis: keine etablierte Flesch-Anpassung | FOG-PL: 0,4·(ASL + % Wörter mit ≥ 4 Silben) (verified; Skala: 1–6 Grundschule, 7–9 Mittelstufe, 10–12 Oberstufe, 13–15 Bachelor, 16–17 Master, 18–21 Promotionsstudium, ab 22 erfordert Promotion) | LIX |
 | cs | Bendová 2021: 206,835 − 1,388·ASL − 65,090·ASW (verified) | Hinweis | LIX |
 | ru | Oborneva 2006: 206,835 − 1,3·ASL − 60,1·ASW (verified) | Hinweis | LIX |
 
@@ -104,7 +104,8 @@ Optional nur für en (Details-Ansicht): Gunning Fog, Coleman-Liau (0,0588·L −
 | Brouwer (nl, nur Details) | keine Ampel, keine Einordnung | | |
 | Gulpease (it) – vorläufig, nach Prüfung der Interpretationsskala anpassen | ≥ 60 | 40 bis < 60 | < 40 |
 | Flesch-Szigriszt (es, INFLESZ) | ≥ 55 | 40 bis < 55 | < 40 |
-| WSTF1, Flesch-Kincaid, FOG-PL | < 8 | 8 bis < 11 | ≥ 11 |
+| WSTF1, Flesch-Kincaid | < 8 | 8 bis < 11 | ≥ 11 |
+| FOG-PL (pl, polnische Empfehlung für öffentliche Kommunikation: FOG 9–10) | < 11 | 11 bis < 13 | ≥ 13 |
 | Crawford (es) | keine Ampel, neutral | | |
 | LIX (alle) | < 40 | 40 bis < 50 | ≥ 50 |
 
