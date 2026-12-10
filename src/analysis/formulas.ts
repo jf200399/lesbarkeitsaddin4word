@@ -261,10 +261,12 @@ export function colemanLiau(letters: number, words: number, sentences: number): 
 
 /*
  * 7. Automated Readability Index (ARI, Englisch, nur Details-Ansicht)
- * Quelle: Smith, E. A.; Senter, R. J. (1967): Automated Readability Index.
+ * Quelle: Senter, R. J.; Smith, E. A. (1967): Automated Readability Index.
  *         AMRL-TR-66-220, Aerospace Medical Research Laboratories, Wright-Patterson AFB (Ohio).
- * ARI = 4,71 × Buchstaben / Wörter + 0,5 × Wörter / Sätze − 21,43. Ergebnis ≈ US-Klassenstufe.
- * Buchstaben wie bei Coleman-Liau (Ziffern zählen nicht).
+ * ARI = 4,71 × Zeichen / Wörter + 0,5 × Wörter / Sätze − 21,43. Ergebnis ≈ US-Klassenstufe.
+ * Abweichung vom Original (bewusst): Das Original-ARI zählt Zeichen einschließlich Ziffern
+ * (Anschläge der Schreibmaschine). Wir zählen nur Buchstaben – wie bei Coleman-Liau und in den
+ * Fixtures (tests/fixtures/en/README-en.md), weil Zahlen bei uns keine Wörter sind.
  */
 export function automatedReadabilityIndex(letters: number, words: number, asl: number): number {
   return (4.71 * letters) / words + 0.5 * asl - 21.43;

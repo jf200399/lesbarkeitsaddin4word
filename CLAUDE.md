@@ -223,7 +223,7 @@ Stand: umgesetzt und freigeschaltet. Fixtures mit Referenzwerten in `tests/fixtu
 | Flesch-Kincaid Grade (`fleschKincaid`) | 0,39 × ASL + 11,8 × ASW − 15,59; „≈ US-Klassenstufe N“ | Kincaid et al. (1975), Research Branch Report 8-75 | verified | unter 8 / 8 bis unter 11 / ab 11 |
 | LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
 | nur Details: Coleman-Liau (`colemanLiau`) | 0,0588 × L − 0,296 × S − 15,8 (L = Buchstaben, S = Sätze je 100 Wörter); ≈ US-Klassenstufe | Coleman & Liau (1975), J. Appl. Psychol. 60(2) | verified | keine |
-| nur Details: ARI (`ari`) | 4,71 × Buchstaben / Wörter + 0,5 × ASL − 21,43; ≈ US-Klassenstufe | Smith & Senter (1967), AMRL-TR-66-220 | verified | keine |
+| nur Details: ARI (`ari`) | 4,71 × Buchstaben / Wörter (Original: Zeichen inkl. Ziffern; bewusst nur Buchstaben) + 0,5 × ASL − 21,43; ≈ US-Klassenstufe | Senter & Smith (1967), AMRL-TR-66-220 | verified | keine |
 
 Buchstaben = nur Buchstaben der gezählten Wörter (keine Ziffern, Punkte, Apostrophe). Gunning Fog (optional laut Roadmap) ist nicht umgesetzt.
 
@@ -239,16 +239,19 @@ Buchstaben = nur Buchstaben der gezählten Wörter (keine Ziffern, Punkte, Apost
 | Dr. | 2 | e.g. | 2 | Prof. | 3 |
 | Mr. | 2 | i.e. | 2 | St. | 1 |
 | Mrs. | 2 | etc. | 4 | Jr. | 3 |
-| Ms. | 1 | U.S. | 2 | Sr. | 2 (Vorschlag) |
+| Ms. | 1 | U.S. | 2 | Sr. | 2 |
 | a.m. | 2 | p.m. | 2 | vs. | 2 |
 | cf. | 2 | fig. | 2 | approx. | 5 |
-| U.K. | 2 (Vorschlag) | vol. | 2 (Vorschlag) | | |
+| U.K. | 2 | vol. | 2 | | |
 
 Bekannter, hingenommener Fehler: Steht eine Abkürzung am Satzende („… on Main St. The next day …“), wird der Satz nicht getrennt (Test in `english.test.ts`). Deutsch hat keine solche Liste (`z. B.` = 2 Wörter, unverändert).
 
 **Textregeln:** Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
 
-**Stil-Hinweise:** Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch Plural). Füllwörter `FILLER_WORDS_EN` in `en.ts`. Passiv-Verdacht (`languages/en-passive.ts`): Form von „be“ (auch isn't, wasn't …) und in den nächsten drei Wörtern ein mutmaßliches Partizip (kleingeschrieben, auf -ed ab 4 Buchstaben außer need, speed, hundred …, oder aus der Liste unregelmäßiger Partizipien). Grenzen: Adjektive auf -ed („was tired“) geben Fehltreffer, get-Passiv und „it's done“ werden nicht erkannt.
+**Stil-Hinweise** (Anzeige wie im Deutschen: Anteil in Prozent plus aufklappbare Liste, keine Markierung im Dokument):
+- **Nominalstil:** Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch Plural); bei Bindestrich-Wörtern zählt der letzte Teil. Ausnahmeliste `NOMINAL_EXCEPTIONS_EN` (je auch Plural): station, question, section, mention, comment, element, segment, moment, apartment, department, instrument, document, balance, distance, instance, finance, science, sentence, evidence, audience, experience, business, witness, quality, community, university, city, activity.
+- **Füllwörter:** `FILLER_WORDS_EN` (actually, basically, essentially, literally, really, very, quite, rather, somewhat, simply, totally, definitely, certainly, obviously, practically, virtually, absolutely, extremely). „rather“ zählt nicht vor „than“ (`fillerNotBefore`). Mehrwort-Füller „kind of“, „sort of“ (`fillerPhrases`) zählen als **ein** Füllwort, aber nicht nach einem Artikel oder Begleiter (a, an, the, this, that, what, which, any, some, every, each, no, another, same, my, your, his, her, its, our, their – „a kind of tree“). Allgemein in `findFillers` (style.ts); Deutsch nutzt diese Felder nicht.
+- **Passiv-Verdacht** (`languages/en-passive.ts`, in der UI „Passiv-Verdacht“, nicht „Passiv“): Form von „be“ (am, is, are, was, were, be, been, being, isn't, aren't, wasn't, weren't), **direkt** gefolgt von einem mutmaßlichen Partizip. Dazwischen dürfen nur stehen: not, n't, never, always, also, often, usually, already, still, just, really, rarely, generally, typically, being, been, then, now, sometimes, frequently, quickly, carefully, recently, currently, fully, widely, clearly – jedes andere Wort unterbricht („The problem is that we needed more time“ = kein Treffer). Partizip = kleingeschrieben und aus der Liste unregelmäßiger Partizipien (inkl. shed) oder auf -ed ab 4 Buchstaben, außer need, speed, hundred … und Zustandsadjektiven (tired, interested, bored, excited, worried, pleased, satisfied, surprised, concerned, married, retired, experienced, qualified, ashamed, crowded, detailed, advanced, sophisticated, complicated, supposed). Hingenommene Grenzen: get-Passiv und Kurzformen („it's done“) werden nicht erkannt; Grundformen wie cut, put, set, read, left können Fehltreffer geben.
 
 ### Stil-Hinweise („Blabla“-Indikatoren)
 

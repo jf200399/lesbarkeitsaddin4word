@@ -148,8 +148,19 @@ export interface TextRules {
 /** Listen und Regeln für die Stil-Hinweise. */
 export interface StyleRules {
   fillerWords: ReadonlySet<string>;
+  /**
+   * Füllwort zählt nicht, wenn eines dieser Wörter direkt folgt (en: „rather“ vor „than“).
+   * Schlüssel und Werte kleingeschrieben.
+   */
+  fillerNotBefore?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Füllwörter aus mehreren Wörtern (kleingeschrieben, en: „kind of“); zählen als ein Füllwort. */
+  fillerPhrases?: readonly (readonly string[])[];
+  /** Mehrwort-Füller zählt nicht nach diesen Wörtern (en: Artikel – „a kind of tree“). */
+  fillerPhrasesNotAfter?: ReadonlySet<string>;
   /** Endungen von Nominalisierungen (kleingeschrieben, inkl. Plural). */
   nominalEndings: readonly string[];
+  /** Wörter mit passender Endung, die nicht zählen (kleingeschrieben, inkl. Plural; en: „question“). */
+  nominalExceptions?: ReadonlySet<string>;
   /** Mindestlänge des (letzten) Wortteils in Buchstaben. */
   nominalMinLength: number;
   /** Nur großgeschriebene Wörter zählen (de: Substantive). */

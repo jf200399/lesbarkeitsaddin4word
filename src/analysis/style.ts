@@ -59,11 +59,42 @@ export function isNominalization(word: string, rules: StyleRules = de.style): bo
   if (last.length < rules.nominalMinLength) return false;
   if (rules.nominalCapitalizedOnly && !/^\p{Lu}/u.test(word)) return false;
   const lower = last.toLowerCase();
+  if (rules.nominalExceptions?.has(lower)) return false;
   return rules.nominalEndings.some((ending) => lower.endsWith(ending));
 }
 
+/** Einzelwort aus der Füllwortliste (ohne Blick auf die Nachbarwörter). */
 export function isFillerWord(word: string, rules: StyleRules = de.style): boolean {
   return rules.fillerWords.has(word.toLowerCase());
+}
+
+/**
+ * Füllwörter eines Satzes in Textreihenfolge, in der Schreibweise des Textes.
+ * Berücksichtigt Mehrwort-Füller („kind of“, nicht nach einem Artikel) und Ausnahmen
+ * für das folgende Wort („rather than“). Ein Mehrwort-Füller zählt als ein Füllwort.
+ */
+export function findFillers(words: string[], rules: StyleRules = de.style): string[] {
+  const lower = words.map((w) => w.toLowerCase());
+  const found: string[] = [];
+  let i = 0;
+  while (i < words.length) {
+    const phrase = rules.fillerPhrases?.find((p) => p.every((part, k) => lower[i + k] === part));
+    if (phrase) {
+      if (!(i > 0 && rules.fillerPhrasesNotAfter?.has(lower[i - 1]))) {
+        found.push(words.slice(i, i + phrase.length).join(" "));
+      }
+      i += phrase.length;
+      continue;
+    }
+    if (
+      rules.fillerWords.has(lower[i]) &&
+      !rules.fillerNotBefore?.get(lower[i])?.has(lower[i + 1] ?? "")
+    ) {
+      found.push(words[i]);
+    }
+    i++;
+  }
+  return found;
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +121,7 @@ function countWords(words: string[]): WordCount[] {
 export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style): StyleResult {
   const allWords = sentences.flatMap((s) => s.words);
   const nominal = allWords.filter((w) => isNominalization(w, rules));
-  const fillers = allWords.filter((w) => isFillerWord(w, rules));
+  const fillers = sentences.flatMap((s) => findFillers(s.words, rules));
   const passive = sentences.filter((s) => rules.hasPassiveHint(s.words));
 
   return {

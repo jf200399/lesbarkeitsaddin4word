@@ -1,17 +1,22 @@
 /*
  * Passiv-Verdacht für englische Sätze – bewusst einfache Heuristik.
+ * Angezeigt wird ein Verdacht („Passiv-Verdacht“), kein sicherer Befund.
  *
- * Ein Satz hat Passiv-Verdacht, wenn auf eine Form von „be“ (am, is, are, was, were,
- * be, been, being, auch verneint: isn’t, wasn’t …) innerhalb der nächsten drei Wörter
- * ein mutmaßliches Partizip folgt („was approved“, „is not always checked“,
- * „has been written“, „is being built“).
+ * Ein Satz hat Passiv-Verdacht, wenn direkt auf eine Form von „be“ (am, is, are, was, were,
+ * be, been, being, auch verneint: isn’t, wasn’t …) ein mutmaßliches Partizip folgt.
+ * Dazwischen dürfen nur Wörter aus BETWEEN stehen (Verneinung, häufige Adverbien, being/been):
+ * „was approved“, „is not always checked“, „has been written“, „is being built“,
+ * „was quickly approved“. Jedes andere Wort unterbricht die Prüfung – so gibt
+ * „The problem is that we needed more time“ keinen Treffer.
  *
  * Partizip = kleingeschrieben und
- * - endet auf -ed (mindestens 4 Buchstaben), außer Wörtern wie „need, speed, hundred“,
- * - oder steht in der Liste unregelmäßiger Partizipien (written, built, known …).
+ * - steht in der Liste unregelmäßiger Partizipien (written, built, known …),
+ * - oder endet auf -ed (mindestens 4 Buchstaben), außer Wörtern wie „need, speed, hundred“
+ *   und Adjektiven, die nach „be“ fast immer einen Zustand beschreiben („tired, interested“).
  *
- * Grenzen: Adjektive auf -ed („she was tired“, „is interested“) geben Fehltreffer;
- * Passiv mit „get“ („got fired“) und verkürzte Formen („it’s done“) werden nicht erkannt.
+ * Grenzen (hingenommen): Passiv mit „get“ („got fired“) und Kurzformen („it’s done“,
+ * „they’re paid“) werden nicht erkannt; Formen, die auch Grundform oder Präteritum sind
+ * (cut, put, set, read, left), können Fehltreffer geben.
  */
 
 const BE_FORMS: ReadonlySet<string> = new Set([
@@ -29,8 +34,36 @@ const BE_FORMS: ReadonlySet<string> = new Set([
   "weren't",
 ]);
 
-/** Wie viele Wörter zwischen „be“ und Partizip stehen dürfen, plus eins (not, always, being …). */
-const WINDOW = 3;
+/** Wörter, die zwischen der Form von „be“ und dem Partizip stehen dürfen (kleingeschrieben). */
+const BETWEEN: ReadonlySet<string> = new Set([
+  "not",
+  "n't",
+  "never",
+  "always",
+  "also",
+  "often",
+  "usually",
+  "already",
+  "still",
+  "just",
+  "really",
+  "rarely",
+  "generally",
+  "typically",
+  "being",
+  "been",
+  "then",
+  "now",
+  "sometimes",
+  "frequently",
+  "quickly",
+  "carefully",
+  "recently",
+  "currently",
+  "fully",
+  "widely",
+  "clearly",
+]);
 
 /** Wörter auf -ed, die kein Partizip sind. */
 const ED_NON_PARTICIPLES: ReadonlySet<string> = new Set([
@@ -54,15 +87,39 @@ const ED_NON_PARTICIPLES: ReadonlySet<string> = new Set([
   "wicked",
   "rugged",
   "ragged",
-  "shed",
   "bed",
   "red",
   "wed",
 ]);
 
+/** Adjektive auf -ed, die nach „be“ fast immer einen Zustand beschreiben, kein Passiv. */
+const STATE_ADJECTIVES: ReadonlySet<string> = new Set([
+  "tired",
+  "interested",
+  "bored",
+  "excited",
+  "worried",
+  "pleased",
+  "satisfied",
+  "surprised",
+  "concerned",
+  "married",
+  "retired",
+  "experienced",
+  "qualified",
+  "ashamed",
+  "crowded",
+  "detailed",
+  "advanced",
+  "sophisticated",
+  "complicated",
+  "supposed",
+]);
+
 /** Unregelmäßige Partizipien (Auswahl häufiger Verben). */
 const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
   "arisen",
+  "beaten",
   "begun",
   "bent",
   "bitten",
@@ -71,12 +128,15 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
   "borne",
   "bought",
   "bound",
+  "bred",
   "broken",
   "brought",
   "built",
   "burnt",
+  "cast",
   "caught",
   "chosen",
+  "cost",
   "cut",
   "dealt",
   "done",
@@ -86,6 +146,8 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
   "fallen",
   "fed",
   "felt",
+  "fled",
+  "flown",
   "forbidden",
   "forgiven",
   "forgotten",
@@ -106,32 +168,46 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
   "led",
   "left",
   "lent",
+  "lit",
   "lost",
   "made",
   "meant",
   "met",
+  "mistaken",
+  "misunderstood",
+  "overcome",
+  "overheard",
   "overseen",
   "overtaken",
+  "overthrown",
   "paid",
+  "proven",
   "put",
   "read",
+  "rebuilt",
+  "redone",
+  "retold",
   "rewritten",
   "said",
   "seen",
   "sent",
   "set",
   "shaken",
+  "shed",
   "shot",
   "shown",
   "shut",
   "sold",
   "sought",
+  "sped",
   "spent",
   "split",
   "spoken",
   "spread",
+  "spun",
   "stolen",
   "struck",
+  "stuck",
   "sung",
   "sunk",
   "swept",
@@ -140,13 +216,17 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
   "taught",
   "thought",
   "thrown",
+  "thrust",
   "told",
   "torn",
   "understood",
   "undertaken",
+  "undone",
+  "upset",
   "withdrawn",
   "won",
   "worn",
+  "wound",
   "woven",
   "written",
 ]);
@@ -155,19 +235,21 @@ const IRREGULAR_PARTICIPLES: ReadonlySet<string> = new Set([
 export function isParticipleEn(word: string): boolean {
   if (word !== word.toLowerCase()) return false;
   if (IRREGULAR_PARTICIPLES.has(word)) return true;
-  return word.length >= 4 && word.endsWith("ed") && !ED_NON_PARTICIPLES.has(word);
+  if (ED_NON_PARTICIPLES.has(word) || STATE_ADJECTIVES.has(word)) return false;
+  return word.length >= 4 && word.endsWith("ed");
 }
 
-function normalizeApostrophe(word: string): string {
-  return word.replace(/’/g, "'");
+function normalize(word: string): string {
+  return word.replace(/’/g, "'").toLowerCase();
 }
 
 /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge). */
 export function hasPassiveHintEn(words: string[]): boolean {
   for (let i = 0; i < words.length; i++) {
-    if (!BE_FORMS.has(normalizeApostrophe(words[i]).toLowerCase())) continue;
-    for (let j = i + 1; j <= i + WINDOW && j < words.length; j++) {
+    if (!BE_FORMS.has(normalize(words[i]))) continue;
+    for (let j = i + 1; j < words.length; j++) {
       if (isParticipleEn(words[j])) return true;
+      if (!BETWEEN.has(normalize(words[j]))) break;
     }
   }
   return false;

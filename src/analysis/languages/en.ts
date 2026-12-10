@@ -48,12 +48,12 @@ export const ABBREVIATION_WORDS_EN: ReadonlyMap<string, number> = new Map([
   ["Prof.", 3], // pro-fes-sor
   ["St.", 1], // saint / street
   ["Jr.", 3], // jun-ior
-  ["Sr.", 2], // se-nior (Vorschlag, noch zu bestätigen)
+  ["Sr.", 2], // se-nior
   ["vs.", 2], // ver-sus
-  ["U.K.", 2], // U-K (Buchstaben; Vorschlag, noch zu bestätigen)
+  ["U.K.", 2], // U-K (Buchstaben)
   ["cf.", 2], // c-f (Buchstaben)
   ["fig.", 2], // fig-ure
-  ["vol.", 2], // vol-ume (Vorschlag, noch zu bestätigen)
+  ["vol.", 2], // vol-ume
   ["approx.", 5], // ap-prox-i-mate-ly
 ]);
 
@@ -81,6 +81,75 @@ export const FILLER_WORDS_EN: ReadonlySet<string> = new Set([
   "absolutely",
   "extremely",
 ]);
+
+/** „rather than“ ist kein Füllwort. */
+const FILLER_NOT_BEFORE_EN: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["rather", new Set(["than"])],
+]);
+
+/** Mehrwort-Füller; sie zählen nicht nach einem Artikel oder Begleiter („a kind of tree“). */
+const FILLER_PHRASES_EN: readonly (readonly string[])[] = [
+  ["kind", "of"],
+  ["sort", "of"],
+];
+
+const DETERMINERS_EN: ReadonlySet<string> = new Set([
+  "a",
+  "an",
+  "the",
+  "this",
+  "that",
+  "what",
+  "which",
+  "any",
+  "some",
+  "every",
+  "each",
+  "no",
+  "another",
+  "same",
+  "my",
+  "your",
+  "his",
+  "her",
+  "its",
+  "our",
+  "their",
+]);
+
+/** Häufige Wörter mit Nominal-Endung, die keine Nominalisierung im Sinne von Behördenstil sind. */
+const NOMINAL_EXCEPTIONS_EN: ReadonlySet<string> = new Set(
+  [
+    ["station", "stations"],
+    ["question", "questions"],
+    ["section", "sections"],
+    ["mention", "mentions"],
+    ["comment", "comments"],
+    ["element", "elements"],
+    ["segment", "segments"],
+    ["moment", "moments"],
+    ["apartment", "apartments"],
+    ["department", "departments"],
+    ["instrument", "instruments"],
+    ["document", "documents"],
+    ["balance", "balances"],
+    ["distance", "distances"],
+    ["instance", "instances"],
+    ["finance", "finances"],
+    ["science", "sciences"],
+    ["sentence", "sentences"],
+    ["evidence", "evidences"],
+    ["audience", "audiences"],
+    ["experience", "experiences"],
+    ["business", "businesses"],
+    ["witness", "witnesses"],
+    ["quality", "qualities"],
+    ["community", "communities"],
+    ["university", "universities"],
+    ["city", "cities"],
+    ["activity", "activities"],
+  ].flat()
+);
 
 /** Einordnung des Flesch-Kincaid-Wertes als ungefähre US-Klassenstufe. */
 function usGrade(value: number): LocalizedText {
@@ -161,7 +230,7 @@ const FORMULAS: FormulaDefinition[] = [
     title: { de: "ARI", en: "ARI" },
     status: "verified",
     source:
-      "Smith, E. A.; Senter, R. J. (1967): Automated Readability Index. AMRL-TR-66-220, " +
+      "Senter, R. J.; Smith, E. A. (1967): Automated Readability Index. AMRL-TR-66-220, " +
       "Aerospace Medical Research Laboratories, Wright-Patterson AFB (Ohio).",
     easier: "lower",
     traffic: null,
@@ -232,6 +301,9 @@ export const en: LanguageProfile = {
 
   style: {
     fillerWords: FILLER_WORDS_EN,
+    fillerNotBefore: FILLER_NOT_BEFORE_EN,
+    fillerPhrases: FILLER_PHRASES_EN,
+    fillerPhrasesNotAfter: DETERMINERS_EN,
     nominalEndings: [
       "tion",
       "tions",
@@ -248,32 +320,37 @@ export const en: LanguageProfile = {
       "ence",
       "ences",
     ],
+    nominalExceptions: NOMINAL_EXCEPTIONS_EN,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
     hasPassiveHint: hasPassiveHintEn,
     explanations: {
       nominal: {
         de:
-          "Wörter ab 7 Buchstaben auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch im Plural). " +
-          "Viele davon machen Texte oft abstrakt – manchmal ist ein Verb anschaulicher.",
+          "Wörter ab 7 Buchstaben auf -tion, -sion, -ment, -ness, -ity, -ance, -ence (auch im Plural), " +
+          "ohne häufige Alltagswörter wie „question“, „moment“, „experience“. Viele davon machen Texte oft abstrakt – manchmal ist ein Verb anschaulicher.",
         en:
-          "Words of 7+ letters ending in -tion, -sion, -ment, -ness, -ity, -ance, -ence (also plural). " +
-          "Many of them often make a text abstract – sometimes a verb is clearer.",
+          "Words of 7+ letters ending in -tion, -sion, -ment, -ness, -ity, -ance, -ence (also plural), " +
+          "except common words such as “question”, “moment”, “experience”. Many of them often make a text abstract – sometimes a verb is clearer.",
       },
       filler: {
         de:
-          "Wörter wie „actually“, „basically“, „really“, „very“ (Liste im englischen Sprachprofil). " +
+          "Wörter wie „actually“, „basically“, „really“, „very“, „kind of“ (Liste im englischen Sprachprofil; " +
+          "nicht „rather than“, nicht „a kind of …“). " +
           "Oft verzichtbar, manchmal aber bewusst gesetzt.",
         en:
-          "Words such as “actually”, “basically”, “really”, “very” (list in the English language profile). " +
+          "Words such as “actually”, “basically”, “really”, “very”, “kind of” (list in the English language profile; " +
+          "not “rather than”, not “a kind of …”). " +
           "Often dispensable, but sometimes used on purpose.",
       },
       passive: {
         de:
-          "Sätze mit einer Form von „be“ und kurz danach einem mutmaßlichen Partizip („was approved“). " +
+          "Sätze mit einer Form von „be“ und direkt danach einem mutmaßlichen Partizip („was approved“, " +
+          "„was quickly approved“; dazwischen nur „not“ oder Adverbien wie „already“). " +
           "Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
         en:
-          "Sentences with a form of “be” followed closely by a likely past participle (“was approved”). " +
+          "Sentences with a form of “be” directly followed by a likely past participle (“was approved”, " +
+          "“was quickly approved”; only “not” or adverbs such as “already” in between). " +
           "The passive is not wrong – it just often hides who acts.",
       },
     },

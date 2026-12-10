@@ -10,7 +10,7 @@ import { getFormula } from "../src/analysis/languages";
 import { en } from "../src/analysis/languages/en";
 import { hasPassiveHintEn, isParticipleEn } from "../src/analysis/languages/en-passive";
 import type { TextStatistics } from "../src/analysis/languages/types";
-import { analyzeStyle, isFillerWord, isNominalization } from "../src/analysis/style";
+import { analyzeStyle, findFillers, isFillerWord, isNominalization } from "../src/analysis/style";
 import { splitSentences, tokenize, tokenizeWords } from "../src/analysis/tokenize";
 
 function stats(partial: Partial<TextStatistics>): TextStatistics {
@@ -255,10 +255,57 @@ describe("Englische Stil-Hinweise", () => {
     expect(isNominalization("decide", en.style)).toBe(false);
   });
 
+  it("Nominalstil: Ausnahmeliste häufiger Wörter, auch im Plural", () => {
+    for (const w of [
+      "question",
+      "Questions",
+      "department",
+      "experiences",
+      "business",
+      "businesses",
+      "university",
+      "activities",
+      "Long-distance",
+    ]) {
+      expect(isNominalization(w, en.style), w).toBe(false);
+    }
+    // ähnliche Wörter ohne Ausnahme zählen weiter
+    expect(isNominalization("questionnaire", en.style)).toBe(false); // Endung passt nicht
+    expect(isNominalization("implementation", en.style)).toBe(true);
+    expect(isNominalization("requirements", en.style)).toBe(true);
+  });
+
   it("Füllwörter", () => {
     expect(isFillerWord("Basically", en.style)).toBe(true);
     expect(isFillerWord("very", en.style)).toBe(true);
     expect(isFillerWord("just", en.style)).toBe(false);
+  });
+
+  it("Füllwörter im Satzzusammenhang: „rather than“ zählt nicht", () => {
+    const fillers = (s: string) => findFillers(tokenizeWords(s, {}, en.text), en.style);
+    expect(fillers("It is rather cold.")).toEqual(["rather"]);
+    expect(fillers("We walked rather than drove.")).toEqual([]);
+    expect(fillers("Rather Than waiting, we left.")).toEqual([]);
+  });
+
+  it("„kind of“ und „sort of“ zählen als ein Füllwort, nicht nach Artikel oder Begleiter", () => {
+    const fillers = (s: string) => findFillers(tokenizeWords(s, {}, en.text), en.style);
+    expect(fillers("I kind of like it.")).toEqual(["kind of"]);
+    expect(fillers("It was sort of strange and very odd.")).toEqual(["sort of", "very"]);
+    expect(fillers("Kind of strange.")).toEqual(["Kind of"]);
+    expect(fillers("It is a kind of tree.")).toEqual([]);
+    expect(fillers("What sort of person does that?")).toEqual([]);
+    expect(fillers("This kind of problem is common.")).toEqual([]);
+    expect(fillers("He is kind.")).toEqual([]);
+  });
+
+  it("Mehrwort-Füller im Anteil: ein Fund je Vorkommen", () => {
+    const style = analyzeStyle(
+      tokenize("I kind of agree. It is a kind of tree.", {}, en.text),
+      en.style
+    );
+    expect(style.fillerWords).toBe(1);
+    expect(style.frequentFillerWords).toEqual([{ word: "kind of", count: 1 }]);
   });
 
   it("Partizipien", () => {
@@ -268,6 +315,27 @@ describe("Englische Stil-Hinweise", () => {
     for (const w of ["need", "speed", "hundred", "Ted", "house", "run"]) {
       expect(isParticipleEn(w), w).toBe(false);
     }
+  });
+
+  it("Zustandsadjektive auf -ed sind kein Partizip, ergänzte unregelmäßige schon", () => {
+    for (const w of ["tired", "interested", "married", "supposed", "complicated"]) {
+      expect(isParticipleEn(w), w).toBe(false);
+    }
+    for (const w of ["shed", "beaten", "flown", "upset", "overcome", "undone", "misunderstood"]) {
+      expect(isParticipleEn(w), w).toBe(true);
+    }
+  });
+
+  it("Passiv-Verdacht: zwischen „be“ und Partizip nur Verneinung, Adverbien aus der Liste, being/been", () => {
+    const words = (s: string) => tokenizeWords(s, {}, en.text);
+    expect(hasPassiveHintEn(words("The problem is that we needed more time."))).toBe(false);
+    expect(hasPassiveHintEn(words("The form was quickly approved."))).toBe(true);
+    expect(hasPassiveHintEn(words("It was never really finished."))).toBe(true);
+    expect(hasPassiveHintEn(words("It has already been decided."))).toBe(true);
+    expect(hasPassiveHintEn(words("She was very tired."))).toBe(false);
+    expect(hasPassiveHintEn(words("She was tired."))).toBe(false);
+    expect(hasPassiveHintEn(words("The house is old and painted red."))).toBe(false);
+    expect(hasPassiveHintEn(words("The shed was shed."))).toBe(true);
   });
 
   it("Passiv-Verdacht: Form von „be“ + Partizip in den nächsten drei Wörtern", () => {
