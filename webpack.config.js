@@ -70,7 +70,11 @@ module.exports = async (env, options) => {
               if (dev) {
                 return content;
               } else {
-                return content.toString().replace(new RegExp(urlDev, "g"), urlProd);
+                // Hinweis „Entwicklerversion“ entfernen, Adressen auf GitHub Pages umstellen
+                return content
+                  .toString()
+                  .replace(/<!-- DEV-ONLY:[\s\S]*?-->\r?\n/, "")
+                  .replace(new RegExp(urlDev, "g"), urlProd);
               }
             },
           },

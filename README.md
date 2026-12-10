@@ -38,6 +38,8 @@ Das Add-in wird über eine **Manifest-Datei** eingebunden. Sie sagt Word, wo das
 
 **[manifest.xml herunterladen](https://jf200399.github.io/lesbarkeitsaddin4word/manifest.xml)** (Rechtsklick → „Link speichern unter …“)
 
+> **Achtung:** Nur diese Datei verwenden. Die `manifest.xml` im Quellcode dieses Repos ist die Entwicklerversion: Sie verweist auf `localhost` und funktioniert auf anderen Rechnern nicht.
+
 Nach der Installation steht auf der Registerkarte **Start** die Schaltfläche **„Lesbarkeit prüfen“**.
 
 ### Word im Web
