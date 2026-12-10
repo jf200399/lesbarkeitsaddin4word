@@ -3,9 +3,16 @@
  * analyzeText aufrufen, Ergebnis und Vorher-Nachher-Vergleich anzeigen.
  */
 
-/* global document, window, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, HTMLTextAreaElement, navigator, console */
+/* global document, window, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement, navigator, console */
 
 import { type AnalysisResult, analyzeText } from "../analysis";
+import {
+  AVAILABLE_LANGUAGES,
+  type LanguageCode,
+  getProfile,
+  initialLanguage,
+  isLanguageCode,
+} from "../analysis/languages";
 import {
   type AnalysisScope,
   type Baseline,
@@ -17,21 +24,24 @@ import {
   FORCED_UI_LANGUAGE,
   detectUiLanguage,
   forcedLanguageFromQuery,
+  getUiLanguage,
   setUiLanguage,
   t,
 } from "../i18n";
-import { scopeLabel } from "./format";
+import { languageLabel, scopeLabel } from "./format";
 import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
 import type { ExcludedParagraphs } from "./paragraphs";
 import { applyStaticTexts, renderComparison, renderResults } from "./render";
 import { escapeForWordSearch, sentenceSearchCandidates } from "./search";
 import {
   highlightSentences,
+  loadAnalysisLanguage,
   loadBaseline,
   readDocumentText,
   readText,
   removeBaseline,
   removeSentenceHighlights,
+  saveAnalysisLanguage,
   saveBaseline,
   selectFirstMatch,
 } from "./word";
@@ -73,6 +83,37 @@ function selectedScope(): AnalysisScope {
   return byId<HTMLInputElement>("scope-document").checked ? "document" : "selection";
 }
 
+/** Gewählte Analysesprache (Auswahlfeld). */
+function selectedLanguage(): LanguageCode {
+  const value = byId<HTMLSelectElement>("analysis-language").value;
+  return isLanguageCode(value) ? value : AVAILABLE_LANGUAGES[0];
+}
+
+/** Füllt das Auswahlfeld mit den verfügbaren Analysesprachen (Namen in der Oberflächensprache). */
+function fillLanguageSelect(selected: LanguageCode): void {
+  const select = byId<HTMLSelectElement>("analysis-language");
+  select.replaceChildren(
+    ...AVAILABLE_LANGUAGES.map((code) => {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = languageLabel(code);
+      return option;
+    })
+  );
+  select.value = selected;
+}
+
+async function changeLanguage(): Promise<void> {
+  const code = selectedLanguage();
+  try {
+    await saveAnalysisLanguage(code);
+    setStatus(t().status.languageChanged(languageLabel(code)));
+  } catch (error) {
+    console.error(error);
+    setStatus(t().status.languageSaveError(errorMessage(error)), "error");
+  }
+}
+
 function excludeHeadingsAndLists(): boolean {
   return byId<HTMLInputElement>("exclude-headings").checked;
 }
@@ -104,7 +145,7 @@ async function analyze(): Promise<void> {
     const { text, scope, fellBackToDocument, excluded } = await readText(selectedScope(), {
       excludeHeadingsAndLists: excludeHeadingsAndLists(),
     });
-    const result = analyzeText(text);
+    const result = analyzeText(text, {}, getProfile(selectedLanguage()));
     lastAnalysis = { result, text, scope, fellBackToDocument, excluded, analyzedAt: new Date() };
 
     renderResults(
@@ -209,7 +250,7 @@ async function applyHighlights(): Promise<void> {
   setStatus(t().status.highlighting);
   try {
     const { text } = await readDocumentText({ excludeHeadingsAndLists: excludeHeadingsAndLists() });
-    const targets = planHighlights(text, minWords);
+    const targets = planHighlights(text, minWords, getProfile(selectedLanguage()).text);
     const outcome = await highlightSentences(targets);
     const problems = outcome.notFound + outcome.failed;
 
@@ -317,6 +358,15 @@ Office.onReady((info) => {
   if (info.host !== Office.HostType.Word) return;
 
   initUiLanguage(Office.context.displayLanguage ?? null);
+
+  let savedLanguage: unknown = null;
+  try {
+    savedLanguage = loadAnalysisLanguage();
+  } catch (error) {
+    console.error(error);
+  }
+  fillLanguageSelect(initialLanguage(savedLanguage, getUiLanguage()));
+  byId("analysis-language").addEventListener("change", () => void changeLanguage());
 
   byId("sideload-msg").hidden = true;
   byId("app-body").hidden = false;

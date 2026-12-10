@@ -38,6 +38,13 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - Die deutschen Formeln selbst stehen weiter in `formulas.ts`; das deutsche Profil ruft sie auf. LIX ist für alle Sprachen gemeinsam (`languages/shared.ts`), die Passiv-Heuristik liegt in `languages/de-passive.ts`.
 - Vorher-Nachher: Formel-IDs sind die Schlüssel im Ausgangswert (de: `fleschAmstad`, `wstf1`–`wstf4`, `lix` wie bisher, ältere Ausgangswerte bleiben gültig).
 
+### Auswahl der Analysesprache (Phase 0d der Roadmap)
+
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (vorerst Deutsch). Keine automatische Spracherkennung.
+- Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
+- Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
+- Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
+
 ### Oberflächensprache (Phase 0a der Roadmap)
 
 - UI-Sprache = Office-Anzeigesprache (`Office.context.displayLanguage`), Rückfall `navigator.language`. Beginnt der Wert mit `de` → Deutsch, sonst Englisch. Keine manuelle Umschaltung.
@@ -271,6 +278,7 @@ tests/
   languages.test.ts    # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
   languages-ui.test.ts # „vorläufig“ und Hinweiskarten (Testprofil)
   core.test.ts         # sprachneutrale Kernlogik: Schriften, geschützte Leerzeichen
+  analysis-language.test.ts # Analysesprache: Vorbelegung, Ausgangswert, kein Vergleich über Sprachgrenzen
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

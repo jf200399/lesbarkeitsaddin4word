@@ -24,6 +24,16 @@ export function isLanguageCode(value: unknown): value is LanguageCode {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(PROFILES, value);
 }
 
+/**
+ * Vorbelegung der Analysesprache: zuletzt für das Dokument gewählte Sprache,
+ * sonst die Oberflächensprache (falls als Analysesprache verfügbar), sonst Deutsch.
+ */
+export function initialLanguage(saved: unknown, uiLanguage: string): LanguageCode {
+  if (isLanguageCode(saved)) return saved;
+  if (isLanguageCode(uiLanguage)) return uiLanguage;
+  return DEFAULT_LANGUAGE;
+}
+
 /** Formel eines Profils nach ID; wirft bei unbekannter ID (Programmierfehler im Profil). */
 export function getFormula(profile: LanguageProfile, id: string): FormulaDefinition {
   const formula = profile.formulas.find((f) => f.id === id);

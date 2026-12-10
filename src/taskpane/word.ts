@@ -11,6 +11,9 @@ import { type AnalysisScope, type Baseline, parseBaseline } from "../analysis/co
 import type { HighlightTarget } from "./highlight";
 import { type ExcludedParagraphs, type ParagraphInfo, filterParagraphs } from "./paragraphs";
 
+/** Schlüssel der gewählten Analysesprache in Office.context.document.settings. */
+const LANGUAGE_SETTING_KEY = "lesbarkeit.analysisLanguage";
+
 /** Schlüssel des Ausgangswerts in Office.context.document.settings. */
 const BASELINE_SETTING_KEY = "lesbarkeit.baseline";
 
@@ -153,6 +156,17 @@ export async function selectFirstMatch(
     await context.sync();
     return true;
   });
+}
+
+/** Zuletzt für dieses Dokument gewählte Analysesprache (ungeprüft; Prüfung in initialLanguage). */
+export function loadAnalysisLanguage(): unknown {
+  return Office.context.document.settings.get(LANGUAGE_SETTING_KEY);
+}
+
+/** Merkt sich die Analysesprache in den Dokumenteinstellungen. */
+export async function saveAnalysisLanguage(code: string): Promise<void> {
+  Office.context.document.settings.set(LANGUAGE_SETTING_KEY, code);
+  await saveSettings();
 }
 
 /** Liest den gespeicherten Ausgangswert; null, wenn keiner da oder er unbrauchbar ist. */

@@ -43,6 +43,7 @@ export const de = {
     scopeSelection: "Markierung",
     scopeDocument: "Gesamtes Dokument",
     excludeHeadings: "Überschriften und Listen ausschließen",
+    analysisLanguage: "Sprache des Textes",
     analyze: "Analysieren",
     exportHeading: "Ergebnis exportieren",
     exportMarkdown: "Als Markdown kopieren",
@@ -154,10 +155,20 @@ export const de = {
     intro:
       "Merken Sie die aktuelle Analyse als Ausgangswert, überarbeiten Sie den Text und analysieren Sie erneut. " +
       "Der Ausgangswert wird mit dem Dokument gespeichert.",
-    baselineInfo: (date: string, scope: string, excludesHeadingsAndLists: boolean, words: number) =>
+    baselineInfo: (
+      date: string,
+      scope: string,
+      language: string,
+      excludesHeadingsAndLists: boolean,
+      words: number
+    ) =>
       `Ausgangswert vom ${date} · ${scope}` +
       (excludesHeadingsAndLists ? " ohne Überschriften und Listen" : "") +
-      ` · ${plural(words, "Wort", "Wörter")}`,
+      ` · ${language} · ${plural(words, "Wort", "Wörter")}`,
+    languageChanged: (baselineLanguage: string, currentLanguage: string) =>
+      `Der Ausgangswert wurde mit der Sprache des Textes „${baselineLanguage}“ berechnet, die aktuelle ` +
+      `Analyse mit „${currentLanguage}“. Werte verschiedener Sprachen lassen sich nicht vergleichen ` +
+      "(andere Formeln und Silbenregeln). Merken Sie bei Bedarf einen neuen Ausgangswert.",
     exclusionChanged: (baselineExcluded: boolean) =>
       "Achtung: Beim Ausgangswert waren Überschriften und Listen " +
       (baselineExcluded ? "ausgeschlossen" : "eingeschlossen") +
@@ -213,11 +224,16 @@ export const de = {
     copied: (format: "markdown" | "text") =>
       `Ergebnis als ${format === "markdown" ? "Markdown" : "Text"} in die Zwischenablage kopiert.`,
     copyFailed: "Kopieren nicht möglich – das Ergebnis steht unten zum manuellen Kopieren bereit.",
+    languageChanged: (language: string) =>
+      `Sprache des Textes: ${language}. Bitte erneut analysieren.`,
+    languageSaveError: (message: string) =>
+      `Die Sprache des Textes gilt für diese Sitzung, konnte aber nicht im Dokument abgelegt werden: ${message}`,
   },
 
   export: {
     title: "Lesbarkeitsanalyse",
-    analyzedAt: (date: string, scope: string) => `Analysiert am ${date}: ${scope}.`,
+    analyzedAt: (date: string, scope: string, language: string) =>
+      `Analysiert am ${date}: ${scope}, Sprache des Textes: ${language}.`,
     selectionWasEmpty: "(Die Markierung war leer.)",
     shortText: (words: number) =>
       `Hinweis: Der Text hat nur ${plural(words, "Wort", "Wörter")} – die Indizes sind wenig aussagekräftig.`,
@@ -238,13 +254,14 @@ export const de = {
     baseline: (
       date: string,
       scope: string,
+      language: string,
       excludesHeadingsAndLists: boolean,
       words: number,
       start: string
     ) =>
       `Ausgangswert vom ${date}: ${scope}` +
       (excludesHeadingsAndLists ? " ohne Überschriften und Listen" : "") +
-      `, ${plural(words, "Wort", "Wörter")}, Textanfang „${start}“.`,
+      `, Sprache des Textes: ${language}, ${plural(words, "Wort", "Wörter")}, Textanfang „${start}“.`,
     baselineMismatch:
       "Achtung: Ausgangswert und aktuelle Analyse beziehen sich auf unterschiedliche Textbereiche oder Einstellungen.",
     disclaimer:

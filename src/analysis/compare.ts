@@ -9,7 +9,7 @@
  */
 
 import type { AnalysisResult } from "./index";
-import { DEFAULT_LANGUAGE, getProfile } from "./languages";
+import { DEFAULT_LANGUAGE, getProfile, isLanguageCode } from "./languages";
 import type { LanguageCode, LanguageProfile } from "./languages/types";
 
 export type AnalysisScope = "selection" | "document";
@@ -98,6 +98,11 @@ export interface Baseline {
   words: number;
   /** Ob Überschriften, Titel und Listenpunkte ausgeschlossen waren (ältere Ausgangswerte: false). */
   excludesHeadingsAndLists: boolean;
+  /**
+   * Analysesprache (Code des Sprachprofils; ältere Ausgangswerte: "de"). Als Zeichenkette,
+   * weil ein Dokument einen Code aus einer neueren Version des Add-ins enthalten kann.
+   */
+  language: string;
   /** Werte je Kennzahl; Formeln unter ihrer ID aus dem Sprachprofil. */
   metrics: Record<MetricKey, number | null>;
 }
@@ -124,6 +129,8 @@ export interface Comparison {
   scopeChanged: boolean;
   /** true, wenn die Option „Überschriften und Listen ausschließen“ anders gesetzt ist. */
   exclusionChanged: boolean;
+  /** true, wenn der Ausgangswert in einer anderen Analysesprache entstand – dann gibt es keine Zeilen. */
+  languageChanged: boolean;
   rows: ComparisonRow[];
 }
 
@@ -160,6 +167,7 @@ export function createBaseline(
     textStart: textStart(text),
     words: result.words,
     excludesHeadingsAndLists,
+    language: result.language,
     metrics,
   };
 }
@@ -183,14 +191,18 @@ export function parseBaseline(value: unknown): Baseline | null {
     else if (typeof v === "number") metrics[key] = v;
     else return null;
   }
-  // Kennzahlen, die es beim Speichern noch nicht gab, gelten als fehlend (null).
   // Ausgangswerte ohne Sprachangabe stammen aus der deutschen Analyse.
-  for (const metric of metricsFor(getProfile(DEFAULT_LANGUAGE))) {
-    if (!(metric.key in metrics)) metrics[metric.key] = null;
+  const language = (b as { language?: unknown }).language ?? DEFAULT_LANGUAGE;
+  if (typeof language !== "string" || language === "") return null;
+  // Kennzahlen, die es beim Speichern noch nicht gab, gelten als fehlend (null).
+  if (isLanguageCode(language)) {
+    for (const metric of metricsFor(getProfile(language))) {
+      if (!(metric.key in metrics)) metrics[metric.key] = null;
+    }
   }
   const excludes = (b as { excludesHeadingsAndLists?: unknown }).excludesHeadingsAndLists;
   if (excludes !== undefined && typeof excludes !== "boolean") return null;
-  return { ...(b as Baseline), excludesHeadingsAndLists: excludes ?? false, metrics };
+  return { ...(b as Baseline), excludesHeadingsAndLists: excludes ?? false, language, metrics };
 }
 
 export function compareWithBaseline(
@@ -199,7 +211,10 @@ export function compareWithBaseline(
   currentScope: AnalysisScope,
   currentExcludesHeadingsAndLists = false
 ): Comparison {
-  const rows = metricsFor(getProfile(current.language)).map((metric): ComparisonRow => {
+  // Werte aus verschiedenen Analysesprachen sind nicht vergleichbar (andere Formeln, Silbenregeln)
+  const languageChanged = baseline.language !== current.language;
+  const metrics = languageChanged ? [] : metricsFor(getProfile(current.language));
+  const rows = metrics.map((metric): ComparisonRow => {
     const before = baseline.metrics[metric.key] ?? null;
     const after = metric.get(current);
     const delta = before === null || after === null ? null : round(after - before, metric.decimals);
@@ -227,6 +242,7 @@ export function compareWithBaseline(
     language: current.language,
     scopeChanged: baseline.scope !== currentScope,
     exclusionChanged: baseline.excludesHeadingsAndLists !== currentExcludesHeadingsAndLists,
+    languageChanged,
     rows,
   };
 }

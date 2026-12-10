@@ -26,6 +26,7 @@ import {
   formatNumber,
   formatPercent,
   formulaLines,
+  languageLabel,
   localized,
   metricLabel,
   profileOf,
@@ -332,6 +333,7 @@ function baselineInfo(b: Baseline): HTMLElement {
       m.comparison.baselineInfo(
         formatDateTime(b.createdAt),
         scopeLabel(b.scope),
+        languageLabel(b.language),
         b.excludesHeadingsAndLists,
         b.words
       )
@@ -395,7 +397,16 @@ export function renderComparison(
     container.append(h("p", "hint", m.intro));
   } else {
     container.append(baselineInfo(baseline));
-    if (comparison) {
+    if (comparison?.languageChanged) {
+      // Kein Vergleich über Sprachgrenzen hinweg, nur der Hinweis
+      container.append(
+        h(
+          "p",
+          "notice",
+          m.languageChanged(languageLabel(baseline.language), languageLabel(comparison.language))
+        )
+      );
+    } else if (comparison) {
       if (comparison.exclusionChanged) {
         container.append(h("p", "notice", m.exclusionChanged(baseline.excludesHeadingsAndLists)));
       }

@@ -19,6 +19,7 @@ import {
   formatNumber,
   formatPercent,
   formulaLines,
+  languageLabel,
   metricLabel,
   rawValueRows,
   scopeLabel,
@@ -54,7 +55,8 @@ function buildBlocks(input: ExportInput): Block[] {
 
   let context = x.analyzedAt(
     formatDateTime(input.analyzedAt.toISOString()),
-    scopeLabel(input.scope)
+    scopeLabel(input.scope),
+    languageLabel(r.language)
   );
   if (input.fellBackToDocument) context += ` ${x.selectionWasEmpty}`;
   blocks.push({ kind: "paragraph", text: context });
@@ -161,12 +163,25 @@ function buildBlocks(input: ExportInput): Block[] {
         text: x.baseline(
           formatDateTime(b.createdAt),
           scopeLabel(b.scope),
+          languageLabel(b.language),
           b.excludesHeadingsAndLists,
           b.words,
           b.textStart
         ),
       }
     );
+    if (comparison.languageChanged) {
+      // Kein Vergleich über Sprachgrenzen hinweg, nur der Hinweis
+      blocks.push({
+        kind: "paragraph",
+        text: m.comparison.languageChanged(
+          languageLabel(b.language),
+          languageLabel(comparison.language)
+        ),
+      });
+      blocks.push({ kind: "paragraph", text: x.disclaimer });
+      return blocks;
+    }
     if (comparison.scopeChanged || comparison.exclusionChanged) {
       blocks.push({ kind: "paragraph", text: x.baselineMismatch });
     }

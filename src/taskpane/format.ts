@@ -6,7 +6,7 @@
 import type { AnalysisResult } from "../analysis";
 import type { TrafficLight } from "../analysis/formulas";
 import type { AnalysisScope, Assessment, MetricKey, RawMetricKey } from "../analysis/compare";
-import { getFormula, getProfile } from "../analysis/languages";
+import { getFormula, getProfile, isLanguageCode } from "../analysis/languages";
 import type { FormulaFormatter, LanguageProfile, LocalizedText } from "../analysis/languages/types";
 import { getUiLanguage, t } from "../i18n";
 import type { ExcludedParagraphs } from "./paragraphs";
@@ -64,6 +64,11 @@ export function assessmentLabel(assessment: Assessment): string {
 /** Text aus einem Sprachprofil in der aktuellen Oberflächensprache. */
 export function localized(text: LocalizedText): string {
   return text[getUiLanguage()];
+}
+
+/** Name einer Analysesprache in der Oberflächensprache; unbekannte Codes (z. B. aus einer neueren Version) unverändert. */
+export function languageLabel(code: string): string {
+  return isLanguageCode(code) ? localized(getProfile(code).name) : code;
 }
 
 /** Sprachprofil, nach dem ein Ergebnis berechnet wurde. */

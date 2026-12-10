@@ -3,6 +3,8 @@
  * Suchtexten findet Word sie? Rein, ohne Office.js – testbar in Node.
  */
 
+import { de } from "../analysis/languages/de";
+import type { TextRules } from "../analysis/languages/types";
 import { tokenize } from "../analysis/tokenize";
 import { WORD_SEARCH_MAX_LENGTH, escapeForWordSearch, searchPrefix } from "./search";
 
@@ -42,11 +44,15 @@ export function searchSuffix(text: string, maxLength = WORD_SEARCH_MAX_LENGTH): 
  * Findet alle Sätze mit mindestens `minWords` Wörtern und erzeugt die Suchtexte.
  * Zählt mehrfach vorkommende gleiche Sätze, damit jeder Treffer einzeln markiert wird.
  */
-export function planHighlights(text: string, minWords: number): HighlightTarget[] {
+export function planHighlights(
+  text: string,
+  minWords: number,
+  rules: TextRules = de.text
+): HighlightTarget[] {
   const seen = new Map<string, number>();
   const targets: HighlightTarget[] = [];
 
-  for (const sentence of tokenize(text)) {
+  for (const sentence of tokenize(text, {}, rules)) {
     if (sentence.words.length < minWords) continue;
 
     const fitsInOneSearch = escapeForWordSearch(sentence.text).length <= WORD_SEARCH_MAX_LENGTH;

@@ -42,6 +42,7 @@ export const en: Messages = {
     scopeSelection: "Selection",
     scopeDocument: "Entire document",
     excludeHeadings: "Exclude headings and lists",
+    analysisLanguage: "Text language",
     analyze: "Analyze",
     exportHeading: "Export results",
     exportMarkdown: "Copy as Markdown",
@@ -149,10 +150,20 @@ export const en: Messages = {
     intro:
       "Set the current analysis as a baseline, revise the text and analyze again. " +
       "The baseline is saved with the document.",
-    baselineInfo: (date: string, scope: string, excludesHeadingsAndLists: boolean, words: number) =>
+    baselineInfo: (
+      date: string,
+      scope: string,
+      language: string,
+      excludesHeadingsAndLists: boolean,
+      words: number
+    ) =>
       `Baseline from ${date} · ${scope}` +
       (excludesHeadingsAndLists ? " without headings and lists" : "") +
-      ` · ${plural(words, "word", "words")}`,
+      ` · ${language} · ${plural(words, "word", "words")}`,
+    languageChanged: (baselineLanguage: string, currentLanguage: string) =>
+      `The baseline was calculated with the text language “${baselineLanguage}”, the current ` +
+      `analysis with “${currentLanguage}”. Values from different languages cannot be compared ` +
+      "(different formulas and syllable rules). Set a new baseline if needed.",
     exclusionChanged: (baselineExcluded: boolean) =>
       "Note: Headings and lists were " +
       (baselineExcluded ? "excluded" : "included") +
@@ -206,11 +217,15 @@ export const en: Messages = {
     copied: (format: "markdown" | "text") =>
       `Results copied to the clipboard as ${format === "markdown" ? "Markdown" : "text"}.`,
     copyFailed: "Copying is not possible – the results are shown below for copying by hand.",
+    languageChanged: (language: string) => `Text language: ${language}. Please analyze again.`,
+    languageSaveError: (message: string) =>
+      `The text language applies to this session, but it could not be stored in the document: ${message}`,
   },
 
   export: {
     title: "Readability analysis",
-    analyzedAt: (date: string, scope: string) => `Analyzed on ${date}: ${scope}.`,
+    analyzedAt: (date: string, scope: string, language: string) =>
+      `Analyzed on ${date}: ${scope}, text language: ${language}.`,
     selectionWasEmpty: "(The selection was empty.)",
     shortText: (words: number) =>
       `Note: The text has only ${plural(words, "word", "words")} – the indices are not very meaningful.`,
@@ -231,13 +246,14 @@ export const en: Messages = {
     baseline: (
       date: string,
       scope: string,
+      language: string,
       excludesHeadingsAndLists: boolean,
       words: number,
       start: string
     ) =>
       `Baseline from ${date}: ${scope}` +
       (excludesHeadingsAndLists ? " without headings and lists" : "") +
-      `, ${plural(words, "word", "words")}, text start “${start}”.`,
+      `, text language: ${language}, ${plural(words, "word", "words")}, text start “${start}”.`,
     baselineMismatch:
       "Note: The baseline and the current analysis refer to different text ranges or settings.",
     disclaimer:
