@@ -61,7 +61,6 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
   - Sätze über 255 Zeichen: Anfang und Ende getrennt suchen (Ende im selben Absatz, nach dem Anfang) und mit `expandTo` verbinden. Gleiche Sätze werden über die Trefferposition einzeln markiert.
   - Planung rein in `src/taskpane/highlight.ts` (getestet), Word-Zugriff in `word.ts`.
 - **„Blabla“-Indikatoren / Stil-Hinweise** – umgesetzt in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“ unten.
-  - Offen: ein eigener, dokumentierter „Blabla-Score“ 0–1 (Gewichtung erst nach Rücksprache).
 - Export der Ergebnisse (Kopieren als Text/Markdown).
 
 ## Kennzahlen und Formeln
@@ -264,6 +263,7 @@ npm run lint         # Linting
 
 ## Nicht-Ziele
 
+- Kein zusammenfassender „Blabla-Score“: Die Stil-Hinweise bleiben einzelne, nachvollziehbare Kennzahlen.
 - Keine Rechtschreib- oder Grammatikprüfung.
 - Keine automatische Umformulierung von Texten.
 - Keine Cloud-Anbindung, kein Login.
