@@ -271,3 +271,50 @@ export function colemanLiau(letters: number, words: number, sentences: number): 
 export function automatedReadabilityIndex(letters: number, words: number, asl: number): number {
   return (4.71 * letters) / words + 0.5 * asl - 21.43;
 }
+
+/*
+ * 8. Flesch-Szigriszt (Índice de perspicuidad, Spanisch)
+ * Quelle: Szigriszt Pazos, Francisco (1993): Sistemas predictivos de legibilidad del mensaje
+ *         escrito: fórmula de perspicuidad. Dissertation, Universidad Complutense de Madrid.
+ * IFSZ = 206,835 − 62,3 × ASW − ASL. Höher = leichter; begrenzt wird im Sprachprofil (0–100).
+ * Einordnung nach der INFLESZ-Skala: Barrio-Cantalejo, Inés M. u. a. (2008): Validación de la
+ * Escala INFLESZ para evaluar la legibilidad de los textos dirigidos a pacientes.
+ * Anales del Sistema Sanitario de Navarra 31 (2), S. 135–152.
+ * Stufen: unter 40 muy difícil, 40–55 algo difícil, 55–65 normal, 65–80 bastante fácil,
+ * ab 80 muy fácil. Ampel (Roadmap): grün ab 55, gelb 40 bis unter 55, rot unter 40.
+ */
+export function fleschSzigriszt(asl: number, asw: number): number {
+  return 206.835 - 62.3 * asw - asl;
+}
+
+/** Stufen der INFLESZ-Skala, von schwer nach leicht. */
+export type InfleszBand =
+  "veryDifficult" | "somewhatDifficult" | "normal" | "fairlyEasy" | "veryEasy";
+
+const INFLESZ_BANDS: Band<InfleszBand>[] = [
+  { min: 0, band: "veryDifficult" }, // muy difícil
+  { min: 40, band: "somewhatDifficult" }, // algo difícil
+  { min: 55, band: "normal" }, // normal
+  { min: 65, band: "fairlyEasy" }, // bastante fácil
+  { min: 80, band: "veryEasy" }, // muy fácil
+];
+
+/** INFLESZ-Stufe eines (begrenzten) Flesch-Szigriszt-Wertes. */
+export function infleszBand(value: number): InfleszBand {
+  return bandOf(value, INFLESZ_BANDS);
+}
+
+/*
+ * 9. Crawford (Spanisch)
+ * Quelle: Crawford, Alan N. (1984): A Spanish Language Fry-Type Readability Procedure:
+ *         Elementary Level. Bilingual Education Paper Series 7 (8). Los Angeles:
+ *         California State University, Evaluation, Dissemination and Assessment Center.
+ * Schuljahre = −0,205 × OF + 0,049 × SP − 3,407
+ * OF = Sätze je 100 Wörter, SP = Silben je 100 Wörter.
+ * Kalibriert an Grundschultexten; Werte außerhalb davon nur grob deutbar (keine Ampel).
+ */
+export function crawford(sentences: number, words: number, syllables: number): number {
+  const of = (sentences * 100) / words;
+  const sp = (syllables * 100) / words;
+  return -0.205 * of + 0.049 * sp - 3.407;
+}

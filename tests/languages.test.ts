@@ -40,13 +40,13 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
 }
 
 describe("Register der Analysesprachen", () => {
-  it("bietet Deutsch und Englisch an", () => {
-    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en"]);
+  it("bietet Deutsch, Englisch und Spanisch an", () => {
+    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en", "es"]);
     expect(getProfile("de")).toBe(de);
   });
 
   it("schaltet alle Sprachen mit Profil frei (Fixtures grün)", () => {
-    expect(ALL_LANGUAGES).toEqual(["de", "en"]);
+    expect(ALL_LANGUAGES).toEqual(["de", "en", "es"]);
     expect(isAvailableLanguage("en")).toBe(true);
     expect(isAvailableLanguage("de")).toBe(true);
     expect(isAvailableLanguage("fr")).toBe(false);

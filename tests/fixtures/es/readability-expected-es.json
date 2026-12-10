@@ -1,0 +1,62 @@
+{
+  "_info": {
+    "sprache": "Spanisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschSzigriszt": "206.835 - 62.3*ASW - ASL, auf 0..100 begrenzt",
+      "crawford": "-0.205*OF + 0.049*SP - 3.407 (OF = Sätze pro 100 Wörter, SP = Silben pro 100 Wörter)",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 5,
+    "words": 29,
+    "syllables": 52,
+    "letters": 115,
+    "longWords": 2,
+    "polysyllabicWords": 3,
+    "monosyllabicWords": 9,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 5.8,
+    "avgSyllablesPerWord": 1.793,
+    "fleschSzigrisztRaw": 89.32,
+    "fleschSzigriszt": 89.32,
+    "crawford": 1.84,
+    "lix": 12.7,
+    "sentenceWordCounts": [
+      6,
+      8,
+      9,
+      3,
+      3
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 57,
+    "syllables": 160,
+    "letters": 377,
+    "longWords": 25,
+    "polysyllabicWords": 30,
+    "monosyllabicWords": 21,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 14.25,
+    "avgSyllablesPerWord": 2.807,
+    "fleschSzigrisztRaw": 17.71,
+    "fleschSzigriszt": 17.71,
+    "crawford": 8.91,
+    "lix": 58.11,
+    "sentenceWordCounts": [
+      14,
+      14,
+      22,
+      7
+    ]
+  }
+}

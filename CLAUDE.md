@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -40,7 +40,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -253,6 +253,22 @@ Bekannter, hingenommener Fehler: Steht eine Abkürzung am Satzende („… on Ma
 - **Füllwörter:** `FILLER_WORDS_EN` (actually, basically, essentially, literally, really, very, quite, rather, somewhat, simply, totally, definitely, certainly, obviously, practically, virtually, absolutely, extremely). „rather“ zählt nicht vor „than“ (`fillerNotBefore`). Mehrwort-Füller „kind of“, „sort of“ (`fillerPhrases`) zählen als **ein** Füllwort, aber nicht nach einem Artikel oder Begleiter (a, an, the, this, that, what, which, any, some, every, each, no, another, same, my, your, his, her, its, our, their – „a kind of tree“). Allgemein in `findFillers` (style.ts); Deutsch nutzt diese Felder nicht.
 - **Passiv-Verdacht** (`languages/en-passive.ts`, in der UI „Passiv-Verdacht“, nicht „Passiv“): Form von „be“ (am, is, are, was, were, be, been, being, isn't, aren't, wasn't, weren't), **direkt** gefolgt von einem mutmaßlichen Partizip. Dazwischen dürfen nur stehen: not, n't, never, always, also, often, usually, already, still, just, really, rarely, generally, typically, being, been, then, now, sometimes, frequently, quickly, carefully, recently, currently, fully, widely, clearly – jedes andere Wort unterbricht („The problem is that we needed more time“ = kein Treffer). Partizip = kleingeschrieben und aus der Liste unregelmäßiger Partizipien (inkl. shed) oder auf -ed ab 4 Buchstaben, außer need, speed, hundred … und Zustandsadjektiven (tired, interested, bored, excited, worried, pleased, satisfied, surprised, concerned, married, retired, experienced, qualified, ashamed, crowded, detailed, advanced, sophisticated, complicated, supposed). Hingenommene Grenzen: get-Passiv und Kurzformen („it's done“) werden nicht erkannt; Grundformen wie cut, put, set, read, left können Fehltreffer geben.
 
+### Spanisch (Phase 2 der Roadmap, Profil `es`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/es/` (Zählregeln in `README.md`), Test `tests/fixtures-es.test.ts`; eigene Silbentabelle `tests/syllables-es.test.ts`, Profil `tests/spanish.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch-Szigriszt (`fleschSzigriszt`) | 206,835 − 62,3 × ASW − ASL, begrenzt auf 0–100; Stufen nach INFLESZ (unter 40 muy difícil, 40–55 algo difícil, 55–65 normal, 65–80 bastante fácil, ab 80 muy fácil) | Szigriszt Pazos (1993), Diss. Univ. Complutense Madrid; Skala: Barrio-Cantalejo u. a. (2008), An. Sist. Sanit. Navar. 31(2) | verified | ab 55 / 40 bis unter 55 / unter 40 |
+| Crawford (`crawford`) | −0,205 × OF + 0,049 × SP − 3,407 (OF = Sätze, SP = Silben je 100 Wörter); „≈ Schuljahr N“; Hinweis „kalibriert an Grundschultexten“ in der Karte | Crawford (1984), Bilingual Education Paper Series 7(8) | verified | keine |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-es.ts`): Vokalgruppen. Starke Vokale a, e, o und alle mit Akzent (á é í ó ú); schwache i, u, ü und y, wenn kein Vokal folgt (y, hoy, muy). Benachbarte Vokale = eine Silbe (Diphthong/Triphthong: pue-blo, ciu-dad, buey), außer zwei starke nebeneinander (Hiatus: le-er, dí-a, rí-o). u nach q und in gue/gui ist stumm, ü gesprochen. h trennt Vokalgruppen (Grenze: „ahumado“ zählt eine Silbe zu viel). Bindestrich-Teile einzeln. **Wörter ohne Vokal zählen 0 Silben** (keine Mindestsilbe, laut Fixtures). Ausnahmeliste `SYLLABLE_EXCEPTIONS_ES` (vorerst leer).
+
+**Textregeln:** ¿ ¡ stehen bei den öffnenden Zeichen (nach ihnen muss ein Großbuchstabe folgen), dazu « “ ‘ " '; schließend » ” ’ " '. Keine Ordnungszahl-Regel. Abkürzungen (`ABBREVIATION_WORDS_ES`, einheitlich wie Englisch: ein Wort, kein Satzende, feste Silben): Sra. 3, etc. 4 (README-Mindestliste); Vorschlag, noch zu bestätigen: Sr. 2, Srta. 4, Dr. 2, Dra. 3, Ud. 2, Uds. 3, pág. 3, núm. 3. Bekannte Grenze wie im Englischen: Abkürzung am Satzende trennt den Satz nicht.
+
+**Stil-Hinweise (Entwurf, noch zu prüfen):** Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -ción, -sión, -miento, -dad, -encia, -anza (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_ES`. Füllwörter `FILLER_WORDS_ES` plus „o sea“, „en realidad“. Passiv-Verdacht (`languages/es-passive.ts`): Form von „ser“ direkt vor mutmaßlichem Partizip (-ado/-ada/-ido/-ida …, unregelmäßige wie hecho, escrito), dazwischen nur Wörter aus einer Liste (no, ya, también, siempre, nunca, sido, Adverbien auf -mente aus der Liste). Passiv-Reflexiv mit „se“ und „estar“ + Partizip zählen nicht.
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
@@ -275,6 +291,7 @@ src/
     tokenize.ts        # Wörter, Sätze
     syllables.ts       # Silbenzählung
     syllables-en.ts    # Silbenzählung Englisch
+    syllables-es.ts    # Silbenzählung Spanisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -288,6 +305,8 @@ src/
       de-passive.ts    # Passiv-Heuristik Deutsch
       en.ts            # Sprachprofil Englisch
       en-passive.ts    # Passiv-Heuristik Englisch
+      es.ts            # Sprachprofil Spanisch
+      es-passive.ts    # Passiv-Heuristik Spanisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -325,6 +344,9 @@ tests/
   syllables-en.test.ts # englische Silbentabelle
   english.test.ts      # englisches Profil: Formeln, Ampel, Textregeln, Abkürzungen, Stil-Hinweise
   fixtures-en.test.ts  # englische Fixtures (tests/fixtures/en/) mit Referenzwerten
+  syllables-es.test.ts # spanische Silbentabelle
+  spanish.test.ts      # spanisches Profil: Formeln, INFLESZ, Textregeln, Stil-Hinweise
+  fixtures-es.test.ts  # spanische Fixtures (tests/fixtures/es/)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```
