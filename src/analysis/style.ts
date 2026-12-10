@@ -61,6 +61,11 @@ interface NormalizedStyleRules {
   passiveClauseConjunctions: ReadonlySet<string> | null;
   nominalEndings: readonly string[];
   nominalExceptions: ReadonlySet<string>;
+  nominalConditional: {
+    endings: readonly string[];
+    pluralEndings: readonly string[];
+    determiners: ReadonlySet<string>;
+  } | null;
 }
 
 const normalizedCache = new WeakMap<StyleRules, NormalizedStyleRules>();
@@ -92,6 +97,13 @@ function normalized(rules: StyleRules): NormalizedStyleRules {
       : null,
     nominalEndings: rules.nominalEndings.map(nfc),
     nominalExceptions: set(rules.nominalExceptions),
+    nominalConditional: rules.nominalConditional
+      ? {
+          endings: rules.nominalConditional.endings.map(nfc),
+          pluralEndings: rules.nominalConditional.pluralEndings.map(nfc),
+          determiners: set(rules.nominalConditional.determiners),
+        }
+      : null,
   };
   normalizedCache.set(rules, result);
   return result;
@@ -106,7 +118,11 @@ function normalized(rules: StyleRules): NormalizedStyleRules {
  * Mindestlänge, ggf. nur großgeschriebene Wörter. Bei Bindestrich-Komposita zählt der
  * letzte Teil („Online-Bestellung“).
  */
-export function isNominalization(word: string, rules: StyleRules = de.style): boolean {
+export function isNominalization(
+  word: string,
+  rules: StyleRules = de.style,
+  previousWord?: string
+): boolean {
   const n = normalized(rules);
   word = nfc(word);
   const last = word.split(/[-\u2010\u2011]/).pop() ?? "";
@@ -114,7 +130,16 @@ export function isNominalization(word: string, rules: StyleRules = de.style): bo
   if (rules.nominalCapitalizedOnly && !/^\p{Lu}/u.test(word)) return false;
   const lower = last.toLowerCase();
   if (n.nominalExceptions.has(lower)) return false;
-  return n.nominalEndings.some((ending) => lower.endsWith(ending));
+  if (n.nominalEndings.some((ending) => lower.endsWith(ending))) return true;
+  // bedingte Endungen (fr: -ment): Plural immer, Singular nur nach einem Begleiter
+  const conditional = n.nominalConditional;
+  if (!conditional) return false;
+  if (conditional.pluralEndings.some((ending) => lower.endsWith(ending))) return true;
+  return (
+    conditional.endings.some((ending) => lower.endsWith(ending)) &&
+    previousWord !== undefined &&
+    conditional.determiners.has(nfc(previousWord).toLowerCase())
+  );
 }
 
 /** Einzelwort aus der Füllwortliste (ohne Blick auf die Nachbarwörter). */
@@ -218,7 +243,9 @@ function countWords(words: string[]): WordCount[] {
 
 export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style): StyleResult {
   const allWords = sentences.flatMap((s) => s.words);
-  const nominal = allWords.filter((w) => isNominalization(w, rules));
+  const nominal = sentences.flatMap((s) =>
+    s.words.filter((w, i) => isNominalization(w, rules, s.words[i - 1]))
+  );
   const fillers = sentences.flatMap((s) => findFillers(s.words, rules));
   const passive = sentences.filter((s) =>
     passiveClauses(s, rules).some((clause) => rules.hasPassiveHint(clause))

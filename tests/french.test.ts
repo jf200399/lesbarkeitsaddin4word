@@ -5,8 +5,8 @@ import { getFormula } from "../src/analysis/languages";
 import { fr } from "../src/analysis/languages/fr";
 import { hasPassiveHintFr, isParticipleFr } from "../src/analysis/languages/fr-passive";
 import type { TextStatistics } from "../src/analysis/languages/types";
-import { findFillers, isNominalization } from "../src/analysis/style";
-import { splitSentences, tokenizeWords } from "../src/analysis/tokenize";
+import { analyzeStyle, findFillers, isNominalization } from "../src/analysis/style";
+import { splitSentences, tokenize, tokenizeWords } from "../src/analysis/tokenize";
 import { cardViews } from "../src/taskpane/format";
 
 function stats(partial: Partial<TextStatistics>): TextStatistics {
@@ -99,8 +99,16 @@ describe("Französische Textregeln", () => {
     ).toHaveLength(2);
     expect(words("Mme Durand, etc.")).toEqual(["Mme", "Durand", "etc."]);
     expect(countWordSyllables("M.", fr)).toBe(2);
-    expect(countWordSyllables("Mme", fr)).toBe(2);
     expect(countWordSyllables("etc.", fr)).toBe(4);
+    // geschriebene Silben der vollen Form, stummes End-e nach Konsonant zählt
+    expect(countWordSyllables("Mme", fr)).toBe(3);
+    expect(countWordSyllables("Mmes", fr)).toBe(3);
+    expect(countWordSyllables("Mlle", fr)).toBe(5);
+    expect(countWordSyllables("Mlles", fr)).toBe(5);
+    expect(countWordSyllables("vol.", fr)).toBe(3);
+    expect(countWordSyllables("art.", fr)).toBe(3);
+    expect(countWordSyllables("prud'homme", fr)).toBe(3);
+    expect(words("Les prud’hommes")).toEqual(["Les", "prud’hommes"]);
   });
 });
 
@@ -115,9 +123,35 @@ describe("Französische Stil-Hinweise", () => {
     ]) {
       expect(isNominalization(w, fr.style), w).toBe(true);
     }
-    for (const w of ["question", "société", "expérience", "vacances", "nation", "rapidement"]) {
+    for (const w of [
+      "question",
+      "société",
+      "expérience",
+      "vacances",
+      "nation",
+      "rapidement",
+      "silence",
+      "enfances",
+    ]) {
       expect(isNominalization(w, fr.style), w).toBe(false);
     }
+  });
+
+  it("Nominalstil -ment: im Plural immer, im Singular nur nach einem Begleiter", () => {
+    const nominal = (text: string) =>
+      analyzeStyle(tokenize(text, {}, fr.text), fr.style).frequentNominalWords.map((w) => w.word);
+    expect(nominal("Le gouvernement agit rapidement.")).toEqual(["gouvernement"]);
+    expect(nominal("Il parle du développement et l'engagement.")).toEqual([
+      "développement",
+      "engagement",
+    ]);
+    expect(nominal("Les changements arrivent systématiquement.")).toEqual(["changements"]);
+    expect(nominal("Gouvernement et parlement décident.")).toEqual([]);
+    // Ausnahmen
+    expect(nominal("Le moment, un document, les bâtiments.")).toEqual([]);
+    expect(isNominalization("gouvernements", fr.style)).toBe(true);
+    expect(isNominalization("gouvernement", fr.style, "le")).toBe(true);
+    expect(isNominalization("gouvernement", fr.style)).toBe(false);
   });
 
   it("Füllwörter, auch mehrteilig", () => {
@@ -141,7 +175,21 @@ describe("Französische Stil-Hinweise", () => {
     ]) {
       expect(isParticipleFr(w), w).toBe(true);
     }
-    for (const w of ["ici", "plus", "rue", "fatigué", "société", "Publié"]) {
+    for (const w of [
+      "ici",
+      "plus",
+      "rue",
+      "fatigué",
+      "société",
+      "Publié",
+      "lui",
+      "qui",
+      "oui",
+      "celui",
+      "amis",
+      "celle-ci",
+      "celui-là",
+    ]) {
       expect(isParticipleFr(w), w).toBe(false);
     }
   });
@@ -165,5 +213,20 @@ describe("Französische Stil-Hinweise", () => {
     expect(hint("Il est plus grand.")).toBe(false);
     expect(hint("Elle est fatiguée.")).toBe(false);
     expect(hint("Ce livre se vend bien.")).toBe(false); // Passiv mit se: Grenze
+    // être-Perfekt mit re-
+    expect(hint("Il est retombé.")).toBe(false);
+    expect(hint("Elle est ressortie.")).toBe(false);
+  });
+
+  it("Passiv-Verdacht: Testsätze aus der Rückmeldung", () => {
+    const hint = (s: string) => hasPassiveHintFr(words(s));
+    expect(hint("C'est du bon travail.")).toBe(false);
+    expect(hint("C'est lui qui a gagné.")).toBe(false);
+    expect(hint("Il est arrivé hier.")).toBe(false);
+    expect(hint("Elle s'est levée tôt.")).toBe(false);
+    expect(hint("La loi a été votée.")).toBe(true);
+    expect(hint("Les résultats sont publiés chaque année.")).toBe(true);
+    expect(hint("Nous sommes invités.")).toBe(true);
+    expect(hint("C'est celle-ci.")).toBe(false);
   });
 });

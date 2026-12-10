@@ -1,5 +1,5 @@
 /*
- * Passiv-Verdacht für französische Sätze – bewusst einfache Heuristik (Entwurf, noch zu prüfen).
+ * Passiv-Verdacht für französische Sätze – bewusst einfache Heuristik.
  * Aufbau wie im Italienischen (it-passive.ts).
  *
  * Ein Satz hat Passiv-Verdacht, wenn direkt auf eine Form von „être“ oder auf „été“ ein
@@ -32,7 +32,13 @@ function fourForms(words: string[]): string[] {
   );
 }
 
-/** Formen von „être“ (ohne „été“, siehe ETE). */
+/**
+ * Formen von „être“. Vollständige Liste: suis, es, est, sommes, êtes, sont, étais, était, étions,
+ * étiez, étaient, fus, fut, furent, serai, seras, sera, serons, serez, seront, serais, serait,
+ * serions, seriez, seraient, sois, soit, soyons, soyez, soient, fût, étant, être, été.
+ * „été“ steht getrennt in ETE (danach zählen auch intransitive Partizipien als Passiv);
+ * zusätzlich hier „fûmes“.
+ */
 const ETRE: ReadonlySet<string> = nfcSet([
   "être",
   "suis",
@@ -145,11 +151,28 @@ const INTRANSITIVE_ETRE: ReadonlySet<string> = nfcSet(
     "disparu",
     "accouru",
     "demeuré",
+    "retombé",
+    "remonté",
+    "redescendu",
+    "ressorti",
+    "réapparu",
   ])
 );
 
 /** Wörter mit Partizip-Endung, die nach „être“ meist kein Partizip sind. */
 const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
+  // kurze Wörter auf -i/-u („C'est lui“, „C'est du bon travail“)
+  "du",
+  "tu",
+  "lui",
+  "qui",
+  "oui",
+  "ceci",
+  "celui",
+  "ami",
+  "amie",
+  "amis",
+  "amies",
   // auf -i
   "ici",
   "ainsi",
@@ -313,6 +336,8 @@ export function isParticipleFr(word: string): boolean {
   if (word !== word.toLowerCase()) return false;
   if (IRREGULAR_PARTICIPLES.has(word)) return true;
   if (NON_PARTICIPLES.has(word) || STATE_ADJECTIVES.has(word)) return false;
+  // Demonstrativa mit -ci/-là (celle-ci, celui-là)
+  if (/[-\u2010\u2011](?:ci|là)$/u.test(word)) return false;
   return REGULAR_PARTICIPLE.test(word);
 }
 

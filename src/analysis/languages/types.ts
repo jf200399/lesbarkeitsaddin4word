@@ -178,6 +178,17 @@ export interface StyleRules {
   nominalEndings: readonly string[];
   /** Wörter mit passender Endung, die nicht zählen (kleingeschrieben, inkl. Plural; en: „question“). */
   nominalExceptions?: ReadonlySet<string>;
+  /**
+   * Endungen, die nur unter einer Bedingung als Nominalisierung zählen (fr: -ment, weil auch
+   * Adverbien so enden): mit Plural-Endung (`pluralEndings`, „gouvernements“) immer, sonst nur
+   * direkt nach einem Begleiter (`determiners`, „le gouvernement“, „du développement“).
+   * Ausnahmen, Mindestlänge und Großschreibung gelten wie bei nominalEndings. Kleingeschrieben.
+   */
+  nominalConditional?: {
+    endings: readonly string[];
+    pluralEndings: readonly string[];
+    determiners: ReadonlySet<string>;
+  };
   /** Mindestlänge des (letzten) Wortteils in Buchstaben. */
   nominalMinLength: number;
   /** Nur großgeschriebene Wörter zählen (de: Substantive). */

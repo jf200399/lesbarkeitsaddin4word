@@ -23,12 +23,13 @@ import type { FormulaDefinition, LanguageProfile } from "./types";
 export const ABBREVIATION_WORDS_FR: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["M.", 2], // mon-sieur
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen)
+  // weitere Abkürzungen (bestätigt); Silben der vollen Form nach unserer Konvention
+  // (geschriebene Silben, stummes End-e nach Konsonant zählt mit)
   ["MM.", 2], // mes-sieurs
-  ["Mme", 2], // ma-dame
-  ["Mmes", 2], // mes-dames
-  ["Mlle", 4], // ma-de-moi-selle
-  ["Mlles", 4], // mes-de-moi-selles
+  ["Mme", 3], // ma-da-me
+  ["Mmes", 3], // mes-da-mes
+  ["Mlle", 5], // ma-de-moi-sel-le
+  ["Mlles", 5], // mes-de-moi-sel-les
   ["Dr", 2], // doc-teur
   ["Dr.", 2],
   ["Pr", 3], // pro-fes-seur
@@ -36,7 +37,7 @@ export const ABBREVIATION_WORDS_FR: ReadonlyMap<string, number> = new Map([
   ["cf.", 2], // con-fer
   ["env.", 3], // en-vi-ron
   ["art.", 3], // ar-ti-cle
-  ["vol.", 2], // vo-lume
+  ["vol.", 3], // vo-lu-me
   ["av.", 3], // a-ve-nue
 ]);
 
@@ -48,9 +49,11 @@ const APOSTROPHE_WORDS_FR: ReadonlyMap<string, number> = new Map(
   (
     [
       ["aujourd'hui", 3], // au-jour-d'hui (README)
-      ["quelqu'un", 2], // quel-qu'un (Vorschlag)
-      ["quelqu'une", 3], // quel-qu'u-ne (Vorschlag)
-      ["presqu'île", 3], // pres-qu'î-le (Vorschlag)
+      ["quelqu'un", 2], // quel-qu'un
+      ["quelqu'une", 3], // quel-qu'u-ne
+      ["presqu'île", 3], // pres-qu'î-le
+      ["prud'homme", 3], // pru-d'hom-me
+      ["prud'hommes", 3],
     ] as const
   ).flatMap(([word, syllables]) => {
     const typographic = word.replace("'", "’");
@@ -106,6 +109,19 @@ const NOMINAL_EXCEPTIONS_FR: ReadonlySet<string> = new Set(
     ["expérience", "expériences"],
     ["distance", "distances"],
     ["naissance", "naissances"],
+    ["silence", "silences"],
+    ["enfance", "enfances"],
+    // -ment (nur bedingt gezählt, siehe nominalConditional)
+    ["moment", "moments"],
+    ["comment", "comments"],
+    ["appartement", "appartements"],
+    ["élément", "éléments"],
+    ["document", "documents"],
+    ["monument", "monuments"],
+    ["instrument", "instruments"],
+    ["aliment", "aliments"],
+    ["vêtement", "vêtements"],
+    ["bâtiment", "bâtiments"],
   ].flat()
 );
 
@@ -209,18 +225,55 @@ export const fr: LanguageProfile = {
       "ences",
     ],
     nominalExceptions: NOMINAL_EXCEPTIONS_FR,
+    // -ment endet auch bei Adverbien (rapidement): Plural „-ments“ zählt immer (Adverbien haben
+    // kein Plural-s), Singular nur direkt nach einem Begleiter („le gouvernement“, „du développement“)
+    nominalConditional: {
+      endings: ["ment"],
+      pluralEndings: ["ments"],
+      determiners: new Set([
+        "le",
+        "la",
+        "l'",
+        "l’",
+        "les",
+        "un",
+        "une",
+        "des",
+        "du",
+        "au",
+        "aux",
+        "ce",
+        "cet",
+        "cette",
+        "ces",
+        "son",
+        "sa",
+        "ses",
+        "leur",
+        "leurs",
+        "mon",
+        "ma",
+        "mes",
+        "notre",
+        "nos",
+        "votre",
+        "vos",
+      ]),
+    },
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
     hasPassiveHint: hasPassiveHintFr,
     explanations: {
       nominal: {
         de:
-          "Wörter ab 7 Buchstaben auf -tion, -sion, -ité, -isme, -ance, -ence (auch im Plural), " +
-          "ohne häufige Alltagswörter wie „question“, „société“, „expérience“. Viele davon machen Texte oft " +
+          "Wörter ab 7 Buchstaben auf -tion, -sion, -ité, -isme, -ance, -ence (auch im Plural) und auf " +
+          "-ment nach einem Begleiter oder im Plural („le gouvernement“, nicht „rapidement“), " +
+          "ohne häufige Alltagswörter wie „question“, „société“, „moment“. Viele davon machen Texte oft " +
           "abstrakt – manchmal ist ein Verb anschaulicher.",
         en:
-          "Words of 7+ letters ending in -tion, -sion, -ité, -isme, -ance, -ence (also plural), " +
-          "except common words such as “question”, “société”, “expérience”. Many of them often make a text " +
+          "Words of 7+ letters ending in -tion, -sion, -ité, -isme, -ance, -ence (also plural) and in " +
+          "-ment after a determiner or in the plural (“le gouvernement”, not “rapidement”), " +
+          "except common words such as “question”, “société”, “moment”. Many of them often make a text " +
           "abstract – sometimes a verb is clearer.",
       },
       filler: {
