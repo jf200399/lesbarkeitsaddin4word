@@ -66,6 +66,44 @@ describe("renderResults", () => {
   });
 });
 
+describe("Stil-Hinweise", () => {
+  const text =
+    "Die Verwaltung prüft eigentlich die Umsetzung. Der Antrag wird geprüft. Eigentlich ist alles gut.";
+
+  it("zeigt die drei Indikatoren mit Kennzahl", () => {
+    renderResults(container, analyzeText(text), noop);
+    const indicators = [...container.querySelectorAll(".style-indicator")];
+    expect(indicators.map((d) => d.querySelector(".style-title")!.textContent)).toEqual([
+      "Nominalstil",
+      "Füllwörter",
+      "Passiv-Verdacht",
+    ]);
+    expect(indicators[2].querySelector(".style-value")!.textContent).toBe(
+      "1 von 3 Sätzen · 33,3 %"
+    );
+  });
+
+  it("markiert per Klick Wörter und Passiv-Sätze", () => {
+    const onSentenceClick = vi.fn();
+    const onWordClick = vi.fn();
+    renderResults(container, analyzeText(text), { onSentenceClick, onWordClick });
+    const [nominal, filler, passive] = container.querySelectorAll(".style-indicator");
+
+    (nominal.querySelector("button") as HTMLButtonElement).click();
+    expect(onWordClick).toHaveBeenLastCalledWith("Verwaltung");
+    (filler.querySelector("button") as HTMLButtonElement).click();
+    expect(onWordClick).toHaveBeenLastCalledWith("eigentlich");
+    (passive.querySelector("button") as HTMLButtonElement).click();
+    expect(onSentenceClick).toHaveBeenCalledWith("Der Antrag wird geprüft.");
+  });
+
+  it("zeigt „Keine Fundstellen.“, wenn nichts gefunden wurde", () => {
+    renderResults(container, analyzeText("Wir gehen heim. Es ist spät."), noop);
+    const passive = container.querySelectorAll(".style-indicator")[2];
+    expect(passive.textContent).toContain("Keine Fundstellen.");
+  });
+});
+
 describe("renderComparison", () => {
   const handlers = { onSetBaseline: vi.fn(), onClearBaseline: vi.fn() };
   const before = analyzeText(fixtures[1].text);

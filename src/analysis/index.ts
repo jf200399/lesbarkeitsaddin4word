@@ -14,11 +14,13 @@ import {
   wienerSachtextformel3,
   wienerSachtextformel4,
 } from "./formulas";
+import { type StyleResult, analyzeStyle } from "./style";
 import { countSyllables } from "./syllables";
 import { type TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
 
 export type { FleschRating, Rating } from "./formulas";
 export type { TokenizeOptions } from "./tokenize";
+export type { StyleResult, WordCount } from "./style";
 
 /** Lange Wörter haben mehr als 6 Buchstaben, also mindestens so viele (LIX, WSTF). */
 export const LONG_WORD_MIN_LETTERS = 7;
@@ -95,6 +97,9 @@ export interface AnalysisResult {
    * Häufigkeit; bei Gleichstand in der Reihenfolge des ersten Vorkommens.
    */
   frequentLongWords: LongWordInfo[];
+
+  /** Stil-Hinweise: Nominalstil, Füllwörter, Passiv (Heuristiken, siehe style.ts). */
+  style: StyleResult;
 }
 
 /** Prozentanteil; 0, wenn die Gesamtzahl 0 ist. */
@@ -186,5 +191,6 @@ export function analyzeText(text: string, options: TokenizeOptions = {}): Analys
     lix: hasWords ? lix(avgSentenceLength, longWordShare) : null,
     longestSentences,
     frequentLongWords,
+    style: analyzeStyle(sentences),
   };
 }

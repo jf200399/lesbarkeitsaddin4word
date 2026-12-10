@@ -55,11 +55,8 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 - **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
 - **Satz-Hervorhebung**: alle besonders langen/schweren Sätze dauerhaft im Dokument markieren, z. B. per Hervorhebungsfarbe oder Kommentar – mit Funktion zum Entfernen der Markierungen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht (V1) hinaus.
-- **„Blabla“-Indikatoren** (Blablameter-ähnlich, eigene Heuristik):
-  - Nominalstil: Anteil Wörter auf `-ung, -heit, -keit, -ität, -ion, -ismus, -nis`
-  - Füllwörter: Anteil aus einer pflegbaren Liste (`eigentlich, quasi, gewissermaßen, durchaus, sozusagen, …`)
-  - Passivkonstruktionen (Heuristik: Form von „werden“ + Partizip II)
-  - Daraus optional ein eigener, dokumentierter „Blabla-Score“ 0–1
+- **„Blabla“-Indikatoren / Stil-Hinweise** – umgesetzt in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“ unten.
+  - Offen: ein eigener, dokumentierter „Blabla-Score“ 0–1 (Gewichtung erst nach Rücksprache).
 - Export der Ergebnisse (Kopieren als Text/Markdown).
 
 ## Kennzahlen und Formeln
@@ -180,6 +177,20 @@ Hintergrund: Trennmuster finden Wortfugen und schwierige Fälle zuverlässig (Bi
 | Familie | 3 |
 | Linie | 2 |
 
+### Stil-Hinweise („Blabla“-Indikatoren)
+
+Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
+
+- **Nominalstil**: großgeschriebene Wörter ab 5 Buchstaben mit Endung `-ung, -heit, -keit, -ität, -ion, -ismus, -nis` (auch Plural: `-ungen, -heiten, -keiten, -itäten, -ionen, -ismen, -nisse, -nissen`); bei Bindestrich-Komposita zählt der letzte Teil. Kennzahl: Anteil an allen Wörtern.
+- **Füllwörter**: Liste in `src/analysis/fillerWords.ts` (einzelne Wörter, Vergleich ohne Groß-/Kleinschreibung). Mehrdeutige Partikeln wie „ja, doch, mal, eben, halt“ stehen bewusst nicht darin. Kennzahl: Anteil an allen Wörtern.
+- **Passiv-Verdacht**: Satz enthält eine Form von „werden“ (inkl. „würde“, „worden“) **und** ein mutmaßliches Partizip II, Reihenfolge egal. Partizip II = kleingeschrieben und
+  - `ge…t` / `ge…en`, optional nach trennbarer Vorsilbe (gebaut, gefunden, angepasst, eingegriffen) – außer Infinitiven wie „gehen, geben, aufgeben“ und Adjektiven wie „gesamt…, gemeinsam…“,
+  - oder untrennbare Vorsilbe `be-, er-, ver-, zer-, ent-, emp-, miss-` + `…t` (verletzt, erkannt) – außer „bereit, ernst, bekannt …“,
+  - oder Fremdwort auf `-iert`.
+  - Grenzen: Partizipien wie „beschlossen, vergessen“ werden nicht erkannt (gleich dem Infinitiv); finite Formen wie „erzählt“ können Fehltreffer geben. Zustandspassiv („ist gebaut“) zählt nicht.
+  - Kennzahl: Anteil der Sätze.
+- Je Indikator eine aufklappbare Liste der Fundstellen (max. 10); Klick markiert die Stelle im Dokument.
+
 ## Projektstruktur (Ziel)
 
 ```
@@ -208,6 +219,7 @@ tests/
   formulas.test.ts
   analyze.test.ts
   compare.test.ts
+  style.test.ts
   taskpane.test.ts     # format.ts, search.ts
   render.test.ts       # Anzeige mit jsdom
   fixtures/            # Beispieltexte mit erwarteten Werten

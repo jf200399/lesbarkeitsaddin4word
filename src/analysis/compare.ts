@@ -32,7 +32,10 @@ export type MetricKey =
   | "avgSyllablesPerWord"
   | "longWordShare"
   | "polysyllableShare"
-  | "monosyllableShare";
+  | "monosyllableShare"
+  | "nominalShare"
+  | "fillerShare"
+  | "passiveShare";
 
 interface MetricDefinition {
   key: MetricKey;
@@ -124,6 +127,28 @@ export const METRICS: readonly MetricDefinition[] = [
     better: null,
     get: (r) => r.monosyllableShare,
   },
+  // Stil-Hinweise: ebenfalls ohne Wertung (Heuristiken)
+  {
+    key: "nominalShare",
+    label: "Nominalstil (% der Wörter)",
+    decimals: 1,
+    better: null,
+    get: (r) => r.style.nominalShare,
+  },
+  {
+    key: "fillerShare",
+    label: "Füllwörter (% der Wörter)",
+    decimals: 1,
+    better: null,
+    get: (r) => r.style.fillerShare,
+  },
+  {
+    key: "passiveShare",
+    label: "Passiv-Verdacht (% der Sätze)",
+    decimals: 1,
+    better: null,
+    get: (r) => r.style.passiveShare,
+  },
 ];
 
 export interface Baseline {
@@ -203,11 +228,15 @@ export function parseBaseline(value: unknown): Baseline | null {
   if (b.scope !== "selection" && b.scope !== "document") return null;
   if (typeof b.textStart !== "string" || typeof b.words !== "number") return null;
   if (typeof b.metrics !== "object" || b.metrics === null) return null;
+  // Kennzahlen, die es beim Speichern noch nicht gab, gelten als fehlend (null)
+  const metrics = {} as Record<MetricKey, number | null>;
   for (const metric of METRICS) {
     const v = (b.metrics as Record<string, unknown>)[metric.key];
-    if (v !== null && typeof v !== "number") return null;
+    if (v === undefined || v === null) metrics[metric.key] = null;
+    else if (typeof v === "number") metrics[metric.key] = v;
+    else return null;
   }
-  return b as Baseline;
+  return { ...(b as Baseline), metrics };
 }
 
 export function compareWithBaseline(

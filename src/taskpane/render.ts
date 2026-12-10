@@ -5,7 +5,13 @@
 
 /* global document, HTMLElement, HTMLButtonElement, Node */
 
-import { type AnalysisResult, MIN_WORDS_FOR_RELIABLE_INDICES, type Rating } from "../analysis";
+import {
+  type AnalysisResult,
+  MIN_WORDS_FOR_RELIABLE_INDICES,
+  type Rating,
+  type StyleResult,
+  type WordCount,
+} from "../analysis";
 import { type Baseline, type Comparison, textStart } from "../analysis/compare";
 import {
   assessmentLabel,
@@ -177,6 +183,99 @@ function causesSection(r: AnalysisResult, handlers: ResultHandlers): HTMLElement
   return section;
 }
 
+/** Aufklappbare Liste mit klickbaren Wörtern (Wort + Häufigkeit). */
+function wordList(words: WordCount[], onClick: (word: string) => void): HTMLElement {
+  const list = h("ol", "cause-list");
+  for (const w of words) {
+    const b = button("", "cause", () => onClick(w.word), "Wort im Dokument markieren");
+    b.append(
+      h("span", "cause-text", w.word),
+      h("span", "cause-count", `${formatNumber(w.count, 0)}×`)
+    );
+    list.append(h("li", undefined, b));
+  }
+  return list;
+}
+
+/** Eine Zeile der Stil-Hinweise: Überschrift mit Kennzahl, aufklappbar mit den Fundstellen. */
+function styleIndicator(
+  title: string,
+  summary: string,
+  explanation: string,
+  content: HTMLElement | null
+): HTMLElement {
+  const details = h(
+    "details",
+    "style-indicator",
+    h("summary", undefined, h("span", "style-title", title), h("span", "style-value", summary))
+  );
+  details.append(h("p", "hint", explanation));
+  details.append(content ?? h("p", "hint", "Keine Fundstellen."));
+  return details;
+}
+
+function styleSection(
+  style: StyleResult,
+  sentenceCount: number,
+  handlers: ResultHandlers
+): HTMLElement {
+  const section = h("section", "style", h("h2", undefined, "Stil-Hinweise"));
+  section.append(
+    h(
+      "p",
+      "hint",
+      "Einfache Heuristiken – sie zeigen Auffälligkeiten, keine Fehler, und können sich irren. " +
+        "Ein Klick auf einen Eintrag markiert die Stelle im Dokument."
+    )
+  );
+
+  section.append(
+    styleIndicator(
+      "Nominalstil",
+      `${formatPercent(style.nominalShare)} · ${formatNumber(style.nominalWords, 0)} Wörter`,
+      "Substantive auf -ung, -heit, -keit, -ität, -ion, -ismus, -nis (auch im Plural). " +
+        "Viele davon machen Texte oft abstrakt – manchmal ist ein Verb anschaulicher.",
+      style.frequentNominalWords.length > 0
+        ? wordList(style.frequentNominalWords, handlers.onWordClick)
+        : null
+    ),
+    styleIndicator(
+      "Füllwörter",
+      `${formatPercent(style.fillerShare)} · ${formatNumber(style.fillerWords, 0)} Wörter`,
+      "Wörter wie „eigentlich“, „quasi“, „sozusagen“ (Liste in fillerWords.ts). " +
+        "Oft verzichtbar, manchmal aber bewusst gesetzt.",
+      style.frequentFillerWords.length > 0
+        ? wordList(style.frequentFillerWords, handlers.onWordClick)
+        : null
+    )
+  );
+
+  let passiveList: HTMLElement | null = null;
+  if (style.passiveExamples.length > 0) {
+    passiveList = h("ol", "cause-list");
+    for (const sentence of style.passiveExamples) {
+      const b = button(
+        "",
+        "cause",
+        () => handlers.onSentenceClick(sentence),
+        "Satz im Dokument markieren"
+      );
+      b.append(h("span", "cause-text", textStart(sentence, 70)));
+      passiveList.append(h("li", undefined, b));
+    }
+  }
+  section.append(
+    styleIndicator(
+      "Passiv-Verdacht",
+      `${formatNumber(style.passiveSentences, 0)} von ${formatNumber(sentenceCount, 0)} Sätzen · ${formatPercent(style.passiveShare)}`,
+      "Sätze mit einer Form von „werden“ und einem mutmaßlichen Partizip II („wird geprüft“). " +
+        "Passiv ist nicht falsch – es verschweigt nur oft, wer handelt.",
+      passiveList
+    )
+  );
+  return section;
+}
+
 export function renderResults(
   container: HTMLElement,
   r: AnalysisResult,
@@ -226,7 +325,8 @@ export function renderResults(
     h("h2", undefined, "Rohwerte"),
     rawValuesTable(r),
     detailsSection(r),
-    causesSection(r, handlers)
+    causesSection(r, handlers),
+    styleSection(r.style, r.sentences, handlers)
   );
 }
 
