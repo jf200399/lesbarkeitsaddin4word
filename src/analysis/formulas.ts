@@ -407,3 +407,15 @@ export function doumaBand(value: number): DoumaBand {
 export function brouwer(asl: number, asw: number): number {
   return 195 - 2 * asl - 67 * asw;
 }
+
+/*
+ * 14. Flesch nach Kandel & Moles (Französisch) – Koeffizienten UNVERIFIED (Roadmap)
+ * Quelle: Kandel, Liliane; Moles, Abraham (1958): Application de l'indice de Flesch à la langue
+ *         française. Cahiers d'études de radio-télévision 19, S. 253–274.
+ * F = 207 − 1,015 × ASL − 73,6 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100);
+ * Stufen wie Flesch. Silben hier nach der Konvention der Fixtures (geschriebene Silben inkl.
+ * stummem End-e) – zählt die Originalarbeit gesprochene Silben, fallen unsere Werte etwas niedriger aus.
+ */
+export function kandelMoles(asl: number, asw: number): number {
+  return 207 - 1.015 * asl - 73.6 * asw;
+}

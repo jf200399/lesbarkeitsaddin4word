@@ -1,0 +1,58 @@
+{
+  "_info": {
+    "sprache": "Französisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "kandelMoles": "207 - 1.015*ASL - 73.6*ASW, auf 0..100 begrenzt (Koeffizienten unverified)",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 36,
+    "syllables": 56,
+    "letters": 155,
+    "longWords": 4,
+    "polysyllabicWords": 4,
+    "monosyllabicWords": 18,
+    "zeroSyllableWords": 1,
+    "avgSentenceLength": 9.0,
+    "avgSyllablesPerWord": 1.556,
+    "kandelMolesRaw": 83.38,
+    "kandelMoles": 83.38,
+    "lix": 20.11,
+    "sentenceWordCounts": [
+      10,
+      10,
+      9,
+      7
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 47,
+    "syllables": 118,
+    "letters": 305,
+    "longWords": 22,
+    "polysyllabicWords": 22,
+    "monosyllabicWords": 10,
+    "zeroSyllableWords": 3,
+    "avgSentenceLength": 11.75,
+    "avgSyllablesPerWord": 2.511,
+    "kandelMolesRaw": 10.29,
+    "kandelMoles": 10.29,
+    "lix": 58.56,
+    "sentenceWordCounts": [
+      14,
+      16,
+      6,
+      11
+    ]
+  }
+}
