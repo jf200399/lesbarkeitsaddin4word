@@ -45,6 +45,27 @@
 
       <section id="comparison"></section>
 
+      <section id="highlight" class="highlight">
+        <h2>Lange Sätze hervorheben</h2>
+        <label class="threshold">
+          Sätze ab
+          <input type="number" id="highlight-min-words" min="5" max="100" step="1" />
+          Wörtern
+        </label>
+        <div class="actions">
+          <button type="button" id="highlight-apply" class="secondary">
+            Im Dokument hervorheben
+          </button>
+          <button type="button" id="highlight-remove" class="secondary">
+            Hervorhebungen entfernen
+          </button>
+        </div>
+        <p class="hint">
+          Gilt für das gesamte Dokument (gelb). Sätze, die schon farbig hervorgehoben sind, werden
+          übersprungen. „Entfernen“ nimmt nur die Hervorhebungen dieses Add-ins zurück.
+        </p>
+      </section>
+
       <footer>
         Die Indizes messen nur Satz- und Wortlänge. Sie zeigen, wo Sätze oder Wörter auffällig lang
         sind – ein besserer Wert bedeutet nicht automatisch einen besseren Text. Die Analyse läuft

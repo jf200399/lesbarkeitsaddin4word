@@ -54,7 +54,12 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 ### Version 2 (Ausbau, erst nach stabilem MVP)
 
 - **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
-- **Satz-Hervorhebung**: alle besonders langen/schweren Sätze dauerhaft im Dokument markieren, z. B. per Hervorhebungsfarbe oder Kommentar – mit Funktion zum Entfernen der Markierungen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht (V1) hinaus.
+- **Satz-Hervorhebung** (umgesetzt): alle langen Sätze im **gesamten Dokument** dauerhaft hervorheben – mit Funktion zum Entfernen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht (V1) hinaus.
+  - Lang = mindestens N Wörter; N im Task Pane einstellbar (5–100), Voreinstellung 25 (`DEFAULT_LONG_SENTENCE_WORDS`).
+  - Jeder Satz bekommt ein unsichtbares Inhaltssteuerelement mit Tag `lesbarkeit-langer-satz` und gelbe Hervorhebung. „Entfernen“ löscht nur Steuerelemente mit diesem Tag (Inhalt bleibt) und deren Hervorhebung – eigene Hervorhebungen bleiben unberührt.
+  - Sätze, die schon (ganz oder teilweise) farbig hervorgehoben sind, werden übersprungen. Erneutes Hervorheben entfernt zuerst die bisherigen Markierungen des Add-ins.
+  - Sätze über 255 Zeichen: Anfang und Ende getrennt suchen (Ende im selben Absatz, nach dem Anfang) und mit `expandTo` verbinden. Gleiche Sätze werden über die Trefferposition einzeln markiert.
+  - Planung rein in `src/taskpane/highlight.ts` (getestet), Word-Zugriff in `word.ts`.
 - **„Blabla“-Indikatoren / Stil-Hinweise** – umgesetzt in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“ unten.
   - Offen: ein eigener, dokumentierter „Blabla-Score“ 0–1 (Gewichtung erst nach Rücksprache).
 - Export der Ergebnisse (Kopieren als Text/Markdown).
@@ -212,6 +217,7 @@ src/
     render.ts          # Anzeige (DOM), Dokumenttext nur per textContent
     format.ts          # Zahlen-/Formelformatierung (rein, getestet)
     search.ts          # Suchtexte für body.search (rein, getestet)
+    highlight.ts       # Planung der Satz-Hervorhebung (rein, getestet)
   commands/            # Ribbon-Befehle (vom Generator)
 tests/
   syllables.test.ts
@@ -222,6 +228,7 @@ tests/
   style.test.ts
   taskpane.test.ts     # format.ts, search.ts
   render.test.ts       # Anzeige mit jsdom
+  highlight.test.ts
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

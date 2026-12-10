@@ -7,6 +7,7 @@
 /* global Office, Word */
 
 import { type AnalysisScope, type Baseline, parseBaseline } from "../analysis/compare";
+import type { HighlightTarget } from "./highlight";
 
 /** Schlüssel des Ausgangswerts in Office.context.document.settings. */
 const BASELINE_SETTING_KEY = "lesbarkeit.baseline";
@@ -102,5 +103,151 @@ function saveSettings(): Promise<void> {
       if (result.status === Office.AsyncResultStatus.Succeeded) resolve();
       else reject(result.error);
     });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Satz-Hervorhebung
+// ---------------------------------------------------------------------------
+
+/** Tag der Inhaltssteuerelemente, mit denen das Add-in lange Sätze markiert. */
+const HIGHLIGHT_TAG = "lesbarkeit-langer-satz";
+
+/** Hervorhebungsfarbe für lange Sätze. */
+const HIGHLIGHT_COLOR = "Yellow";
+
+export interface HighlightOutcome {
+  /** Neu hervorgehobene Sätze. */
+  highlighted: number;
+  /** Übersprungen, weil der Satz schon (ganz oder teilweise) farbig hervorgehoben ist. */
+  skippedExisting: number;
+  /** Im Dokument nicht wiedergefunden (z. B. Sonderzeichen, Felder). */
+  notFound: number;
+  /** Gefunden, aber nicht markierbar (z. B. Satz überschneidet ein Steuerelement). */
+  failed: number;
+}
+
+/** Liest den Text des gesamten Dokuments. */
+export async function readDocumentText(): Promise<string> {
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    body.load("text");
+    await context.sync();
+    return body.text;
+  });
+}
+
+/** Lage des Satzanfangs relativ zu einem passenden Satzende (Word.LocationRelation). */
+const END_AFTER_START: string[] = ["Before", "AdjacentBefore", "OverlapsBefore"];
+
+const SEARCH_OPTIONS = { matchCase: true, matchWholeWord: false, matchWildcards: false };
+
+/**
+ * Hebt die geplanten Sätze hervor. Vorherige Hervorhebungen des Add-ins werden zuerst
+ * entfernt, damit ein erneuter Aufruf (z. B. mit anderer Wortgrenze) sauber neu markiert.
+ */
+export async function highlightSentences(targets: HighlightTarget[]): Promise<HighlightOutcome> {
+  await removeSentenceHighlights();
+
+  return Word.run(async (context) => {
+    const body = context.document.body;
+    const outcome: HighlightOutcome = {
+      highlighted: 0,
+      skippedExisting: 0,
+      notFound: 0,
+      failed: 0,
+    };
+
+    // 1. Satzanfänge (bzw. ganze Sätze) suchen
+    const starts = targets.map((t) => {
+      const results = body.search(t.startSearch, SEARCH_OPTIONS);
+      results.load("items");
+      return results;
+    });
+    await context.sync();
+
+    // 2. Bei langen Sätzen das Satzende im selben Absatz suchen
+    const startRanges = targets.map((t, i) => starts[i].items[t.occurrence] ?? null);
+    const ends = targets.map((t, i) => {
+      const start = startRanges[i];
+      if (!start || t.endSearch === null) return null;
+      const results = start.paragraphs.getFirst().search(t.endSearch, SEARCH_OPTIONS);
+      results.load("items");
+      return results;
+    });
+    await context.sync();
+
+    // 3. Passendes Ende = erster Treffer, der nach dem Satzanfang beginnt. Bei Sätzen mit
+    //    256–510 Zeichen überlappen sich Anfangs- und Endtreffer („OverlapsBefore“).
+    const comparisons = ends.map((results, i) =>
+      results ? results.items.map((end) => startRanges[i]!.compareLocationWith(end)) : null
+    );
+    await context.sync();
+
+    const ranges: (Word.Range | null)[] = targets.map((t, i) => {
+      const start = startRanges[i];
+      if (!start) return null;
+      if (t.endSearch === null) return start;
+      const index = comparisons[i]!.findIndex((c) => END_AFTER_START.includes(c.value));
+      return index >= 0 ? start.expandTo(ends[i]!.items[index]) : null;
+    });
+
+    // 4. Vorhandene Hervorhebungen prüfen
+    for (const range of ranges) range?.font.load("highlightColor");
+    await context.sync();
+
+    // 5. Markieren: unsichtbares Inhaltssteuerelement mit Tag + Hervorhebung
+    const toMark: { range: Word.Range; target: HighlightTarget }[] = [];
+    ranges.forEach((range, i) => {
+      if (!range) outcome.notFound++;
+      else if (range.font.highlightColor !== null) outcome.skippedExisting++;
+      else toMark.push({ range, target: targets[i] });
+    });
+
+    const mark = (range: Word.Range, target: HighlightTarget) => {
+      const control = range.insertContentControl();
+      control.tag = HIGHLIGHT_TAG;
+      control.title = `Langer Satz (${target.words} Wörter)`;
+      control.appearance = Word.ContentControlAppearance.hidden;
+      control.font.highlightColor = HIGHLIGHT_COLOR;
+    };
+
+    try {
+      toMark.forEach(({ range, target }) => mark(range, target));
+      await context.sync();
+      outcome.highlighted = toMark.length;
+    } catch {
+      // Ein Satz ließ sich nicht markieren – dann einzeln versuchen, um die übrigen zu retten
+      for (const { range, target } of toMark) {
+        try {
+          mark(range, target);
+          // eslint-disable-next-line office-addins/no-context-sync-in-loop -- gewollt: Rückfall, einzeln markieren
+          await context.sync();
+          outcome.highlighted++;
+        } catch {
+          outcome.failed++;
+        }
+      }
+    }
+    return outcome;
+  });
+}
+
+/** Entfernt alle Hervorhebungen des Add-ins (nur Steuerelemente mit dessen Tag); liefert ihre Anzahl. */
+export async function removeSentenceHighlights(): Promise<number> {
+  return Word.run(async (context) => {
+    const controls = context.document.contentControls.getByTag(HIGHLIGHT_TAG);
+    // Nur die Steuerelemente selbst werden gebraucht, keine ihrer Eigenschaften
+    // eslint-disable-next-line office-addins/no-navigational-load
+    controls.load("items");
+    await context.sync();
+    let count = 0;
+    for (const control of controls.items) {
+      control.font.highlightColor = null as unknown as string; // null entfernt die Hervorhebung
+      control.delete(true); // Steuerelement löschen, Inhalt behalten
+      count++;
+    }
+    await context.sync();
+    return count;
   });
 }

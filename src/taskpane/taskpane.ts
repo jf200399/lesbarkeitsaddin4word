@@ -12,10 +12,20 @@ import {
   compareWithBaseline,
   createBaseline,
 } from "../analysis/compare";
-import { scopeLabel } from "./format";
+import { formatNumber, scopeLabel } from "./format";
+import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
 import { renderComparison, renderResults } from "./render";
 import { escapeForWordSearch, sentenceSearchCandidates } from "./search";
-import { loadBaseline, readText, removeBaseline, saveBaseline, selectFirstMatch } from "./word";
+import {
+  highlightSentences,
+  loadBaseline,
+  readDocumentText,
+  readText,
+  removeBaseline,
+  removeSentenceHighlights,
+  saveBaseline,
+  selectFirstMatch,
+} from "./word";
 
 interface LastAnalysis {
   result: AnalysisResult;
@@ -142,12 +152,93 @@ async function clearBaseline(): Promise<void> {
   renderComparisonArea();
 }
 
+// ---------------------------------------------------------------------------
+// Satz-Hervorhebung
+// ---------------------------------------------------------------------------
+
+const MIN_WORDS_LIMITS = { min: 5, max: 100 };
+
+/** Liest die Wortgrenze aus dem Eingabefeld; null bei ungültiger Eingabe. */
+function highlightMinWords(): number | null {
+  const value = Number(byId<HTMLInputElement>("highlight-min-words").value);
+  if (!Number.isInteger(value) || value < MIN_WORDS_LIMITS.min || value > MIN_WORDS_LIMITS.max)
+    return null;
+  return value;
+}
+
+function setHighlightButtonsDisabled(disabled: boolean): void {
+  byId<HTMLButtonElement>("highlight-apply").disabled = disabled;
+  byId<HTMLButtonElement>("highlight-remove").disabled = disabled;
+}
+
+/** Anzahl mit Wort: „1 Satz“, „3 Sätze“. */
+function sentences(count: number): string {
+  return `${formatNumber(count, 0)} ${count === 1 ? "Satz" : "Sätze"}`;
+}
+
+async function applyHighlights(): Promise<void> {
+  const minWords = highlightMinWords();
+  if (minWords === null) {
+    setStatus(
+      `Bitte eine ganze Zahl von ${MIN_WORDS_LIMITS.min} bis ${MIN_WORDS_LIMITS.max} als Wortgrenze eingeben.`,
+      "error"
+    );
+    return;
+  }
+
+  setHighlightButtonsDisabled(true);
+  setStatus("Hebe lange Sätze hervor …");
+  try {
+    const targets = planHighlights(await readDocumentText(), minWords);
+    const outcome = await highlightSentences(targets);
+    const problems = outcome.notFound + outcome.failed;
+
+    const parts =
+      targets.length === 0
+        ? [`Keine Sätze mit ${minWords} oder mehr Wörtern gefunden.`]
+        : [`${sentences(outcome.highlighted)} mit ${minWords} oder mehr Wörtern hervorgehoben.`];
+    if (outcome.skippedExisting > 0) {
+      parts.push(
+        `${sentences(outcome.skippedExisting)} übersprungen (schon farbig hervorgehoben).`
+      );
+    }
+    if (problems > 0) parts.push(`${sentences(problems)} ließen sich nicht markieren.`);
+    setStatus(parts.join(" "), problems > 0 ? "error" : "info");
+  } catch (error) {
+    console.error(error);
+    setStatus(`Die Sätze konnten nicht hervorgehoben werden: ${errorMessage(error)}`, "error");
+  } finally {
+    setHighlightButtonsDisabled(false);
+  }
+}
+
+async function clearHighlights(): Promise<void> {
+  setHighlightButtonsDisabled(true);
+  try {
+    const removed = await removeSentenceHighlights();
+    setStatus(
+      removed === 0
+        ? "Es gab keine Hervorhebungen des Add-ins."
+        : `Hervorhebung von ${sentences(removed)} entfernt.`
+    );
+  } catch (error) {
+    console.error(error);
+    setStatus(`Die Hervorhebungen konnten nicht entfernt werden: ${errorMessage(error)}`, "error");
+  } finally {
+    setHighlightButtonsDisabled(false);
+  }
+}
+
 Office.onReady((info) => {
   if (info.host !== Office.HostType.Word) return;
 
   byId("sideload-msg").hidden = true;
   byId("app-body").hidden = false;
   byId("analyze").addEventListener("click", () => void analyze());
+
+  byId<HTMLInputElement>("highlight-min-words").value = String(DEFAULT_LONG_SENTENCE_WORDS);
+  byId("highlight-apply").addEventListener("click", () => void applyHighlights());
+  byId("highlight-remove").addEventListener("click", () => void clearHighlights());
 
   try {
     baseline = loadBaseline();
