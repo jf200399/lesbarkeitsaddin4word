@@ -72,6 +72,8 @@ interface NormalizedStyleRules {
   fillerPhrases: readonly (readonly string[])[];
   fillerPhrasesNotAfter: ReadonlySet<string>;
   fillerWordsNotAfter: ReadonlySet<string>;
+  fillerNotAfter: ReadonlyMap<string, ReadonlySet<string>>;
+  fillerPhrasesNotBefore: ReadonlyMap<string, ReadonlySet<string>>;
   fillerPhrasesNotInSentenceWith: ReadonlyMap<string, ReadonlySet<string>>;
   passiveClauseConjunctions: ReadonlySet<string> | null;
   nominalEndings: readonly string[];
@@ -101,6 +103,12 @@ function normalized(rules: StyleRules): NormalizedStyleRules {
     fillerPhrases: (rules.fillerPhrases ?? []).map((p) => p.map(nfc)),
     fillerPhrasesNotAfter: set(rules.fillerPhrasesNotAfter),
     fillerWordsNotAfter: set(rules.fillerWordsNotAfter),
+    fillerNotAfter: new Map(
+      [...(rules.fillerNotAfter ?? [])].map(([word, previous]) => [nfc(word), set(previous)])
+    ),
+    fillerPhrasesNotBefore: new Map(
+      [...(rules.fillerPhrasesNotBefore ?? [])].map(([phrase, next]) => [nfc(phrase), set(next)])
+    ),
     fillerPhrasesNotInSentenceWith: new Map(
       [...(rules.fillerPhrasesNotInSentenceWith ?? [])].map(([phrase, words]) => [
         nfc(phrase),
@@ -179,6 +187,8 @@ export function findFillers(words: string[], rules: StyleRules = de.style): stri
       const notWith = n.fillerPhrasesNotInSentenceWith.get(phrase.join(" "));
       const excluded =
         (i > 0 && n.fillerPhrasesNotAfter.has(lower[i - 1])) ||
+        (n.fillerPhrasesNotBefore.get(phrase.join(" "))?.has(lower[i + phrase.length] ?? "") ??
+          false) ||
         (notWith !== undefined && lower.some((w) => notWith.has(w)));
       if (!excluded) {
         found.push(words.slice(i, i + phrase.length).join(" "));
@@ -189,7 +199,8 @@ export function findFillers(words: string[], rules: StyleRules = de.style): stri
     if (
       n.fillerWords.has(lower[i]) &&
       !n.fillerNotBefore.get(lower[i])?.has(lower[i + 1] ?? "") &&
-      !(i > 0 && n.fillerWordsNotAfter.has(lower[i - 1]))
+      !(i > 0 && n.fillerWordsNotAfter.has(lower[i - 1])) &&
+      !(i > 0 && n.fillerNotAfter.get(lower[i])?.has(lower[i - 1]))
     ) {
       found.push(words[i]);
     }

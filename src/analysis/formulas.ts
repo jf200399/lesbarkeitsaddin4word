@@ -512,6 +512,7 @@ export function fleschBendova(asl: number, asw: number): number {
  *         von Lehrtexten anhand statistischer Parameter]. Dissertation, Moskau.
  * F = 206,835 − 1,3 × ASL − 60,1 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100);
  * Stufen wie Flesch. Achtung: Diese Koeffizienten gelten nur für Russisch (nicht für Italienisch).
+ * Formel und Herleitung belegt über Bendová (2021), Journal of Linguistics 72(2), S. 477–487; russisches Original (Oborneva 2006) nicht eingesehen.
  */
 export function fleschOborneva(asl: number, asw: number): number {
   return 206.835 - 1.3 * asl - 60.1 * asw;

@@ -112,6 +112,10 @@ describe("Englische Textregeln", () => {
     ]);
   });
 
+  it("Initialen beenden keinen Satz", () => {
+    expect(splitSentences("J. K. Rowling wrote it.", en.text)).toHaveLength(1);
+  });
+
   it("We bought apples, pears, etc. Then we left. = 2 Sätze", () => {
     expect(splitSentences("We bought apples, pears, etc. Then we left.", en.text)).toHaveLength(2);
   });

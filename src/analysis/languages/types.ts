@@ -186,6 +186,16 @@ export interface StyleRules {
    */
   fillerWordsNotAfter?: ReadonlySet<string>;
   /**
+   * Bestimmtes Füllwort zählt nicht direkt nach diesen Wörtern (ru: „просто“ nach „это“ –
+   * „это просто“ = „das ist einfach“). Schlüssel und Werte kleingeschrieben.
+   */
+  fillerNotAfter?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
+   * Mehrwort-Füller zählt nicht, wenn eines dieser Wörter direkt folgt (ru: „как бы“ vor „ни“ –
+   * „как бы ни старался“). Schlüssel = Füller mit Leerzeichen, alles kleingeschrieben.
+   */
+  fillerPhrasesNotBefore?: ReadonlyMap<string, ReadonlySet<string>>;
+  /**
    * Mehrwort-Füller zählt nicht, wenn eines dieser Wörter im selben Satz steht
    * (nl: „op zich“ nicht mit „nemen“ – „hij nam de taak op zich“). Schlüssel = Füller mit
    * Leerzeichen, alles kleingeschrieben.

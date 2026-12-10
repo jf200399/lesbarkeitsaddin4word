@@ -1,5 +1,5 @@
 /*
- * Passiv-Verdacht für russische Sätze – bewusst einfache Heuristik (Entwurf, noch zu prüfen).
+ * Passiv-Verdacht für russische Sätze – bewusst einfache Heuristik (geprüft).
  *
  * Ein Satz hat Passiv-Verdacht, wenn direkt auf eine Form von „быть“ ein mutmaßliches kurzes
  * Passivpartizip folgt („был построен“, „была принята“, „было решено“, „будут рассмотрены“).
@@ -9,11 +9,11 @@
  * - -ан, -ян, -ен, -ён (построен, решён, написан) oder
  * - -ыт, -ит, -ят, -ут, -ат (закрыт, убит, принят, начат),
  * jeweils ohne Endung oder mit -а, -о, -ы; mindestens zwei Buchstaben vor der Endung.
- * Keine Partizipien: Substantive (план, страна, стена, результат, кандидат …) und
- * Kurzadjektive (должен, нужен, согласен, уверен, доволен …).
+ * Keine Partizipien: Substantive (план, страна, цена, результат, кандидат …) und
+ * Kurzadjektive (должен, нужен, занят, богат, женат …), auch mit „не-“ (недоволен, неуверен).
  *
- * Grenzen: Passiv mit -ся („строится“) und kurze Partizipien ohne Hilfsverb im Präsens
- * („Дом построен в 1900 году“) werden nicht erkannt (Hinweis in der Oberfläche).
+ * Kurze Partizipien ohne Hilfsverb („Дом построен“) zählen getrennt (hasShortParticipleHintRu,
+ * eigene Zeile). Grenze: Passiv mit -ся („строится“) wird nicht erkannt (Hinweis in der Oberfläche).
  * Alle Listen in NFC.
  */
 
@@ -67,9 +67,9 @@ function shortForms(words: string[]): string[] {
   return words.flatMap((w) => [w, w + "а", w + "о", w + "ы"]);
 }
 
-/** Wörter mit Partizip-Endung, die nach „быть“ meist kein Passiv sind. */
-const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
-  // Substantive auf -ан/-ат/-ит/-ут (mit Kasusformen auf -а, -ы)
+/** Substantive mit Partizip-Endung (mit Kasusformen), nie Partizip. */
+const NOUNS: ReadonlySet<string> = nfcSet([
+  // auf -ан/-ат/-ит/-ут/-ен (mit -а, -о, -ы)
   ...shortForms([
     "план",
     "роман",
@@ -84,6 +84,13 @@ const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
     "обман",
     "вулкан",
     "орган",
+    "чемодан",
+    "капитан",
+    "фонтан",
+    "баран",
+    "кабан",
+    "таракан",
+    "великан",
     "результат",
     "кандидат",
     "депутат",
@@ -104,27 +111,51 @@ const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
     "маршрут",
     "институт",
     "абсолют",
+    "член",
+    "опыт",
+    "атрибут",
+    "квадрат",
+    "штат",
+    "плакат",
+    "томат",
   ]),
   "тут",
-  // Substantive auf -ана/-ена (mit Plural)
-  "страна",
-  "страны",
-  "охрана",
-  "охраны",
-  "сцена",
-  "сцены",
-  "стена",
-  "стены",
-  "арена",
-  "арены",
-  "смена",
-  "смены",
-  "замена",
-  "замены",
-  "измена",
-  "измены",
+  // auf -ана/-ена/-ата/-ита/-ута/-ыта/-ята (mit Plural)
+  ...[
+    "страна",
+    "охрана",
+    "сцена",
+    "стена",
+    "цена",
+    "арена",
+    "смена",
+    "замена",
+    "измена",
+    "зарплата",
+    "плата",
+    "оплата",
+    "доплата",
+    "палата",
+    "цитата",
+    "лопата",
+    "граната",
+    "защита",
+    "орбита",
+    "элита",
+    "минута",
+  ].flatMap((w) => [w, w.slice(0, -1) + "ы"]),
   "колено",
-  // Kurzadjektive (Zustand, Modalität)
+  "копыто",
+  "копыта",
+  "ребята",
+  "котята",
+  // Adverb auf -уто
+  "круто",
+  "дебаты",
+]);
+
+/** Kurzadjektive (Zustand, Modalität) in allen Formen – kein Passiv. */
+const SHORT_ADJECTIVES: ReadonlySet<string> = nfcSet([
   ...[
     ["должен", "должна", "должно", "должны"],
     ["нужен", "нужна", "нужно", "нужны"],
@@ -135,8 +166,20 @@ const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
     ["свободен", "свободна", "свободно", "свободны"],
     ["влюблён", "влюблена", "влюблено", "влюблены"],
     ["пьян", "пьяна", "пьяно", "пьяны"],
+    ["занят", "занята", "занято", "заняты"],
+    ["богат", "богата", "богато", "богаты"],
+    ["женат", "женаты"],
+    ["виноват", "виновата", "виновато", "виноваты"],
+    ["силён", "сильна", "сильно", "сильны"],
+    ["умён", "умна", "умно", "умны"],
+    ["голоден", "голодна", "голодно", "голодны"],
+    ["склонен", "склонна", "склонно", "склонны"],
+    ["равен", "равна", "равно", "равны"],
+    ["верен", "верна", "верно", "верны"],
+    ["благодарен", "благодарна", "благодарно", "благодарны"],
+    ["ответствен", "ответственна", "ответственно", "ответственны"],
   ].flat(),
-  // Kurzadjektive auf -ен (nur die männliche Form endet wie ein Partizip)
+  // auf -ен (nur die männliche Form endet wie ein Partizip)
   "интересен",
   "полезен",
   "бесполезен",
@@ -152,13 +195,20 @@ const NON_PARTICIPLES: ReadonlySet<string> = nfcSet([
   "бледен",
 ]);
 
+/** Kurzadjektiv, auch verneint mit „не-“ (недоволен, неуверен, несогласен, неизвестен). */
+function isShortAdjective(word: string): boolean {
+  return (
+    SHORT_ADJECTIVES.has(word) || (word.startsWith("не") && SHORT_ADJECTIVES.has(word.slice(2)))
+  );
+}
+
 /** Mutmaßliches kurzes Passivpartizip (kleingeschrieben). */
 const PARTICIPLE = /^\p{Ll}{2,}(?:ан|ян|ен|ён|ыт|ит|ят|ут|ат)[аоы]?$/u;
 
 export function isParticipleRu(word: string): boolean {
   word = word.normalize("NFC");
   if (word !== word.toLowerCase()) return false;
-  if (NON_PARTICIPLES.has(word)) return false;
+  if (NOUNS.has(word) || isShortAdjective(word)) return false;
   return PARTICIPLE.test(word);
 }
 
@@ -174,4 +224,83 @@ export function hasPassiveHintRu(sentenceWords: string[]): boolean {
     }
   }
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// Kurzes Partizip ohne Hilfsverb (eigene Zeile, nicht im Passiv-Verdacht)
+// ---------------------------------------------------------------------------
+
+/*
+ * Treffer: kurzes Partizip ohne Form von „быть“ davor („Решение принято.“, „Документ утверждён
+ * приказом.“) – im Präsens die übliche Passivform der Amtssprache.
+ * - Neutrum auf -ано, -яно, -ено, -ёно, -ато, -ято, -ыто, -ито, -уто (Vokal vor н/т): Adverbien wie
+ *   „важно“, „можно“, „конечно“, „понятно“ fallen so heraus. Am Satzanfang auch großgeschrieben
+ *   („Принято решение …“).
+ * - Übrige Formen (-ан, -ян, -ен, -ён, -ыт mit -, -а, -ы; -ит, -ят, -ут, -ат mit -а, -ы) mit denselben
+ *   Ausschlusslisten wie beim Passiv-Verdacht. Endungslos auf -ит, -ят, -ут, -ат zählen nur Wörter
+ *   aus BARE_T_PARTICIPLES, weil so auch Verbformen enden (говорит, говорят, идут, держат).
+ * - Kein Treffer, wenn davor (ggf. über BETWEEN) eine Form von „быть“ steht: Das zählt der
+ *   Passiv-Verdacht.
+ */
+
+const NEUTER = /^\p{Ll}{2,}(?:ан|ян|ен|ён|ат|ят|ыт|ит|ут)о$/u;
+const BARE_VERB_LIKE = /(?:ит|ят|ут|ат)$/u;
+
+/** Endungslose Partizipien auf -ит, -ят, -ут, -ат (sonst meist Verbformen). */
+const BARE_T_PARTICIPLES: ReadonlySet<string> = nfcSet([
+  "принят",
+  "взят",
+  "снят",
+  "понят",
+  "отнят",
+  "поднят",
+  "обнят",
+  "нанят",
+  "изъят",
+  "начат",
+  "сжат",
+  "смят",
+  "распят",
+  "убит",
+  "разбит",
+  "забит",
+  "пробит",
+  "сбит",
+  "сшит",
+  "налит",
+  "вылит",
+  "прожит",
+  "обут",
+  "раздут",
+  "надут",
+  "согнут",
+]);
+
+function isParticipleWithoutAuxiliary(word: string, first: boolean): boolean {
+  const lower = word.toLowerCase();
+  if (NEUTER.test(lower)) {
+    if (word !== lower && !first) return false;
+    return !NOUNS.has(lower) && !isShortAdjective(lower);
+  }
+  if (!isParticipleRu(word)) return false;
+  if (BARE_VERB_LIKE.test(lower)) return BARE_T_PARTICIPLES.has(lower);
+  return true;
+}
+
+/** Steht vor Position i (ggf. über BETWEEN-Wörter) eine Form von „быть“? */
+function afterByt(lower: string[], i: number): boolean {
+  for (let j = i - 1; j >= 0; j--) {
+    if (BYT.has(lower[j])) return true;
+    if (!BETWEEN.has(lower[j])) return false;
+  }
+  return false;
+}
+
+/** Kurzes Partizip ohne Hilfsverb im Satz (Wörter in Textreihenfolge). */
+export function hasShortParticipleHintRu(sentenceWords: string[]): boolean {
+  const words = sentenceWords.map((w) => w.normalize("NFC"));
+  const lower = words.map((w) => w.toLowerCase());
+  return words.some(
+    (word, i) => isParticipleWithoutAuxiliary(word, i === 0) && !afterByt(lower, i)
+  );
 }

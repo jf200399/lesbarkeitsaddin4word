@@ -11,21 +11,23 @@
 
 import { fleschBand, fleschOborneva } from "../formulas";
 import { countSyllablesRu } from "../syllables-ru";
-import { hasPassiveHintRu } from "./ru-passive";
+import { hasPassiveHintRu, hasShortParticipleHintRu } from "./ru-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile } from "./types";
 
 /**
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
  * Satz, ihre Silbenzahl ist fest (gesprochene, volle Form). Die README der Fixtures ist die Mindestliste.
- * Nachgestellte Abkürzungen (т. д., т. п., др., пр., siehe trailingAbbreviations) beenden den Satz
- * vor einem Großbuchstaben; vorangestellte (проф., г-н) nie.
+ * Drei Klassen: nachgestellte (т. д., т. п., др., пр., г., гг., руб., тыс., siehe
+ * trailingAbbreviations) beenden den Satz vor einem Großbuchstaben („… в 2023 г. Потом …“);
+ * vorangestellte (проф., акад., доц., г-н, г-жа) und übrige (т. е., см., ср., напр., стр., ул., им.)
+ * nie. млн und млрд stehen ohne Punkt; ein Punkt danach („5 млн. Потом“) beendet den Satz ohnehin.
  */
 export const ABBREVIATION_WORDS_RU: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["проф.", 4], // про-фес-со-ра
   ["г.", 2], // го-да
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen; Silben der gesprochenen Langform)
+  // weitere Abkürzungen (bestätigt; Silben der gesprochenen Langform)
   ["Проф.", 4],
   ["гг.", 2], // го-дов
   ["т. д.", 4], // так да-лее
@@ -52,7 +54,7 @@ export const ABBREVIATION_WORDS_RU: ReadonlyMap<string, number> = new Map([
   ["г-жа", 3], // гос-по-жа
 ]);
 
-/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung) – Entwurf; „очень“ bewusst nicht. */
+/** Füllwörter (einzelne Wörter, ohne Groß-/Kleinschreibung); geprüft, „очень“ bewusst nicht. */
 export const FILLER_WORDS_RU: ReadonlySet<string> = new Set([
   "вообще",
   "собственно",
@@ -88,6 +90,11 @@ const NOMINAL_EXCEPTIONS_RU: ReadonlySet<string> = new Set([
   ...nounForms("расписани", NIE_ENDINGS()),
   ...nounForms("свидани", NIE_ENDINGS()),
   ...nounForms("внимани", NIE_ENDINGS()),
+  ...nounForms("мнени", NIE_ENDINGS()),
+  ...nounForms("растени", NIE_ENDINGS()),
+  ...nounForms("образовани", NIE_ENDINGS()),
+  ...nounForms("собрани", NIE_ENDINGS()),
+  ...nounForms("настроени", NIE_ENDINGS()),
   // -ость
   ...nounForms("новост", OST_ENDINGS()),
   ...nounForms("радост", OST_ENDINGS()),
@@ -97,6 +104,11 @@ const NOMINAL_EXCEPTIONS_RU: ReadonlySet<string> = new Set([
   // -ция
   ...nounForms("станци", CIYA_ENDINGS()),
   ...nounForms("полици", CIYA_ENDINGS()),
+  ...nounForms("лекци", CIYA_ENDINGS()),
+  ...nounForms("секци", CIYA_ENDINGS()),
+  ...nounForms("порци", CIYA_ENDINGS()),
+  ...nounForms("организаци", CIYA_ENDINGS()),
+  ...nounForms("редакци", CIYA_ENDINGS()),
 ]);
 
 function NIE_ENDINGS(): string[] {
@@ -122,7 +134,7 @@ const FORMULAS: FormulaDefinition[] = [
     status: "verified",
     source:
       "Oborneva, I. V. (2006): Avtomatizirovannaja ocenka složnosti učebnych tekstov na osnove " +
-      "statističeskich parametrov. Dissertation, Moskau.",
+      "statističeskich parametrov. Dissertation, Moskau. Formel und Herleitung belegt über Bendová (2021), Journal of Linguistics 72(2), S. 477–487; russisches Original (Oborneva 2006) nicht eingesehen.",
     easier: "higher",
     // Ampel: grün ab 60, gelb 50 bis unter 60, rot unter 50 (wie Flesch)
     traffic: { lower: 50, upper: 60 },
@@ -150,7 +162,18 @@ export const ru: LanguageProfile = {
     // Alle Abkürzungen stehen in abbreviationWords (ein Wort, kein Satzende, feste Silben).
     abbreviations: new Set(),
     // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
-    trailingAbbreviations: new Set(["т. д.", "т.д.", "т. п.", "т.п.", "др.", "пр."]),
+    trailingAbbreviations: new Set([
+      "т. д.",
+      "т.д.",
+      "т. п.",
+      "т.п.",
+      "др.",
+      "пр.",
+      "г.",
+      "гг.",
+      "руб.",
+      "тыс.",
+    ]),
     abbreviationWords: ABBREVIATION_WORDS_RU,
     apostrophe: "joins",
     sentenceStartChars: "",
@@ -201,6 +224,12 @@ export const ru: LanguageProfile = {
   style: {
     fillerWords: FILLER_WORDS_RU,
     fillerPhrases: FILLER_PHRASES_RU,
+    // „это просто“ = „das ist einfach“
+    fillerNotAfter: new Map([
+      ["просто", new Set(["это", "было", "не", "очень", "так", "совсем", "довольно"])],
+    ]),
+    // „как бы ни старался“ = „wie sehr er sich auch bemühte“
+    fillerPhrasesNotBefore: new Map([["как бы", new Set(["ни"])]]),
     nominalEndings: [
       // -ние (alle Kasus)
       "ние",
@@ -274,8 +303,25 @@ export const ru: LanguageProfile = {
       },
     },
     passiveNote: {
-      de: "Passiv mit -ся und Passiv ohne Hilfsverb im Präsens („Дом построен“) werden nicht erkannt.",
-      en: "Passive with -ся and passive without auxiliary in the present (“Дом построен”) are not detected.",
+      de: "Passiv mit -ся wird nicht erkannt.",
+      en: "Passive with -ся is not detected.",
+    },
+    secondaryPassive: {
+      title: {
+        de: "Kurzes Partizip ohne Hilfsverb (Verdacht)",
+        en: "Short participle without auxiliary (suspected)",
+      },
+      explanation: {
+        de:
+          "Sätze mit einem kurzen Partizip ohne Form von „быть“ davor („Решение принято.“, " +
+          "„Документ утверждён приказом.“) – die übliche Passivform im Präsens, typisch für " +
+          "Amtssprache. Getrennt vom Passiv-Verdacht gezählt.",
+        en:
+          "Sentences with a short participle without a form of “быть” before it (“Решение принято.”, " +
+          "“Документ утверждён приказом.”) – the usual present-tense passive, typical of official " +
+          "language. Counted separately from the suspected passive.",
+      },
+      hasHint: hasShortParticipleHintRu,
     },
   },
 };

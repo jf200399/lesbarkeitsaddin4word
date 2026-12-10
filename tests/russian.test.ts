@@ -3,10 +3,14 @@ import { analyzeText, computeIndex, countWordSyllables } from "../src/analysis";
 import { fleschOborneva } from "../src/analysis/formulas";
 import { getFormula } from "../src/analysis/languages";
 import { ru } from "../src/analysis/languages/ru";
-import { hasPassiveHintRu, isParticipleRu } from "../src/analysis/languages/ru-passive";
+import {
+  hasPassiveHintRu,
+  hasShortParticipleHintRu,
+  isParticipleRu,
+} from "../src/analysis/languages/ru-passive";
 import type { TextStatistics } from "../src/analysis/languages/types";
-import { findFillers, isNominalization } from "../src/analysis/style";
-import { splitSentences, tokenizeWords } from "../src/analysis/tokenize";
+import { analyzeStyle, findFillers, isNominalization } from "../src/analysis/style";
+import { splitSentences, tokenize, tokenizeWords } from "../src/analysis/tokenize";
 import { cardViews } from "../src/taskpane/format";
 
 function stats(partial: Partial<TextStatistics>): TextStatistics {
@@ -99,6 +103,16 @@ describe("Russische Textregeln", () => {
     ]);
   });
 
+  it("Initialen beenden keinen Satz, г. vor Großbuchstaben schon", () => {
+    expect(splitSentences("А. С. Пушкин родился в Москве.", ru.text)).toHaveLength(1);
+    expect(splitSentences("Это было в 2023 г. Потом всё изменилось.", ru.text)).toHaveLength(2);
+    expect(splitSentences("В 2020 гг. Потом.", ru.text)).toHaveLength(2);
+    expect(splitSentences("Цена 5 тыс. Потом больше.", ru.text)).toHaveLength(2);
+    // übrige Abkürzungen beenden nie einen Satz
+    expect(splitSentences("Это важно, см. Приложение 1.", ru.text)).toHaveLength(1);
+    expect(splitSentences("Пришёл акад. Иванов.", ru.text)).toHaveLength(1);
+  });
+
   it("nachgestellte Abkürzungen (и т. д., и др.) beenden den Satz vor Großbuchstaben", () => {
     expect(
       splitSentences("Мы купили яблоки, груши и т. д. Потом пошли домой.", ru.text)
@@ -110,20 +124,45 @@ describe("Russische Textregeln", () => {
 
 describe("Russische Stil-Hinweise", () => {
   it("Nominalstil: Endungen ab 7 Buchstaben in allen Fällen, Ausnahmen", () => {
-    for (const w of ["исследование", "понятность", "организации", "бюрократизм", "решением"]) {
+    for (const w of ["исследование", "понятность", "информации", "бюрократизм", "решением"]) {
       expect(isNominalization(w, ru.style), w).toBe(true);
     }
-    for (const w of ["здание", "новости", "станция", "внимания", "мнению"]) {
+    for (const w of [
+      "здание",
+      "новости",
+      "станция",
+      "внимания",
+      "мнению",
+      "мнение",
+      "растения",
+      "образованием",
+      "собрании",
+      "настроение",
+      "лекции",
+      "секцию",
+      "порция",
+      "организацией",
+      "редакции",
+    ]) {
       expect(isNominalization(w, ru.style), w).toBe(false);
     }
   });
 
   it("Füllwörter, auch mehrteilig", () => {
-    expect(findFillers(words("На самом деле это вообще просто."), ru.style)).toEqual([
+    expect(findFillers(words("На самом деле он вообще просто ушёл."), ru.style)).toEqual([
       "На самом деле",
       "вообще",
       "просто",
     ]);
+  });
+
+  it("„просто“ nicht nach это, было, не, очень …; „как бы“ nicht vor „ни“", () => {
+    expect(findFillers(words("Это просто."), ru.style)).toEqual([]);
+    expect(findFillers(words("Было совсем просто."), ru.style)).toEqual([]);
+    expect(findFillers(words("Это не просто."), ru.style)).toEqual([]);
+    expect(findFillers(words("Он просто ушёл."), ru.style)).toEqual(["просто"]);
+    expect(findFillers(words("Как бы ни старался, не вышло."), ru.style)).toEqual([]);
+    expect(findFillers(words("Он как бы согласился."), ru.style)).toEqual(["как бы"]);
   });
 
   it("kurze Partizipien", () => {
@@ -139,6 +178,24 @@ describe("Russische Stil-Hinweise", () => {
       "интересен",
       "тут",
       "Построен",
+      "занят",
+      "богата",
+      "женат",
+      "виноваты",
+      "силён",
+      "умна",
+      "голоден",
+      "склонна",
+      "равен",
+      "верны",
+      "благодарен",
+      "ответственна",
+      "недоволен",
+      "неуверена",
+      "несогласны",
+      "неизвестен",
+      "цена",
+      "цены",
     ]) {
       expect(isParticipleRu(w), w).toBe(false);
     }
@@ -155,6 +212,37 @@ describe("Russische Stil-Hinweise", () => {
     expect(hint("Это было интересно.")).toBe(false);
     expect(hint("Он был студент.")).toBe(false);
     expect(hint("Дом строится быстро.")).toBe(false); // Passiv mit -ся: Grenze
-    expect(hint("Дом построен в 1900 году.")).toBe(false); // ohne Hilfsverb: Grenze
+    expect(hint("Дом построен в 1900 году.")).toBe(false); // ohne Hilfsverb: eigene Zeile
+    expect(hint("Он был занят.")).toBe(false);
+    expect(hint("Он был недоволен.")).toBe(false);
+    expect(ru.style.passiveNote?.de).toBe("Passiv mit -ся wird nicht erkannt.");
+  });
+
+  it("Kurzes Partizip ohne Hilfsverb: eigene Zeile", () => {
+    const hint = (s: string) => hasShortParticipleHintRu(words(s));
+    expect(hint("Решение принято.")).toBe(true);
+    expect(hint("Документ утверждён приказом.")).toBe(true);
+    expect(hint("Принято решение о закрытии.")).toBe(true);
+    expect(hint("Дом построен в 1900 году.")).toBe(true);
+    expect(hint("Это очень важно.")).toBe(false);
+    expect(hint("Возможно, он прав.")).toBe(false);
+    expect(hint("Конечно, это понятно.")).toBe(false);
+    expect(hint("Он был занят.")).toBe(false);
+    expect(hint("Мост был построен.")).toBe(false); // zählt der Passiv-Verdacht
+    expect(hint("Закон не был бы принят.")).toBe(false);
+    expect(hint("Они говорят и идут домой.")).toBe(false); // Verbformen
+    expect(hint("У него большой опыт.")).toBe(false);
+    expect(hint("Иван пришёл рано.")).toBe(false);
+
+    const style = analyzeStyle(
+      tokenize("Решение принято. Мост был построен. Это важно.", {}, ru.text),
+      ru.style
+    );
+    expect(style.passiveSentences).toBe(1);
+    expect(style.secondaryPassive).toEqual({
+      sentences: 1,
+      share: (1 * 100) / 3,
+      examples: ["Решение принято."],
+    });
   });
 });
