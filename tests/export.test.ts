@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyzeText } from "../src/analysis";
+import { it as italian } from "../src/analysis/languages/it";
 import { compareWithBaseline, createBaseline } from "../src/analysis/compare";
 import {
   escapeMarkdown,
@@ -85,6 +86,15 @@ describe("exportMarkdown", () => {
     expect(md2).toContain("Die Markierung war leer.");
     expect(md2).toContain("3 Absätze ausgeschlossen");
     expect(md2).toContain("wenig aussagekräftig");
+  });
+
+  it("Italienisch: Gulpease-Einordnung als vorläufig, Kurztext-Hinweis nennt Gulpease", () => {
+    const md2 = exportMarkdown(
+      input({ result: analyzeText("La legge è stata approvata ieri.", {}, italian) })
+    );
+    expect(md2).toContain("(Einordnung und Ampel vorläufig)");
+    expect(md2.match(/Einordnung und Ampel vorläufig/g)).toHaveLength(1);
+    expect(md2).toContain("Gulpease ist für Textproben ab 100 Wörtern gedacht.");
   });
 
   it("meldet Texte ohne Wörter ohne Tabellen", () => {

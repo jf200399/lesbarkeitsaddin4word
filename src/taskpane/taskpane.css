@@ -461,3 +461,13 @@ footer {
   background: #f3f2f1;
   font-size: 12px;
 }
+
+/* Formel geprüft, Einordnung und Ampelgrenzen noch nicht (z. B. Gulpease) */
+.card-rating-preliminary {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #605e5c;
+  border-top: 1px dashed #c8c6c4;
+  padding-top: 2px;
+  cursor: help;
+}

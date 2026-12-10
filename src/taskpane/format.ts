@@ -146,6 +146,8 @@ export type CardView =
       id: string;
       title: string;
       preliminary: boolean;
+      /** Einordnung und Ampel vorläufig (Formel geprüft, Grenzwerte nicht). */
+      ratingPreliminary: boolean;
       value: number;
       level: string;
       /** null = Formel ohne Ampel (neutral). */
@@ -175,12 +177,19 @@ export function cardViews(r: AnalysisResult): CardView[] {
       id: formula.id,
       title: localized(card.title ?? formula.title),
       preliminary: formula.status === "unverified",
+      ratingPreliminary: formula.status === "verified" && formula.ratingStatus === "unverified",
       value: index.value,
       level: localized(formula.level(index.value)),
       traffic: index.traffic,
       explanation: localized(card.explanation),
     };
   });
+}
+
+/** Hinweis bei kurzen Texten, ggf. mit dem Zusatz des Sprachprofils. */
+export function shortTextNotice(base: string, r: AnalysisResult): string {
+  const note = profileOf(r).shortTextNote;
+  return note ? `${base} ${localized(note)}` : base;
 }
 
 /**

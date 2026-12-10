@@ -18,13 +18,16 @@ import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types"
 /**
  * Abkürzungen: zählen in genau dieser Schreibweise als **ein** Wort, ihr Punkt beendet keinen
  * Satz, ihre Silbenzahl ist fest (gesprochene Form). Die README der Fixtures ist die Mindestliste.
+ * Silben immer nach der vollen Form („dott.“ = dot-to-re = 3, „sig.“ = si-gno-re = 3), auch wenn man
+ * vor Namen oft die verkürzte Form spricht („dottor Rossi“, „signor Bianchi“) – bewusst einheitlich
+ * wie in der README. Formen mit Punkt in der Mitte („dott.ssa“, „sig.ra“, „prof.ssa“) sind ein Token.
  * Bekannte Grenze wie im Englischen: Am Satzende („… e altri, ecc. Poi …“) trennt das den Satz nicht.
  */
 export const ABBREVIATION_WORDS_IT: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
   ["dott.", 3], // dot-to-re
   ["ecc.", 4], // ec-ce-te-ra
-  // weitere Abkürzungen (Vorschlag, noch zu bestätigen)
+  // weitere Abkürzungen (bestätigt)
   ["Dott.", 3], // dot-to-re
   ["dott.ssa", 4], // dot-to-res-sa
   ["Dott.ssa", 4],
@@ -97,25 +100,31 @@ const NOMINAL_EXCEPTIONS_IT: ReadonlySet<string> = new Set(
     ["scienza", "scienze"],
     ["distanza", "distanze"],
     ["stanza", "stanze"],
+    ["televisione", "televisioni"],
+    ["occasione", "occasioni"],
+    ["nazione", "nazioni"],
+    ["pensione", "pensioni"],
+    ["pavimento", "pavimenti"],
+    ["monumento", "monumenti"],
   ].flat()
 );
 
 const GULPEASE_LEVELS: Record<GulpeaseBand, LocalizedText> = {
   hardForHighSchool: {
-    de: "schwer, auch mit höherer Schulbildung (Einordnung vorläufig)",
-    en: "difficult, even with secondary education (rating preliminary)",
+    de: "schwer, auch mit höherer Schulbildung",
+    en: "difficult, even with secondary education",
   },
   easyForHighSchool: {
-    de: "verständlich mit höherer Schulbildung (Einordnung vorläufig)",
-    en: "understandable with secondary education (rating preliminary)",
+    de: "verständlich mit höherer Schulbildung",
+    en: "understandable with secondary education",
   },
   easyForMiddleSchool: {
-    de: "verständlich mit Mittelschulbildung (Einordnung vorläufig)",
-    en: "understandable with middle-school education (rating preliminary)",
+    de: "verständlich mit Mittelschulbildung",
+    en: "understandable with middle-school education",
   },
   easyForElementary: {
-    de: "verständlich mit Grundschulbildung (Einordnung vorläufig)",
-    en: "understandable with primary education (rating preliminary)",
+    de: "verständlich mit Grundschulbildung",
+    en: "understandable with primary education",
   },
 };
 
@@ -145,8 +154,10 @@ const FORMULAS: FormulaDefinition[] = [
   {
     id: "gulpease",
     title: { de: "Gulpease", en: "Gulpease" },
-    // Formel geprüft; die Interpretationsskala (Stufen, Ampel) ist noch unverified → Einordnung „vorläufig“
+    // Formel geprüft; die Interpretationsskala (Stufen, Ampel) ist noch unverified:
+    // unter der Karte „Einordnung und Ampel vorläufig“, die Ampelfarbe bleibt.
     status: "verified",
+    ratingStatus: "unverified",
     source:
       "Lucisano, Pietro; Piemontese, Maria Emanuela (1988): GULPEASE: una formula per la predizione " +
       "della difficoltà dei testi in lingua italiana. Scuola e città 39 (3), 110–124.",
@@ -203,12 +214,18 @@ export const it: LanguageProfile = {
       kind: "formula",
       formula: "gulpease",
       explanation: {
-        de: "0–100, höher = leichter lesbar. Aus Satz- und Wortlänge in Buchstaben (ohne Silben). Die Einordnung nach Schulbildung ist vorläufig.",
-        en: "0–100, higher = easier to read. Based on sentence and word length in letters (no syllables). The rating by education level is preliminary.",
+        de: "0–100, höher = leichter lesbar. Aus Satz- und Wortlänge in Buchstaben (ohne Silben), Einordnung nach Schulbildung der Leser. Gedacht für Textproben ab 100 Wörtern.",
+        en: "0–100, higher = easier to read. Based on sentence and word length in letters (no syllables), rated by the readers' education level. Intended for samples of 100 words or more.",
       },
     },
     LIX_CARD,
   ],
+
+  // Gulpease ist für Textproben ab 100 Wörtern gedacht – der Hinweis bei kurzen Texten gilt hier besonders.
+  shortTextNote: {
+    de: "Gulpease ist für Textproben ab 100 Wörtern gedacht.",
+    en: "Gulpease is intended for samples of 100 words or more.",
+  },
 
   formulaLegend: {
     de:

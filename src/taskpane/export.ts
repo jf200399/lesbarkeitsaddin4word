@@ -23,6 +23,7 @@ import {
   metricLabel,
   rawValueRows,
   scopeLabel,
+  shortTextNotice,
   trafficLabel,
   withStatus,
 } from "./format";
@@ -67,7 +68,7 @@ function buildBlocks(input: ExportInput): Block[] {
     return blocks;
   }
   if (r.isShortText) {
-    blocks.push({ kind: "paragraph", text: x.shortText(r.words) });
+    blocks.push({ kind: "paragraph", text: shortTextNotice(x.shortText(r.words), r) });
   }
 
   blocks.push(
@@ -82,7 +83,7 @@ function buildBlocks(input: ExportInput): Block[] {
           : [
               withStatus(card.title, card.preliminary ? "unverified" : "verified"),
               formatNumber(card.value, 1),
-              card.level,
+              card.ratingPreliminary ? `${card.level} (${m.ratingPreliminary})` : card.level,
               card.traffic ? trafficLabel(card.traffic) : "–",
             ]
       ),

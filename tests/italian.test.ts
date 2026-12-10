@@ -59,12 +59,22 @@ describe("Italienische Formeln", () => {
     expect(computeIndex(f, stats({ sentences: 10, words: 10, letters: 10 })).value).toBe(100);
   });
 
-  it("Gulpease-Einordnung nach Schulbildung, als vorläufig gekennzeichnet", () => {
-    const level = (v: number) => getFormula(italian, "gulpease").level(v);
-    expect(level(85).de).toBe("verständlich mit Grundschulbildung (Einordnung vorläufig)");
-    expect(level(70).de).toBe("verständlich mit Mittelschulbildung (Einordnung vorläufig)");
-    expect(level(50).de).toBe("verständlich mit höherer Schulbildung (Einordnung vorläufig)");
-    expect(level(30).en).toBe("difficult, even with secondary education (rating preliminary)");
+  it("Gulpease-Einordnung nach Schulbildung, ohne Zusatz; vorläufig über ratingStatus", () => {
+    const f = getFormula(italian, "gulpease");
+    expect(f.level(85).de).toBe("verständlich mit Grundschulbildung");
+    expect(f.level(70).de).toBe("verständlich mit Mittelschulbildung");
+    expect(f.level(50).de).toBe("verständlich mit höherer Schulbildung");
+    expect(f.level(30).en).toBe("difficult, even with secondary education");
+    expect(f.status).toBe("verified");
+    expect(f.ratingStatus).toBe("unverified");
+    expect(getFormula(italian, "fleschVacca").ratingStatus).toBeUndefined();
+  });
+
+  it("Hinweis bei kurzen Texten: Gulpease ab 100 Wörtern", () => {
+    expect(italian.shortTextNote?.de).toBe("Gulpease ist für Textproben ab 100 Wörtern gedacht.");
+    expect(italian.shortTextNote?.en).toBe(
+      "Gulpease is intended for samples of 100 words or more."
+    );
   });
 
   it("alle Formeln geprüft (verified), Karten Flesch-Vacca, Gulpease, LIX", () => {
@@ -113,6 +123,24 @@ describe("Italienische Textregeln", () => {
     expect(countWordSyllables("ecc.", italian)).toBe(4);
     expect(countWordSyllables("Sig.ra", italian)).toBe(3);
     expect(words("La Sig.ra Bianchi")).toEqual(["La", "Sig.ra", "Bianchi"]);
+    expect(words("la dott.ssa Neri e la prof.ssa Conti con la sig.ra Galli")).toEqual([
+      "la",
+      "dott.ssa",
+      "Neri",
+      "e",
+      "la",
+      "prof.ssa",
+      "Conti",
+      "con",
+      "la",
+      "sig.ra",
+      "Galli",
+    ]);
+    expect(
+      splitSentences("Parla la dott.ssa Neri. Poi la Prof.ssa Conti.", italian.text)
+    ).toHaveLength(2);
+    expect(countWordSyllables("dott.ssa", italian)).toBe(4);
+    expect(countWordSyllables("prof.ssa", italian)).toBe(5);
   });
 
   it("È am Satzanfang ist ein Großbuchstabe", () => {
@@ -132,7 +160,19 @@ describe("Italienische Stil-Hinweise", () => {
     ]) {
       expect(isNominalization(w, italian.style), w).toBe(true);
     }
-    for (const w of ["stazione", "documenti", "università", "esperienze", "momento"]) {
+    for (const w of [
+      "stazione",
+      "documenti",
+      "università",
+      "esperienze",
+      "momento",
+      "televisione",
+      "occasioni",
+      "nazione",
+      "pensioni",
+      "pavimento",
+      "monumenti",
+    ]) {
       expect(isNominalization(w, italian.style), w).toBe(false);
     }
   });
@@ -172,6 +212,22 @@ describe("Italienische Stil-Hinweise", () => {
     expect(hasPassiveHintIt(words("Il problema è che abbiamo finito."))).toBe(false);
     expect(hasPassiveHintIt(words("Il tema è complicato."))).toBe(false);
     expect(hasPassiveHintIt(words("Si vendono case."))).toBe(false); // Passiv mit si: Grenze
+  });
+
+  it("essere als Perfekt-Hilfsverb: intransitive und reflexive Verben sind kein Passiv", () => {
+    const hint = (s: string) => hasPassiveHintIt(words(s));
+    expect(hint("Marco è arrivato ieri.")).toBe(false);
+    expect(hint("Lei si è svegliata presto.")).toBe(false);
+    expect(hint("La legge è stata approvata.")).toBe(true);
+    expect(hint("Il documento viene firmato.")).toBe(true);
+    // intransitive Liste nur nach essere, nicht nach venire; nach „stato“ ist es Passiv
+    expect(hint("I prezzi sono aumentati.")).toBe(false);
+    expect(hint("Le regole vengono cambiate spesso.")).toBe(true);
+    expect(hint("Il sistema è stato migliorato.")).toBe(true);
+    expect(hint("Non è mai tornato.")).toBe(false);
+    // Reflexivpronomen, auch elidiert
+    expect(hint("Mi sono vestito.")).toBe(false);
+    expect(hint("Lei s'è svegliata tardi.")).toBe(false);
   });
 
   it("analyzeStyle mit italienischen Regeln, Hinweis zum Passiv mit si", () => {

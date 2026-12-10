@@ -78,6 +78,9 @@ export const de = {
   preliminary: "vorläufig",
   preliminaryHint:
     "Die Koeffizienten dieser Formel sind noch nicht gegen die Originalquelle geprüft.",
+  /** Formel geprüft, aber Einordnung und Ampelgrenzen noch nicht (it: Gulpease). */
+  ratingPreliminary: "Einordnung und Ampel vorläufig",
+  ratingPreliminaryHint: "Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht.",
   trafficLabel: "Ampel",
   metrics,
 

@@ -33,6 +33,7 @@ import {
   rawValueRows,
   scopeLabel,
   trafficColor,
+  shortTextNotice,
   trafficLabel,
 } from "./format";
 
@@ -127,6 +128,11 @@ function indexCard(view: CardView): HTMLElement {
     h("div", "card-label", view.level),
     h("div", "card-explanation", view.explanation)
   );
+  if (view.ratingPreliminary) {
+    const line = h("div", "card-rating-preliminary", t().ratingPreliminary);
+    line.title = t().ratingPreliminaryHint;
+    card.append(line);
+  }
   if (view.traffic) card.style.borderLeftColor = trafficColor(view.traffic);
   return card;
 }
@@ -302,7 +308,11 @@ export function renderResults(
 
   if (r.isShortText) {
     container.append(
-      h("p", "notice", m.results.shortText(r.words, MIN_WORDS_FOR_RELIABLE_INDICES))
+      h(
+        "p",
+        "notice",
+        shortTextNotice(m.results.shortText(r.words, MIN_WORDS_FOR_RELIABLE_INDICES), r)
+      )
     );
   }
 

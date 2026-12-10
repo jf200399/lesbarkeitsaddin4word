@@ -8,7 +8,7 @@ fixtureSuite(
   [
     { id: "fleschVacca", key: "fleschVacca", rawKey: "fleschVaccaRaw" },
     // Buchstaben ohne Apostrophe
-    { id: "gulpease", key: "gulpease" },
+    { id: "gulpease", key: "gulpease", rawKey: "gulpeaseRaw" },
     { id: "lix", key: "lix" },
   ]
 );

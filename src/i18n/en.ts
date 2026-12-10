@@ -74,6 +74,8 @@ export const en: Messages = {
   preliminary: "preliminary",
   preliminaryHint:
     "The coefficients of this formula have not yet been checked against the original source.",
+  ratingPreliminary: "Rating and traffic light preliminary",
+  ratingPreliminaryHint: "The formula is verified; the rating thresholds are not yet.",
   trafficLabel: "Rating",
   metrics,
 

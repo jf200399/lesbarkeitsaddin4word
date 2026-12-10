@@ -9,8 +9,12 @@
  *   (Diphthonge ia, ie, io, iu, ua, ue, uo, ai, ei, oi, au, eu, ui: piat-to, lui, poi, dei, uo-mo;
  *   Triphthonge: miei, tuoi). Zwei starke Vokale nebeneinander sind ein Hiatus (er-ro-ne-a-men-te).
  * - „i“ nach c oder g vor einem Vokal ist stumm (cia, gio: spiag-gia, gior-no).
- * - Hiatus bei betontem schwachem Vokal ohne Akzentzeichen (mi-o, pa-u-ra, vi-a,
- *   ter-mi-no-lo-gi-a) lässt sich ohne Betonungswissen nicht erkennen: Ausnahmeliste.
+ * - Hiatus bei betontem schwachem Vokal ohne Akzentzeichen lässt sich ohne Betonungswissen nicht
+ *   erkennen. Dafür gibt es Suffix-Regeln für betontes -ìa/-ìe am Wortende (-logia, -grafia,
+ *   -sofia, -nomia, -crazia, -patia, -terapia, -scopia, -fobia und Plural auf -ie:
+ *   ter-mi-no-lo-gì-a, de-mo-cra-zì-a, e-co-no-mì-a) und eine Ausnahmeliste für Einzelwörter
+ *   (mì-o, ì-o, pa-ù-ra, vì-a, ma-gì-a …). Gegenbeispiele mit Diphthong bleiben unberührt
+ *   (sto-ria, gra-zia, I-ta-lia).
  * - Apostrophe zählen nicht; elidierte Formen haben so viele Silben wie Vokalgruppen
  *   („l'“ = 0, „un'“ = 1, „dell'“ = 1). Wörter ohne Vokal zählen 0 (keine Mindestsilbe).
  * - Bindestrich-Wörter: Teile einzeln zählen und summieren.
@@ -30,6 +34,7 @@ const WEAK = "iuy";
  */
 export const SYLLABLE_EXCEPTIONS_IT: ReadonlyMap<string, number> = new Map([
   // Roadmap
+  ["io", 2], // ì-o (Wörterbuchtrennung)
   ["mio", 2],
   ["mia", 2],
   ["mie", 2],
@@ -38,12 +43,9 @@ export const SYLLABLE_EXCEPTIONS_IT: ReadonlyMap<string, number> = new Map([
   ["paura", 3],
   ["paure", 3],
   ["ciao", 1], // ia-o: „ao“ bildet hier eine Silbe (Roadmap: ciao = 1)
-  // betontes -ìa / -ìe (Fixtures: ter-mi-no-lo-gì-a)
-  ["terminologia", 6],
-  ["terminologie", 6],
-  ["tecnologia", 5],
-  ["tecnologie", 5],
-  ["biologia", 5],
+  // betontes -ìa / -ìe ohne passendes Suffix (Wörter mit Suffix: HIATUS_SUFFIXES)
+  ["biologia", 5], // bi-o-lo-gì-a: Suffix -logia gibt +1, „io“ hier aber zusätzlich Hiatus
+  ["biologie", 5],
   ["energia", 4],
   ["energie", 4],
   ["magia", 3],
@@ -51,13 +53,34 @@ export const SYLLABLE_EXCEPTIONS_IT: ReadonlyMap<string, number> = new Map([
   ["farmacie", 4],
   ["polizia", 4],
   ["allegria", 4],
-  ["geografia", 5],
-  ["filosofia", 5],
-  ["fotografia", 5],
-  ["fotografie", 5],
   ["zia", 2],
   ["zio", 2],
 ]);
+
+/**
+ * Endungen mit betontem -ìa/-ìe (Hiatus): Das Verfahren zählt „ia“/„ie“ als eine Silbe,
+ * hier sind es zwei – also eine Silbe mehr.
+ */
+const HIATUS_SUFFIXES: readonly string[] = [
+  "logia",
+  "logie",
+  "grafia",
+  "grafie",
+  "sofia",
+  "sofie",
+  "nomia",
+  "nomie",
+  "crazia",
+  "crazie",
+  "patia",
+  "patie",
+  "terapia",
+  "terapie",
+  "scopia",
+  "scopie",
+  "fobia",
+  "fobie",
+];
 
 const cache = new Map<string, number>();
 
@@ -80,7 +103,7 @@ function countPart(part: string): number {
   const exception = SYLLABLE_EXCEPTIONS_IT.get(part);
   if (exception !== undefined) return exception;
 
-  let syllables = 0;
+  let syllables = HIATUS_SUFFIXES.some((suffix) => part.endsWith(suffix)) ? 1 : 0;
   let prev: "strong" | "weak" | null = null;
   for (let i = 0; i < part.length; i++) {
     const kind = vowelKind(part, i);

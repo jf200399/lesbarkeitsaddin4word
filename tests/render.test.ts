@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeText } from "../src/analysis";
 import { compareWithBaseline, createBaseline } from "../src/analysis/compare";
 import { es } from "../src/analysis/languages/es";
+import { it as italian } from "../src/analysis/languages/it";
 import { renderComparison, renderResults } from "../src/taskpane/render";
 import { fixtures } from "./fixtures/texts";
 
@@ -30,6 +31,28 @@ describe("renderResults", () => {
   it("zeigt den Hinweis für kurze Texte", () => {
     renderResults(container, analyzeText(fixtures[1].text), noop);
     expect(container.querySelector(".notice")!.textContent).toContain("nur 18 Wörter");
+  });
+
+  it("Italienisch: Gulpease mit Zeile „Einordnung und Ampel vorläufig“ samt Tooltip, Ampel bleibt", () => {
+    renderResults(container, analyzeText("La legge è stata approvata ieri.", {}, italian), noop);
+    const cards = [...container.querySelectorAll(".card")];
+    const marks = cards.map((c) => c.querySelector(".card-rating-preliminary"));
+    expect(marks.map((m) => m !== null)).toEqual([false, true, false]);
+    expect(marks[1]!.textContent).toBe("Einordnung und Ampel vorläufig");
+    expect(marks[1]!.getAttribute("title")).toBe(
+      "Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht."
+    );
+    expect(cards[1].querySelector(".card-label")!.textContent).not.toContain("vorläufig");
+    expect(cards[1].querySelector(".card-traffic")!.className).toMatch(/green|yellow|red/);
+  });
+
+  it("Italienisch: Kurztext-Hinweis nennt Gulpease", () => {
+    renderResults(container, analyzeText("La legge è stata approvata ieri.", {}, italian), noop);
+    const notice = container.querySelector(".notice")!.textContent!;
+    expect(notice).toContain("wenig aussagekräftig");
+    expect(notice).toContain("Gulpease ist für Textproben ab 100 Wörtern gedacht.");
+    renderResults(container, analyzeText(fixtures[1].text), noop);
+    expect(container.querySelector(".notice")!.textContent).not.toContain("Gulpease");
   });
 
   it("zeigt bei Text ohne Wörter nur einen Hinweis", () => {

@@ -1,5 +1,5 @@
 /*
- * Passiv-Verdacht für italienische Sätze – bewusst einfache Heuristik (Entwurf, noch zu prüfen).
+ * Passiv-Verdacht für italienische Sätze – bewusst einfache Heuristik.
  * Aufbau wie im Spanischen (es-passive.ts).
  *
  * Ein Satz hat Passiv-Verdacht, wenn direkt auf eine Form von „essere“ oder „venire“ ein
@@ -12,6 +12,13 @@
  *   (mindestens 2 Buchstaben davor), außer stato/stata/stati/state („è stato bello“),
  *   Substantiven wie „mercato, risultato, partito“ und Adjektiven wie „complicato“,
  * - oder aus der Liste unregelmäßiger Partizipien (fatto, scritto, preso …) – je vier Formen.
+ *
+ * „essere“ ist auch Hilfsverb des Perfekts intransitiver und reflexiver Verben. Deshalb:
+ * - Nach einer Form von „essere“ (nicht nach „venire“) gelten die Partizipien aus
+ *   INTRANSITIVE_ESSERE nicht („Marco è arrivato“, „I prezzi sono aumentati“) – außer es steht
+ *   „stato/stata/stati/state“ dazwischen, dann ist es Passiv („Il sistema è stato migliorato“).
+ * - Steht direkt vor der Form von „essere“ ein Reflexivpronomen (mi, ti, si, ci, vi, auch
+ *   elidiert: s'), ist es kein Passiv („Lei si è svegliata presto“).
  *
  * Grenzen: Das Passiv mit „si“ („si vendono case“) und mit „andare“ („va fatto“) zählt nicht.
  * Weil das Passiv mit „si“ im Italienischen häufig ist, sind die Werte eher zu niedrig
@@ -28,9 +35,8 @@ function fourForms(words: string[]): string[] {
   });
 }
 
-/** Formen von „essere“ und „venire“, die ein Passiv bilden. */
-const AUXILIARIES: ReadonlySet<string> = nfcSet([
-  // essere
+/** Formen von „essere“. */
+const ESSERE: ReadonlySet<string> = nfcSet([
   "essere",
   "è",
   "sono",
@@ -50,7 +56,10 @@ const AUXILIARIES: ReadonlySet<string> = nfcSet([
   "fosse",
   "fossero",
   "essendo",
-  // venire
+]);
+
+/** Formen von „venire“ (Vorgangspassiv, nie Perfekt-Hilfsverb). */
+const VENIRE: ReadonlySet<string> = nfcSet([
   "venire",
   "viene",
   "vengono",
@@ -67,6 +76,69 @@ const AUXILIARIES: ReadonlySet<string> = nfcSet([
   "venisse",
   "venissero",
 ]);
+
+/** Reflexivpronomen direkt vor „essere“: reflexives Perfekt, kein Passiv (ohne Apostroph verglichen). */
+const REFLEXIVE_PRONOUNS: ReadonlySet<string> = new Set([
+  "mi",
+  "ti",
+  "si",
+  "ci",
+  "vi",
+  "m",
+  "t",
+  "s",
+  "c",
+  "v",
+]);
+
+/** „stato/stata/stati/state“: danach ist das Partizip Passiv, auch bei intransitiven Verben. */
+const STATO: ReadonlySet<string> = nfcSet(["stato", "stata", "stati", "state"]);
+
+/**
+ * Partizipien von Verben, die das Perfekt mit „essere“ bilden (Bewegung, Zustandsänderung …):
+ * direkt nach „essere“ kein Passiv. Nach „venire“ zählen sie weiter (alle vier Formen).
+ */
+const INTRANSITIVE_ESSERE: ReadonlySet<string> = nfcSet(
+  fourForms([
+    "andato",
+    "arrivato",
+    "venuto",
+    "nato",
+    "caduto",
+    "diventato",
+    "uscito",
+    "entrato",
+    "tornato",
+    "ritornato",
+    "cresciuto",
+    "sembrato",
+    "piaciuto",
+    "vissuto",
+    "salito",
+    "riuscito",
+    "accaduto",
+    "capitato",
+    "costato",
+    "durato",
+    "bastato",
+    "mancato",
+    "scappato",
+    "fuggito",
+    "sparito",
+    "svanito",
+    "esistito",
+    "restato",
+    "guarito",
+    "dimagrito",
+    "ingrassato",
+    "invecchiato",
+    "cambiato",
+    "aumentato",
+    "diminuito",
+    "migliorato",
+    "peggiorato",
+  ])
+);
 
 /** Wörter, die zwischen Hilfsverb und Partizip stehen dürfen (kleingeschrieben). */
 const BETWEEN: ReadonlySet<string> = nfcSet([
@@ -216,14 +288,34 @@ export function isParticipleIt(word: string): boolean {
   return REGULAR_PARTICIPLE.test(word);
 }
 
+const APOSTROPHES = /['’]/gu;
+
 /** Passiv-Verdacht für einen Satz (Wörter in Textreihenfolge). */
 export function hasPassiveHintIt(sentenceWords: string[]): boolean {
   const words = sentenceWords.map((w) => w.normalize("NFC"));
   for (let i = 0; i < words.length; i++) {
-    if (!AUXILIARIES.has(words[i].toLowerCase())) continue;
+    const auxiliary = words[i].toLowerCase();
+    const essere = ESSERE.has(auxiliary);
+    if (!essere && !VENIRE.has(auxiliary)) continue;
+    // reflexives Perfekt („si è svegliata“, „s'è svegliata“)
+    if (
+      essere &&
+      i > 0 &&
+      REFLEXIVE_PRONOUNS.has(words[i - 1].toLowerCase().replace(APOSTROPHES, ""))
+    ) {
+      continue;
+    }
+    let afterStato = false;
     for (let j = i + 1; j < words.length; j++) {
-      if (isParticipleIt(words[j])) return true;
-      if (!BETWEEN.has(words[j].toLowerCase())) break;
+      const word = words[j];
+      if (isParticipleIt(word)) {
+        // Perfekt intransitiver Verben mit „essere“ („è arrivato“), aber „è stato migliorato“ = Passiv
+        if (essere && !afterStato && INTRANSITIVE_ESSERE.has(word)) break;
+        return true;
+      }
+      const lower = word.toLowerCase();
+      if (!BETWEEN.has(lower)) break;
+      if (STATO.has(lower)) afterStato = true;
     }
   }
   return false;

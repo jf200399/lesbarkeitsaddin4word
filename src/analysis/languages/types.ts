@@ -77,6 +77,12 @@ export interface FormulaDefinition {
   title: LocalizedText;
   /** verified = Koeffizienten gegen die Quelle geprüft; unverified = in der UI „vorläufig“. */
   status: "verified" | "unverified";
+  /**
+   * Status von Einordnung und Ampelgrenzen, falls er vom Formelstatus abweicht
+   * (it: Gulpease – Formel geprüft, Interpretationsskala nicht). Fehlt = wie die Formel.
+   * unverified = unter der Karte „Einordnung und Ampel vorläufig“; die Ampelfarbe bleibt.
+   */
+  ratingStatus?: "verified" | "unverified";
   /** Quellenangabe (Autor, Jahr, Titel). */
   source: string;
   /** Welche Richtung leichter bedeutet (für Ampel und Vorher-Nachher). */
@@ -188,5 +194,7 @@ export interface LanguageProfile {
   cards: readonly CardDefinition[];
   /** Legende zu den Formelgrößen in der Details-Ansicht. */
   formulaLegend: LocalizedText;
+  /** Zusatz zum Hinweis bei kurzen Texten (it: Gulpease ist für Textproben ab 100 Wörtern gedacht). */
+  shortTextNote?: LocalizedText;
   style: StyleRules;
 }

@@ -26,6 +26,7 @@
     "avgSyllablesPerWord": 1.75,
     "fleschVaccaRaw": 93.0,
     "fleschVacca": 93.0,
+    "gulpeaseRaw": 88.06,
     "gulpease": 88.06,
     "lix": 23.62,
     "sentenceWordCounts": [
@@ -49,6 +50,7 @@
     "avgSyllablesPerWord": 3.059,
     "fleschVaccaRaw": 5.47,
     "fleschVacca": 5.47,
+    "gulpeaseRaw": 37.04,
     "gulpease": 37.04,
     "lix": 71.9,
     "sentenceWordCounts": [
