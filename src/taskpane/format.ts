@@ -4,6 +4,7 @@
 
 import type { AnalysisResult } from "../analysis";
 import type { TrafficLight } from "../analysis/formulas";
+import type { ExcludedParagraphs } from "./paragraphs";
 import type { AnalysisScope, Assessment } from "../analysis/compare";
 
 const MINUS = "−";
@@ -128,4 +129,24 @@ export function formulaLines(r: AnalysisResult): FormulaLine[] {
       substituted: `${r.words} / ${r.sentences} + ${r.longWords} × 100 / ${r.words} = ${n1(r.lix.value)}`,
     },
   ];
+}
+
+/** Anzahl mit Einzahl/Mehrzahl: „1 Absatz“, „3 Absätze“. */
+export function countLabel(count: number, singular: string, plural: string): string {
+  return `${formatNumber(count, 0)} ${count === 1 ? singular : plural}`;
+}
+
+/**
+ * Hinweis zur Option „Überschriften und Listen ausschließen“, z. B.
+ * „Ohne Überschriften und Listen: 7 Absätze ausgeschlossen (5 Überschriften/Titel, 2 Listenpunkte).“
+ */
+export function excludedSummary(excluded: ExcludedParagraphs): string {
+  const total = excluded.headings + excluded.listItems;
+  if (total === 0) return "Ohne Überschriften und Listen: Es gab keine solchen Absätze.";
+  const parts: string[] = [];
+  if (excluded.headings > 0)
+    parts.push(countLabel(excluded.headings, "Überschrift/Titel", "Überschriften/Titel"));
+  if (excluded.listItems > 0)
+    parts.push(countLabel(excluded.listItems, "Listenpunkt", "Listenpunkte"));
+  return `Ohne Überschriften und Listen: ${countLabel(total, "Absatz", "Absätze")} ausgeschlossen (${parts.join(", ")}).`;
 }

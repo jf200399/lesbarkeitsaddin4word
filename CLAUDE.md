@@ -34,6 +34,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
    - Markierung: `context.document.getSelection()` → `.text`
    - Dokument: `context.document.body` → `.text`
    - Ist die Markierung leer, automatisch auf das gesamte Dokument zurückfallen und das im UI anzeigen.
+   - Option **„Überschriften und Listen ausschließen“** (standardmäßig aus): Text dann absatzweise über `paragraphs` (`text`, `styleBuiltIn`, `isListItem`) lesen statt über `.text`. Weggelassen werden Absätze mit integrierter Formatvorlage Überschrift 1–9, Titel oder Untertitel sowie Listenpunkte; nummerierte Überschriften zählen als Überschrift. Bei einer Markierung zählt je Absatz nur der markierte Teil (Schnittmenge). Das Ergebnis nennt die Zahl der ausgeschlossenen Absätze (mit Text), aufgeteilt nach Überschriften/Titeln und Listenpunkten. Die Option gilt auch für die Satz-Hervorhebung; der Ausgangswert merkt sie sich, der Vergleich warnt bei Abweichung. Eigene Überschrift-Formatvorlagen (`styleBuiltIn` = „Other“) werden nicht erkannt.
 2. **Button „Analysieren“** startet die Berechnung.
 3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
 4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen (ohne Leerzeichen, wie die Word-Statistik); Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
@@ -217,6 +218,7 @@ src/
     format.ts          # Zahlen-/Formelformatierung (rein, getestet)
     search.ts          # Suchtexte für body.search (rein, getestet)
     highlight.ts       # Planung der Satz-Hervorhebung (rein, getestet)
+    paragraphs.ts      # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
   commands/            # Ribbon-Befehle (vom Generator)
 tests/
   syllables.test.ts
@@ -228,6 +230,7 @@ tests/
   taskpane.test.ts     # format.ts, search.ts
   render.test.ts       # Anzeige mit jsdom
   highlight.test.ts
+  paragraphs.test.ts
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

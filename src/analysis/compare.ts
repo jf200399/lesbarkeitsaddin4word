@@ -159,6 +159,8 @@ export interface Baseline {
   /** Anfang des analysierten Textes, damit erkennbar ist, worauf sich der Vergleich bezieht. */
   textStart: string;
   words: number;
+  /** Ob Überschriften, Titel und Listenpunkte ausgeschlossen waren (ältere Ausgangswerte: false). */
+  excludesHeadingsAndLists: boolean;
   metrics: Record<MetricKey, number | null>;
 }
 
@@ -180,6 +182,8 @@ export interface Comparison {
   baseline: Baseline;
   /** true, wenn der aktuelle Analysebereich vom Bereich des Ausgangswerts abweicht. */
   scopeChanged: boolean;
+  /** true, wenn die Option „Überschriften und Listen ausschließen“ anders gesetzt ist. */
+  exclusionChanged: boolean;
   rows: ComparisonRow[];
 }
 
@@ -202,7 +206,8 @@ export function createBaseline(
   result: AnalysisResult,
   scope: AnalysisScope,
   text: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  excludesHeadingsAndLists = false
 ): Baseline {
   const metrics = {} as Record<MetricKey, number | null>;
   for (const metric of METRICS) metrics[metric.key] = metric.get(result);
@@ -212,6 +217,7 @@ export function createBaseline(
     scope,
     textStart: textStart(text),
     words: result.words,
+    excludesHeadingsAndLists,
     metrics,
   };
 }
@@ -236,13 +242,16 @@ export function parseBaseline(value: unknown): Baseline | null {
     else if (typeof v === "number") metrics[metric.key] = v;
     else return null;
   }
-  return { ...(b as Baseline), metrics };
+  const excludes = (b as { excludesHeadingsAndLists?: unknown }).excludesHeadingsAndLists;
+  if (excludes !== undefined && typeof excludes !== "boolean") return null;
+  return { ...(b as Baseline), excludesHeadingsAndLists: excludes ?? false, metrics };
 }
 
 export function compareWithBaseline(
   baseline: Baseline,
   current: AnalysisResult,
-  currentScope: AnalysisScope
+  currentScope: AnalysisScope,
+  currentExcludesHeadingsAndLists = false
 ): Comparison {
   const rows = METRICS.map((metric): ComparisonRow => {
     const before = baseline.metrics[metric.key];
@@ -267,5 +276,10 @@ export function compareWithBaseline(
     };
   });
 
-  return { baseline, scopeChanged: baseline.scope !== currentScope, rows };
+  return {
+    baseline,
+    scopeChanged: baseline.scope !== currentScope,
+    exclusionChanged: baseline.excludesHeadingsAndLists !== currentExcludesHeadingsAndLists,
+    rows,
+  };
 }

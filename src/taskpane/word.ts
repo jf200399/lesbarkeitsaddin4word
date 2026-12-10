@@ -8,9 +8,15 @@
 
 import { type AnalysisScope, type Baseline, parseBaseline } from "../analysis/compare";
 import type { HighlightTarget } from "./highlight";
+import { type ExcludedParagraphs, type ParagraphInfo, filterParagraphs } from "./paragraphs";
 
 /** Schlüssel des Ausgangswerts in Office.context.document.settings. */
 const BASELINE_SETTING_KEY = "lesbarkeit.baseline";
+
+export interface ReadOptions {
+  /** Überschriften, Titel und Listenpunkte weglassen (liest absatzweise statt über body.text). */
+  excludeHeadingsAndLists: boolean;
+}
 
 export interface DocumentText {
   text: string;
@@ -18,28 +24,99 @@ export interface DocumentText {
   scope: AnalysisScope;
   /** true, wenn „Markierung“ gewählt, die Markierung aber leer war. */
   fellBackToDocument: boolean;
+  /** Ausgeschlossene Absätze; null, wenn die Option aus ist. */
+  excluded: ExcludedParagraphs | null;
 }
 
+/** Absatzeigenschaften für den Filter laden (Text, integrierte Formatvorlage, Listenpunkt). */
+const PARAGRAPH_PROPERTIES = "text,styleBuiltIn,isListItem";
+
 /**
- * Liest den Text der Markierung oder des ganzen Dokuments in einem Rutsch.
+ * Liest den Text der Markierung oder des ganzen Dokuments.
  * Ist die Markierung leer, wird das gesamte Dokument gelesen.
+ * Ohne Ausschluss-Option in einem Rutsch über .text; mit Option absatzweise.
  */
-export async function readText(requested: AnalysisScope): Promise<DocumentText> {
+export async function readText(
+  requested: AnalysisScope,
+  options: ReadOptions
+): Promise<DocumentText> {
   return Word.run(async (context) => {
+    let scope: AnalysisScope = "document";
+    let range: Word.Range | Word.Body = context.document.body;
+
     if (requested === "selection") {
       const selection = context.document.getSelection();
       selection.load("text");
       await context.sync();
       if (selection.text.trim() !== "") {
-        return { text: selection.text, scope: "selection", fellBackToDocument: false };
+        if (!options.excludeHeadingsAndLists) {
+          return {
+            text: selection.text,
+            scope: "selection",
+            fellBackToDocument: false,
+            excluded: null,
+          };
+        }
+        scope = "selection";
+        range = selection;
       }
     }
+    const fellBackToDocument = requested === "selection" && scope === "document";
 
-    const body = context.document.body;
-    body.load("text");
-    await context.sync();
-    return { text: body.text, scope: "document", fellBackToDocument: requested === "selection" };
+    if (!options.excludeHeadingsAndLists) {
+      const body = context.document.body;
+      body.load("text");
+      await context.sync();
+      return { text: body.text, scope, fellBackToDocument, excluded: null };
+    }
+
+    const { text, excluded } = filterParagraphs(
+      await readParagraphs(context, range, scope === "selection")
+    );
+    return { text, scope, fellBackToDocument, excluded };
   });
+}
+
+/**
+ * Liest die Absätze eines Bereichs. Bei einer Markierung wird je Absatz nur der markierte
+ * Teil genommen (Schnittmenge mit der Markierung), sonst würden angeschnittene Absätze
+ * vollständig mitgezählt.
+ */
+async function readParagraphs(
+  context: Word.RequestContext,
+  range: Word.Range | Word.Body,
+  onlySelectedPart: boolean
+): Promise<ParagraphInfo[]> {
+  const paragraphs = range.paragraphs;
+  paragraphs.load(PARAGRAPH_PROPERTIES);
+  await context.sync();
+
+  if (!onlySelectedPart) {
+    return paragraphs.items.map((p) => ({
+      text: p.text,
+      styleBuiltIn: p.styleBuiltIn,
+      isListItem: p.isListItem,
+    }));
+  }
+
+  const selection = range as Word.Range;
+  const parts = paragraphs.items.map((p) => {
+    const part = p.getRange("Whole").intersectWithOrNullObject(selection);
+    part.load("text");
+    return part;
+  });
+  await context.sync();
+
+  return paragraphs.items.map((p, i) => ({
+    text: parts[i].isNullObject ? "" : parts[i].text,
+    styleBuiltIn: p.styleBuiltIn,
+    isListItem: p.isListItem,
+  }));
+}
+
+/** Liest den Text des gesamten Dokuments, ggf. ohne Überschriften und Listen. */
+export async function readDocumentText(options: ReadOptions): Promise<DocumentText> {
+  return readText("document", options);
 }
 
 export interface SearchOptions {
@@ -125,16 +202,6 @@ export interface HighlightOutcome {
   notFound: number;
   /** Gefunden, aber nicht markierbar (z. B. Satz überschneidet ein Steuerelement). */
   failed: number;
-}
-
-/** Liest den Text des gesamten Dokuments. */
-export async function readDocumentText(): Promise<string> {
-  return Word.run(async (context) => {
-    const body = context.document.body;
-    body.load("text");
-    await context.sync();
-    return body.text;
-  });
 }
 
 /** Lage des Satzanfangs relativ zu einem passenden Satzende (Word.LocationRelation). */

@@ -37,6 +37,10 @@
           Dokument</label
         >
       </fieldset>
+      <label class="option">
+        <input type="checkbox" id="exclude-headings" />
+        Überschriften und Listen ausschließen
+      </label>
       <button type="button" id="analyze" class="primary">Analysieren</button>
 
       <p id="status" class="status" role="status" hidden></p>
@@ -61,8 +65,9 @@
           </button>
         </div>
         <p class="hint">
-          Gilt für das gesamte Dokument (gelb). Sätze, die schon farbig hervorgehoben sind, werden
-          übersprungen. „Entfernen“ nimmt nur die Hervorhebungen dieses Add-ins zurück.
+          Gilt für das gesamte Dokument (gelb), bei aktiver Option ohne Überschriften und Listen.
+          Sätze, die schon farbig hervorgehoben sind, werden übersprungen. „Entfernen“ nimmt nur die
+          Hervorhebungen dieses Add-ins zurück.
         </p>
       </section>
 

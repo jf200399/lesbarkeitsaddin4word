@@ -13,12 +13,14 @@ import {
   type WordCount,
 } from "../analysis";
 import { type Baseline, type Comparison, textStart } from "../analysis/compare";
+import type { ExcludedParagraphs } from "./paragraphs";
 import {
   assessmentLabel,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
+  excludedSummary,
   formulaLines,
   scopeLabel,
   trafficColor,
@@ -279,9 +281,12 @@ function styleSection(
 export function renderResults(
   container: HTMLElement,
   r: AnalysisResult,
-  handlers: ResultHandlers
+  handlers: ResultHandlers,
+  excluded: ExcludedParagraphs | null = null
 ): void {
   container.replaceChildren();
+
+  if (excluded) container.append(h("p", "info", excludedSummary(excluded)));
 
   if (!r.fleschAmstad || !r.wstf1 || !r.lix) {
     container.append(h("p", "notice", "Der Text enthält keine Wörter, die sich auswerten lassen."));
@@ -346,7 +351,9 @@ function baselineInfo(b: Baseline): HTMLElement {
     h(
       "div",
       undefined,
-      `Ausgangswert vom ${formatDateTime(b.createdAt)} · ${scopeLabel(b.scope)} · ${formatNumber(b.words, 0)} Wörter`
+      `Ausgangswert vom ${formatDateTime(b.createdAt)} · ${scopeLabel(b.scope)}` +
+        (b.excludesHeadingsAndLists ? " ohne Überschriften und Listen" : "") +
+        ` · ${formatNumber(b.words, 0)} Wörter`
     ),
     h("div", "baseline-text", `„${b.textStart}“`)
   );
@@ -413,6 +420,19 @@ export function renderComparison(
   } else {
     container.append(baselineInfo(baseline));
     if (comparison) {
+      if (comparison.exclusionChanged) {
+        container.append(
+          h(
+            "p",
+            "notice",
+            "Achtung: Beim Ausgangswert waren Überschriften und Listen " +
+              (baseline.excludesHeadingsAndLists ? "ausgeschlossen" : "eingeschlossen") +
+              ", bei der aktuellen Analyse " +
+              (baseline.excludesHeadingsAndLists ? "eingeschlossen" : "ausgeschlossen") +
+              ". Der Vergleich ist nur bedingt aussagekräftig."
+          )
+        );
+      }
       if (comparison.scopeChanged) {
         container.append(
           h(

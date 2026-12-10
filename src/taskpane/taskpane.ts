@@ -14,6 +14,7 @@ import {
 } from "../analysis/compare";
 import { formatNumber, scopeLabel } from "./format";
 import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
+import type { ExcludedParagraphs } from "./paragraphs";
 import { renderComparison, renderResults } from "./render";
 import { escapeForWordSearch, sentenceSearchCandidates } from "./search";
 import {
@@ -31,6 +32,10 @@ interface LastAnalysis {
   result: AnalysisResult;
   text: string;
   scope: AnalysisScope;
+  fellBackToDocument: boolean;
+  /** Ausgeschlossene Absätze; null, wenn die Option aus war. */
+  excluded: ExcludedParagraphs | null;
+  analyzedAt: Date;
 }
 
 let lastAnalysis: LastAnalysis | null = null;
@@ -60,10 +65,19 @@ function selectedScope(): AnalysisScope {
   return byId<HTMLInputElement>("scope-document").checked ? "document" : "selection";
 }
 
+function excludeHeadingsAndLists(): boolean {
+  return byId<HTMLInputElement>("exclude-headings").checked;
+}
+
 function renderComparisonArea(): void {
   const comparison =
     baseline && lastAnalysis
-      ? compareWithBaseline(baseline, lastAnalysis.result, lastAnalysis.scope)
+      ? compareWithBaseline(
+          baseline,
+          lastAnalysis.result,
+          lastAnalysis.scope,
+          lastAnalysis.excluded !== null
+        )
       : null;
   renderComparison(byId("comparison"), baseline, comparison, lastAnalysis !== null, {
     onSetBaseline: () => void setBaseline(),
@@ -76,14 +90,21 @@ async function analyze(): Promise<void> {
   analyzeButton.disabled = true;
   setStatus("Analysiere …");
   try {
-    const { text, scope, fellBackToDocument } = await readText(selectedScope());
-    const result = analyzeText(text);
-    lastAnalysis = { result, text, scope };
-
-    renderResults(byId("results"), result, {
-      onSentenceClick: (sentence) => void select(sentenceSearchCandidates(sentence), true),
-      onWordClick: (word) => void select([escapeForWordSearch(word)], false),
+    const { text, scope, fellBackToDocument, excluded } = await readText(selectedScope(), {
+      excludeHeadingsAndLists: excludeHeadingsAndLists(),
     });
+    const result = analyzeText(text);
+    lastAnalysis = { result, text, scope, fellBackToDocument, excluded, analyzedAt: new Date() };
+
+    renderResults(
+      byId("results"),
+      result,
+      {
+        onSentenceClick: (sentence) => void select(sentenceSearchCandidates(sentence), true),
+        onWordClick: (word) => void select([escapeForWordSearch(word)], false),
+      },
+      excluded
+    );
     renderComparisonArea();
 
     setStatus(
@@ -120,7 +141,13 @@ async function select(candidates: string[], isSentence: boolean): Promise<void> 
 
 async function setBaseline(): Promise<void> {
   if (!lastAnalysis) return;
-  const newBaseline = createBaseline(lastAnalysis.result, lastAnalysis.scope, lastAnalysis.text);
+  const newBaseline = createBaseline(
+    lastAnalysis.result,
+    lastAnalysis.scope,
+    lastAnalysis.text,
+    new Date(),
+    lastAnalysis.excluded !== null
+  );
   try {
     await saveBaseline(newBaseline);
     baseline = newBaseline;
@@ -189,7 +216,8 @@ async function applyHighlights(): Promise<void> {
   setHighlightButtonsDisabled(true);
   setStatus("Hebe lange Sätze hervor …");
   try {
-    const targets = planHighlights(await readDocumentText(), minWords);
+    const { text } = await readDocumentText({ excludeHeadingsAndLists: excludeHeadingsAndLists() });
+    const targets = planHighlights(text, minWords);
     const outcome = await highlightSentences(targets);
     const problems = outcome.notFound + outcome.failed;
 
