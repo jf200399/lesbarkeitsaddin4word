@@ -504,3 +504,15 @@ export function fogPlBand(value: number): FogPlBand {
 export function fleschBendova(asl: number, asw: number): number {
   return 206.835 - 1.388 * asl - 65.09 * asw;
 }
+
+/*
+ * 18. Flesch nach Oborneva (Russisch) – verified (Roadmap)
+ * Quelle: Оборнева, И. В. (Oborneva, I. V.) (2006): Автоматизированная оценка сложности учебных
+ *         текстов на основе статистических параметров [Automatisierte Bewertung der Schwierigkeit
+ *         von Lehrtexten anhand statistischer Parameter]. Dissertation, Moskau.
+ * F = 206,835 − 1,3 × ASL − 60,1 × ASW. Höher = leichter; begrenzt wird im Sprachprofil (0–100);
+ * Stufen wie Flesch. Achtung: Diese Koeffizienten gelten nur für Russisch (nicht für Italienisch).
+ */
+export function fleschOborneva(asl: number, asw: number): number {
+  return 206.835 - 1.3 * asl - 60.1 * asw;
+}

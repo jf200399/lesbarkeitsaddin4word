@@ -13,7 +13,7 @@
 import type { TrafficLight } from "../formulas";
 
 /** Analysesprachen mit Sprachprofil (angeboten werden nur die freigeschalteten, siehe index.ts). */
-export type LanguageCode = "de" | "en" | "es" | "it" | "nl" | "fr" | "pt" | "pl" | "cs";
+export type LanguageCode = "de" | "en" | "es" | "it" | "nl" | "fr" | "pt" | "pl" | "cs" | "ru";
 
 /** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
 export type UiLanguage = "de" | "en";
@@ -148,6 +148,7 @@ export interface TextRules {
    * „atd.“): Sie beenden einen Satz, wenn danach Leerraum und ein Großbuchstabe folgen.
    * Alle anderen Abkürzungen (vorangestellte Titel und Anreden wie „Dr.“, „Prof.“) beenden nie
    * einen Satz. Als Wort und für die Silben zählen sie weiter wie die übrigen Abkürzungen.
+   * Mehrteilige Schreibweisen mit Leerzeichen sind erlaubt (ru: „т. д.“).
    */
   trailingAbbreviations?: ReadonlySet<string>;
   /** "joins": Apostroph gehört zum Wort (geht’s); "splits": Elision trennt (l’homme = 2 Wörter). */
@@ -160,6 +161,11 @@ export interface TextRules {
   closingQuotes: string;
   /** Zahl mit höchstens 3 Ziffern vor einem Punkt ist eine Ordnungszahl, kein Satzende (de: „am 3. Oktober“). */
   ordinalDot: boolean;
+  /**
+   * Gedankenstrich vor wörtlicher Rede (ru: „Он ушёл. — Куда?“): Nach einem Satzende darf
+   * „—“ oder „–“ mit Leerzeichen vor dem Großbuchstaben des nächsten Satzes stehen.
+   */
+  dialogueDash?: boolean;
 }
 
 /** Listen und Regeln für die Stil-Hinweise. */

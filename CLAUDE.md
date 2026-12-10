@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -41,7 +41,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch, Polnisch, Tschechisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch, Polnisch, Tschechisch, Russisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -372,6 +372,22 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/cs/` (Zählrege
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ání, -ení, -ost, -ace, -ismus in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_CS` (je mit Kasusformen: starost, minulost, budoucnost, přítomnost, mladost, povolání, bydlení, zaměstnání, vzdělání, umění, místnost, radost, společnost, situace, organizace). Füllwörter `FILLER_WORDS_CS` plus „v podstatě“, „v zásadě“, „de facto“, „tak nějak“, „tak říkajíc“. Passiv-Verdacht (`languages/cs-passive.ts`): Form von „být“ (auch verneint) direkt vor Partizip-Kurzform (-án/-en/-ěn/-at/-yt/-it/-ut mit -, -a, -o, -i, -y), dazwischen nur `BETWEEN` (Klitika jsem, jsi …, Adverbien); nach dem Futur (budu, bude …) zählen endungslose Formen auf -t nicht (Infinitiv: „bude pracovat“); Langformen („je otevřený“) zählen nicht; mindestens zwei Buchstaben vor der Endung; ausgenommen jen, ten, den, sen, onen, Substantive (jeden, týden, plán …) und Zustandsformen (spokojen, unaven, ženat, nemocen, vinen, svoboden, bohat …). Hinweis „Passiv mit se wird nicht erkannt.“ (`passiveNote`).
 
+### Russisch (Phase 9 der Roadmap, Profil `ru`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/ru/` (Zählregeln in `README.md`), Test `tests/fixtures-ru.test.ts`; Silbentabelle `tests/syllables-ru.test.ts`, Profil `tests/russian.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch (Oborneva) (`fleschOborneva`) | 206,835 − 1,3 × ASL − 60,1 × ASW, begrenzt auf 0–100 (Rohwert `fleschObornevaRaw`); Stufen wie Flesch | Oborneva (2006), Dissertation, Moskau | verified | ab 60 / 50 bis unter 60 / unter 50 |
+| Hinweiskarte Schulstufe (`schoolGradeRu`) | keine einfache, anerkannte Formel | – | – | – |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-ru.ts`): jeder Vokalbuchstabe (а е ё и о у ы э ю я) eine Silbe; vorher NFC (й, ё aus Kombinationszeichen). Bindestrich-Wörter als Ganzes, 0 Silben erlaubt (в, с, к). Ausnahmeliste `SYLLABLE_EXCEPTIONS_RU` (leer).
+
+**Textregeln:** Apostroph `"joins"`. Anführungszeichen « » „ “ ". Keine Ordnungszahl-Regel. Gedankenstrich vor wörtlicher Rede (`TextRules.dialogueDash`): nach einem Satzende darf „— “ vor dem Großbuchstaben stehen („Он ушёл. — Куда?“ = 2 Sätze); «…», — считает … bleibt ein Satz. Abkürzungen (`ABBREVIATION_WORDS_RU`): проф. 4, г. 2 (README); Vorschlag: Проф. 4, гг. 2, т. д./т.д. 4, т. п./т.п. 6, т. е./т.е. 2, др. 3, пр. 3, см. 2, ср. 2, напр. 3, стр. 3, руб. 2, тыс. 2, млн 4, млрд 4, ул. 3, им. 3, акад. 5, доц. 3, г-н 3, г-жа 3. Nachgestellt (Vorschlag): т. д., т. п., др., пр. (mehrteilige Schreibweisen mit Leerzeichen sind in `trailingAbbreviations` erlaubt).
+
+**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben auf -ние, -ость, -ция, -изм in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_RU` (здание, задание, желание, название, расписание, свидание, внимание, новость, радость, молодость, старость, крепость, станция, полиция – je alle Kasus). Füllwörter `FILLER_WORDS_RU` plus „как бы“, „в принципе“, „на самом деле“, „так сказать“, „в общем“, „в некотором роде“; „очень“ bewusst nicht. Passiv-Verdacht (`languages/ru-passive.ts`): Form von „быть“ direkt vor kurzem Partizip (-ан/-ян/-ен/-ён/-ыт/-ит/-ят/-ут/-ат, ohne Endung oder -а/-о/-ы), dazwischen nur `BETWEEN` (не, бы, уже …); Substantive (план, страна, результат …) und Kurzadjektive (должен, нужен, интересен …) ausgenommen. Hinweis „Passiv mit -ся und Passiv ohne Hilfsverb im Präsens („Дом построен“) werden nicht erkannt.“
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
@@ -401,6 +417,7 @@ src/
     syllables-pt.ts    # Silbenzählung Portugiesisch
     syllables-pl.ts    # Silbenzählung Polnisch
     syllables-cs.ts    # Silbenzählung Tschechisch
+    syllables-ru.ts    # Silbenzählung Russisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -428,6 +445,8 @@ src/
       pl-passive.ts    # Passiv-Heuristik Polnisch
       cs.ts            # Sprachprofil Tschechisch
       cs-passive.ts    # Passiv-Heuristik Tschechisch
+      ru.ts            # Sprachprofil Russisch
+      ru-passive.ts    # Passiv-Heuristik Russisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -486,6 +505,9 @@ tests/
   syllables-cs.test.ts # tschechische Silbentabelle
   czech.test.ts        # tschechisches Profil
   fixtures-cs.test.ts  # tschechische Fixtures (tests/fixtures/cs/)
+  syllables-ru.test.ts # russische Silbentabelle
+  russian.test.ts      # russisches Profil
+  fixtures-ru.test.ts  # russische Fixtures (tests/fixtures/ru/)
   fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml

@@ -118,6 +118,7 @@ function compile(rules: TextRules): CompiledRules {
         "([]" +
         NO_BREAK_SPACE +
         "*)*" +
+        (rules.dialogueDash ? String.raw`(?:[—–]\s+)?` : "") +
         sentenceStart,
       "u"
     ),
@@ -187,7 +188,7 @@ function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRul
   const token = match[0];
   // Nachgestellte Abkürzungen (Aufzählungsende: „usw.“, „etc.“) beenden den Satz, wenn ein
   // Großbuchstabe folgt (das prüft der Aufrufer): „… Birnen usw. Dann …“ = zwei Sätze.
-  if (rules.trailingAbbreviations?.has((token + ".").normalize("NFC"))) return true;
+  if (endsWithTrailingAbbreviation(paragraph.slice(0, dotIndex + 1), rules)) return true;
   if (rules.abbreviations.has(token.toLowerCase())) return false;
   // Übrige Abkürzungen (vorangestellte Titel und Anreden: „Prof.“, „Dr.“) beenden nie einen Satz.
   // Bekannte Grenze: Steht eine solche Abkürzung am echten Satzende („… on Main St. The next day …“),
@@ -201,6 +202,20 @@ function isSentenceEndingDot(paragraph: string, dotIndex: number, rules: TextRul
   }
 
   return true;
+}
+
+/**
+ * Endet der Text (bis einschließlich Punkt) auf eine nachgestellte Abkürzung des Profils?
+ * Davor muss ein Wortanfang stehen (kein Buchstabe, keine Ziffer, kein Punkt).
+ */
+function endsWithTrailingAbbreviation(textUpToDot: string, rules: TextRules): boolean {
+  for (const spelling of rules.trailingAbbreviations ?? []) {
+    const normalized = spelling.normalize("NFC");
+    if (!textUpToDot.endsWith(normalized)) continue;
+    const before = textUpToDot.charAt(textUpToDot.length - normalized.length - 1);
+    if (before === "" || !/[\p{L}\p{N}.]/u.test(before)) return true;
+  }
+  return false;
 }
 
 /** Zerlegt einen Absatz (ohne Zeilenumbrüche) in Satztexte. */

@@ -1,0 +1,58 @@
+{
+  "_info": {
+    "sprache": "Russisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschOborneva": "206.835 - 1.3*ASL - 60.1*ASW, auf 0..100 begrenzt",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 22,
+    "syllables": 47,
+    "letters": 103,
+    "longWords": 4,
+    "polysyllabicWords": 7,
+    "monosyllabicWords": 2,
+    "zeroSyllableWords": 2,
+    "avgSentenceLength": 5.5,
+    "avgSyllablesPerWord": 2.136,
+    "fleschObornevaRaw": 71.29,
+    "fleschOborneva": 71.29,
+    "lix": 23.68,
+    "sentenceWordCounts": [
+      7,
+      6,
+      5,
+      4
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 30,
+    "syllables": 91,
+    "letters": 203,
+    "longWords": 17,
+    "polysyllabicWords": 19,
+    "monosyllabicWords": 4,
+    "zeroSyllableWords": 1,
+    "avgSentenceLength": 7.5,
+    "avgSyllablesPerWord": 3.033,
+    "fleschObornevaRaw": 14.78,
+    "fleschOborneva": 14.78,
+    "lix": 64.17,
+    "sentenceWordCounts": [
+      11,
+      11,
+      5,
+      3
+    ]
+  }
+}
