@@ -1,6 +1,6 @@
 # Test-Fixtures Polnisch (pl)
 
-Diese Dateien gehören nach `tests/fixtures/pl/`. Karten laut Roadmap: Hinweis statt Flesch, FOG-PL (Schwelle unverified), LIX.
+Diese Dateien gehören nach `tests/fixtures/pl/`. Karten laut Roadmap: Hinweis statt Flesch, FOG-PL (verified), LIX.
 
 | Datei | Inhalt |
 |---|---|
@@ -43,7 +43,7 @@ Bei Formeln mit Skala 0–100 steht der ungekürzte Wert im Feld `…Raw`, der b
 - `i` vor Vokal ist kein eigener Silbenkern: `mieszka` = 2, `śniadanie` = 3, `codziennie` = 3.
 - `prof.` vor dem Namen beendet keinen Satz; `r.` (roku) nach einer Zahl und `np.` ebenfalls nicht.
 - `np.` = 1 Wort, Silben nach gesprochener Form „na przykład“ = 3.
-- FOG-PL: „schwer“ = mindestens 4 Silben (Feld `wordsWith4PlusSyllables`).
+- FOG-PL: „schwer“ = mindestens 4 Silben (Feld `wordsWith4PlusSyllables`). Bekannte Abweichung: Original zählt Grundformen und lässt Eigennamen und Konjunktionen weg; hier werden die Wortformen im Text gezählt.
 
 ## Strittige oder auffällige Silbenzahlen
 

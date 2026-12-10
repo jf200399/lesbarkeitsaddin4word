@@ -7,7 +7,7 @@
       "indizes": 0.05
     },
     "formeln": {
-      "fogPL": "0.4*(ASL + 100*Wörter mit >= 4 Silben/Wörter) (Schwelle unverified)",
+      "fogPL": "0.4*(ASL + 100*Wörter mit >= 4 Silben/Wörter) (verified). Bekannte Abweichung: Original zählt Grundformen und lässt Eigennamen und Konjunktionen weg; hier werden die Wortformen im Text gezählt.",
       "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
     }
   },
