@@ -11,11 +11,11 @@ import {
   createBaseline,
   parseBaseline,
 } from "../src/analysis/compare";
-import { initialLanguage } from "../src/analysis/languages";
+import { AVAILABLE_LANGUAGES, initialLanguage } from "../src/analysis/languages";
 import { de } from "../src/analysis/languages/de";
 import { setUiLanguage } from "../src/i18n";
 import { exportMarkdown } from "../src/taskpane/export";
-import { languageLabel } from "../src/taskpane/format";
+import { languageLabel, sortedLanguageCodes } from "../src/taskpane/format";
 import { planHighlights } from "../src/taskpane/highlight";
 import { renderComparison } from "../src/taskpane/render";
 import { fixtures } from "./fixtures/texts";
@@ -142,6 +142,45 @@ describe("Export", () => {
     expect(md).toContain("nicht vergleichen");
     expect(md).not.toContain("| Kennzahl | vorher | jetzt | Differenz |");
     expect(md).toContain("messen nur Satz- und Wortlänge");
+  });
+});
+
+describe("Reihenfolge im Auswahlfeld", () => {
+  afterEach(() => setUiLanguage("de"));
+
+  it("sortiert alphabetisch nach dem Namen in der Oberflächensprache", () => {
+    setUiLanguage("de");
+    expect(sortedLanguageCodes(AVAILABLE_LANGUAGES).map(languageLabel)).toEqual([
+      "Deutsch",
+      "Englisch",
+      "Französisch",
+      "Italienisch",
+      "Niederländisch",
+      "Polnisch",
+      "Portugiesisch",
+      "Russisch",
+      "Spanisch",
+      "Tschechisch",
+    ]);
+    setUiLanguage("en");
+    expect(sortedLanguageCodes(AVAILABLE_LANGUAGES).map(languageLabel)).toEqual([
+      "Czech",
+      "Dutch",
+      "English",
+      "French",
+      "German",
+      "Italian",
+      "Polish",
+      "Portuguese",
+      "Russian",
+      "Spanish",
+    ]);
+  });
+
+  it("ändert die Liste selbst nicht", () => {
+    const codes = [...AVAILABLE_LANGUAGES];
+    sortedLanguageCodes(AVAILABLE_LANGUAGES);
+    expect([...AVAILABLE_LANGUAGES]).toEqual(codes);
   });
 });
 

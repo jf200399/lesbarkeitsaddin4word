@@ -71,6 +71,12 @@ export function languageLabel(code: string): string {
   return isLanguageCode(code) ? localized(getProfile(code).name) : code;
 }
 
+/** Sprachcodes alphabetisch nach ihrem Namen in der Oberflächensprache (für das Auswahlfeld). */
+export function sortedLanguageCodes<T extends string>(codes: readonly T[]): T[] {
+  const collator = new Intl.Collator(t().locale);
+  return [...codes].sort((a, b) => collator.compare(languageLabel(a), languageLabel(b)));
+}
+
 /** Sprachprofil, nach dem ein Ergebnis berechnet wurde. */
 export function profileOf(r: AnalysisResult): LanguageProfile {
   return getProfile(r.language);

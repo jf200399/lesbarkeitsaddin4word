@@ -28,7 +28,7 @@ import {
   setUiLanguage,
   t,
 } from "../i18n";
-import { languageLabel, scopeLabel } from "./format";
+import { languageLabel, scopeLabel, sortedLanguageCodes } from "./format";
 import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
 import type { ExcludedParagraphs } from "./paragraphs";
 import { applyStaticTexts, renderComparison, renderResults } from "./render";
@@ -89,11 +89,11 @@ function selectedLanguage(): LanguageCode {
   return isAvailableLanguage(value) ? value : AVAILABLE_LANGUAGES[0];
 }
 
-/** Füllt das Auswahlfeld mit den verfügbaren Analysesprachen (Namen in der Oberflächensprache). */
+/** Füllt das Auswahlfeld mit den verfügbaren Analysesprachen (Namen in der Oberflächensprache, alphabetisch). */
 function fillLanguageSelect(selected: LanguageCode): void {
   const select = byId<HTMLSelectElement>("analysis-language");
   select.replaceChildren(
-    ...AVAILABLE_LANGUAGES.map((code) => {
+    ...sortedLanguageCodes(AVAILABLE_LANGUAGES).map((code) => {
       const option = document.createElement("option");
       option.value = code;
       option.textContent = languageLabel(code);
