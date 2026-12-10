@@ -1,0 +1,203 @@
+# CLAUDE.md – Lesbarkeits-Add-in für Microsoft Word
+
+## Ziel des Projekts
+
+Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit deutschsprachiger Texte** berechnet und anzeigt – wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
+
+Vorbild ist das Blablameter, aber mit **offengelegten, nachvollziehbaren Formeln**. Jede angezeigte Kennzahl muss im Add-in erklärt werden können (Formel + Rohwerte).
+
+Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release geplant, Verteilung per Sideloading.
+
+## Grundsätze
+
+- **Alles läuft lokal.** Kein Text verlässt das Gerät, keine externen APIs, kein Tracking, keine KI-Dienste.
+- **Deutsch zuerst.** Formeln, Silbenzählung und Satzerkennung sind auf Deutsch ausgelegt. Englisch ist kein Ziel (höchstens später optional).
+- **Transparenz.** Neben jedem Index werden die Rohwerte angezeigt (Sätze, Wörter, Silben, Ø Satzlänge usw.).
+- **Berechnungslogik ist von Office.js getrennt** und als reines TypeScript-Modul testbar (läuft auch in Node ohne Word).
+- UI-Texte und Code-Kommentare auf Deutsch, Bezeichner (Variablen, Funktionen) auf Englisch.
+
+## Technischer Rahmen
+
+- Projekt erzeugt mit dem Yeoman-Generator: `yo office` → „Office Add-in Task Pane project“, **TypeScript**, Anwendung **Word**.
+- **Manifest: XML (add-in only manifest)**, nicht das Unified Manifest (für Word noch Preview).
+- Build: webpack (wie vom Generator vorgegeben), Dev-Server über HTTPS (`npm start`).
+- Tests: **Jest** (oder Vitest) für das Berechnungsmodul.
+- UI: schlichtes HTML/CSS, optional Fluent UI Web Components. Kein schweres Framework nötig; React nur, falls die UI deutlich wächst.
+- Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
+
+## Funktionsumfang
+
+### Version 1 (MVP)
+
+1. **Analysebereich wählen**: Umschalter „Markierung“ / „Gesamtes Dokument“.
+   - Markierung: `context.document.getSelection()` → `.text`
+   - Dokument: `context.document.body` → `.text`
+   - Ist die Markierung leer, automatisch auf das gesamte Dokument zurückfallen und das im UI anzeigen.
+2. **Button „Analysieren“** startet die Berechnung.
+3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
+4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen; Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
+
+### Version 2 (Ausbau, erst nach stabilem MVP)
+
+- **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
+- **Satz-Hervorhebung**: besonders lange/schwere Sätze im Dokument markieren (z. B. Hervorhebungsfarbe oder Kommentar) – mit Funktion zum Entfernen der Markierungen.
+- **„Blabla“-Indikatoren** (Blablameter-ähnlich, eigene Heuristik):
+  - Nominalstil: Anteil Wörter auf `-ung, -heit, -keit, -ität, -ion, -ismus, -nis`
+  - Füllwörter: Anteil aus einer pflegbaren Liste (`eigentlich, quasi, gewissermaßen, durchaus, sozusagen, …`)
+  - Passivkonstruktionen (Heuristik: Form von „werden“ + Partizip II)
+  - Daraus optional ein eigener, dokumentierter „Blabla-Score“ 0–1
+- Export der Ergebnisse (Kopieren als Text/Markdown).
+
+## Kennzahlen und Formeln
+
+Definitionen:
+- **ASL** = Wörter / Sätze (durchschnittliche Satzlänge)
+- **ASW** = Silben / Wörter (durchschnittliche Silben pro Wort)
+
+### 1. Flesch-Lesbarkeitsindex, deutsche Fassung nach Amstad (1978)
+
+```
+FRE_de = 180 − ASL − 58,5 × ASW
+```
+Wert auf 0–100 begrenzen (clamp). Einordnung:
+
+| Wert | Lesbarkeit |
+|---|---|
+| 0–30 | sehr schwer (wissenschaftlich) |
+| 30–50 | schwer |
+| 50–60 | mittelschwer |
+| 60–70 | mittel |
+| 70–80 | mittelleicht |
+| 80–90 | leicht |
+| 90–100 | sehr leicht |
+
+### 2. Erste Wiener Sachtextformel (Bamberger & Vanecek, 1984)
+
+```
+WSTF1 = 0,1935 × MS + 0,1672 × SL + 0,1297 × IW − 0,0327 × ES − 0,875
+```
+- **MS** = Prozentanteil der Wörter mit ≥ 3 Silben
+- **SL** = mittlere Satzlänge in Wörtern (= ASL)
+- **IW** = Prozentanteil der Wörter mit > 6 Buchstaben
+- **ES** = Prozentanteil einsilbiger Wörter
+
+Ergebnis ≈ Schulstufe (4 = sehr leicht, 15 = sehr schwer).
+
+### 3. LIX (Björnsson)
+
+```
+LIX = (Wörter / Sätze) + (lange Wörter × 100 / Wörter)
+```
+Lange Wörter = mehr als 6 Buchstaben. Einordnung: < 40 leicht, 40–50 mittel, 50–60 schwer, > 60 sehr schwer (Fachtext).
+
+Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im Kommentar.
+
+## Textverarbeitung (der schwierige Teil)
+
+### Tokenisierung von Wörtern
+- Wort = Folge von Buchstaben inkl. Umlauten und ß, Bindestrich-Komposita zählen als **ein** Wort („E-Mail-Adresse“).
+- Zahlen, reine Satzzeichen, URLs und E-Mail-Adressen **nicht** als Wörter zählen (konfigurierbar).
+- Unicode-sicher arbeiten: Regex mit `\p{L}` und Flag `u`.
+
+### Satzerkennung
+- Satzende: `.`, `!`, `?`, `…` gefolgt von Leerraum + Großbuchstabe oder Textende; außerdem Absatzumbrüche (`\r`, `\n`) als Satzgrenze (Überschriften, Listenpunkte).
+- **Abkürzungen nicht als Satzende werten**: Liste pflegen, z. B. `z. B., d. h., u. a., usw., bzw., ca., Dr., Prof., Nr., S., vgl., ggf., evtl., inkl., etc., Abs., Art., Hr., Fr.`
+- Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten.
+- Leere Sätze verwerfen.
+
+### Silbenzählung (Deutsch)
+Kombination aus Silbentrennmustern und Vokalgruppen, in `src/analysis/syllables.ts`, Funktion `countSyllables(word: string): number` (rein, ohne Office.js):
+
+1. **Bindestrich-Komposita** („E-Mail-Adresse“) an den Bindestrichen aufteilen und jeden Teil einzeln zählen; die Summe ist die Silbenzahl des Wortes.
+2. **Trennmuster:** Jeden Teil mit dem npm-Paket `hyphen` und den Mustern für die reformierte Rechtschreibung (`hyphen/de-1996`) in Segmente trennen. Synchrone Variante `hyphenateSync`, Trennzeichen weicher Trennstrich `\u00AD`, Option `minWordLength: 1` (Standard ist 5 – dann würden kurze Wörter wie „Eule“ gar nicht getrennt).
+3. **Vokalgruppen pro Segment:** Vokale sind `a e i o u ä ö ü y`. Die Paare `ei, ai, au, eu, äu, ie, aa, ee, oo` zählen als **eine** Gruppe, jeder andere Vokal als eigene Gruppe (also auch in nicht gelisteten Folgen wie `ea`, `oe`: „Thea“ = 2). Jedes Segment zählt mindestens 1.
+4. **Silben** = Summe über alle Segmente.
+5. **Ausnahmeliste** (Map Wort → Silbenzahl, kleingeschrieben) hat Vorrang vor der Berechnung, z. B. „idee“ → 3.
+6. Ergebnisse pro Wort cachen (Map), da Wörter in Texten oft wiederkehren.
+
+Hintergrund: Trennmuster finden Wortfugen und schwierige Fälle zuverlässig (Bier-fla-sche, Mu-se-um), trennen aber keine Einzelbuchstaben am Wortrand ab (Abend, Ofen, Idee) und lassen bewusst manche Trennstellen aus. Die Vokalgruppen-Zählung pro Segment gleicht das aus.
+
+**Testfälle (müssen bestehen; Erwartungswerte nur nach Rücksprache ändern):**
+
+| Wort | Silben |
+|---|---|
+| Haus | 1 |
+| Schreibtisch | 2 |
+| Lesbarkeit | 3 |
+| Abend | 2 |
+| Bierflasche | 3 |
+| Verständlichkeitsindex | 6 |
+| Museum | 3 |
+| Idee | 3 |
+| Ozean | 3 |
+| Eule | 2 |
+| Häuser | 2 |
+| Zeitungsartikel | 5 |
+| Ofen | 2 |
+| Ufer | 2 |
+| Abenteuer | 4 |
+| Kindergarten | 4 |
+| Bundesverfassungsgericht | 7 |
+| Theater | 3 |
+| Poesie | 3 |
+| Familie | 3 |
+| Linie | 2 |
+
+## Projektstruktur (Ziel)
+
+```
+src/
+  analysis/            # reine Logik, kein Office.js
+    tokenize.ts        # Wörter, Sätze
+    syllables.ts       # Silbenzählung
+    formulas.ts        # Amstad, WSTF1, LIX
+    style.ts           # Nominalstil, Füllwörter, Passiv (V2)
+    index.ts           # analyzeText(text): AnalysisResult
+    abbreviations.ts   # Abkürzungsliste
+    fillerWords.ts     # Füllwortliste (V2)
+  taskpane/
+    taskpane.html
+    taskpane.css
+    taskpane.ts        # Office.js: Text holen, analyzeText aufrufen, rendern
+  commands/            # Ribbon-Befehle (vom Generator)
+tests/
+  syllables.test.ts
+  tokenize.test.ts
+  formulas.test.ts
+  fixtures/            # Beispieltexte mit erwarteten Werten
+manifest.xml
+```
+
+`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, lix` sowie Einordnungstexte.
+
+## Arbeitsweise
+
+1. Zuerst `src/analysis/` mit Tests vollständig umsetzen und grün bekommen – ohne Word.
+2. Danach Task Pane anbinden und in Word per `npm start` testen.
+3. Kleine, überprüfbare Schritte. Nach jeder Änderung an der Analyse: `npm test`.
+4. Bei Unsicherheit zu einer Formel oder einem Grenzwert: nachfragen statt raten, und die Quelle im Code angeben.
+
+## Befehle
+
+```bash
+npm install          # Abhängigkeiten
+npm start            # Dev-Server + Word mit Sideloading starten
+npm stop             # Sideloading beenden
+npm run build        # Produktionsbuild
+npm test             # Unit-Tests (Analyse)
+npm run validate     # Manifest prüfen
+npm run lint         # Linting
+```
+
+## Hinweise zu Office.js
+
+- Immer `Word.run(async (context) => { … await context.sync(); })` verwenden; Eigenschaften vor dem Lesen mit `.load("text")` laden.
+- Große Dokumente: Text über `body.text` in einem Rutsch lesen statt Absatz für Absatz synchronisieren.
+- Fehler (z. B. Dokument gesperrt, keine Berechtigung) abfangen und verständlich im Task Pane anzeigen.
+- Für die Satz-Hervorhebung (V2): `body.search()` hat eine Längenbegrenzung des Suchstrings (~255 Zeichen) – lange Sätze ggf. über Absatz-Ranges lokalisieren.
+
+## Nicht-Ziele
+
+- Keine Rechtschreib- oder Grammatikprüfung.
+- Keine automatische Umformulierung von Texten.
+- Keine Cloud-Anbindung, kein Login.

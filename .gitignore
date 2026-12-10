@@ -1,0 +1,11 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+dist/
+lib/
+lib-amd/
+coverage/
+
+# Caches
+.vite/
+.vitest-cache/
+*.log
