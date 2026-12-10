@@ -184,7 +184,11 @@ src/
   taskpane/
     taskpane.html
     taskpane.css
-    taskpane.ts        # Office.js: Text holen, analyzeText aufrufen, rendern
+    taskpane.ts        # Steuerung: Bedienelemente, Analyse, Vergleich
+    word.ts            # einzige Office.js-Schicht: Text lesen, markieren, Einstellungen
+    render.ts          # Anzeige (DOM), Dokumenttext nur per textContent
+    format.ts          # Zahlen-/Formelformatierung (rein, getestet)
+    search.ts          # Suchtexte für body.search (rein, getestet)
   commands/            # Ribbon-Befehle (vom Generator)
 tests/
   syllables.test.ts
@@ -192,6 +196,8 @@ tests/
   formulas.test.ts
   analyze.test.ts
   compare.test.ts
+  taskpane.test.ts     # format.ts, search.ts
+  render.test.ts       # Anzeige mit jsdom
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

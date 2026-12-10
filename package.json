@@ -46,6 +46,7 @@
     "file-loader": "^6.2.0",
     "html-loader": "^5.0.0",
     "html-webpack-plugin": "^5.6.0",
+    "jsdom": "^31.1.0",
     "office-addin-cli": "^2.0.10",
     "office-addin-debugging": "^6.1.2",
     "office-addin-dev-certs": "^2.0.10",

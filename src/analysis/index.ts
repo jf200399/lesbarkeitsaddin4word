@@ -5,8 +5,8 @@
  */
 
 import {
-  FleschRating,
-  Rating,
+  type FleschRating,
+  type Rating,
   fleschAmstad,
   lix,
   wienerSachtextformel1,
@@ -15,7 +15,7 @@ import {
   wienerSachtextformel4,
 } from "./formulas";
 import { countSyllables } from "./syllables";
-import { TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
+import { type TokenizeOptions, countCharacters, countLetters, tokenize } from "./tokenize";
 
 export type { FleschRating, Rating } from "./formulas";
 export type { TokenizeOptions } from "./tokenize";

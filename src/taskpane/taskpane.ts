@@ -1,1 +1,159 @@
-import "./word";
+/*
+ * Steuerung des Task Panes: Bedienelemente verbinden, Text aus Word holen,
+ * analyzeText aufrufen, Ergebnis und Vorher-Nachher-Vergleich anzeigen.
+ */
+
+/* global document, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, console */
+
+import { type AnalysisResult, analyzeText } from "../analysis";
+import {
+  type AnalysisScope,
+  type Baseline,
+  compareWithBaseline,
+  createBaseline,
+} from "../analysis/compare";
+import { scopeLabel } from "./format";
+import { renderComparison, renderResults } from "./render";
+import { escapeForWordSearch, sentenceSearchCandidates } from "./search";
+import { loadBaseline, readText, removeBaseline, saveBaseline, selectFirstMatch } from "./word";
+
+interface LastAnalysis {
+  result: AnalysisResult;
+  text: string;
+  scope: AnalysisScope;
+}
+
+let lastAnalysis: LastAnalysis | null = null;
+let baseline: Baseline | null = null;
+
+function byId<T extends HTMLElement = HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function setStatus(message: string, kind: "info" | "error" = "info"): void {
+  const status = byId("status");
+  status.textContent = message;
+  status.className = `status ${kind}`;
+  status.hidden = message === "";
+}
+
+/** Fehlertext aus Office.js-Fehlern, Promise-Ablehnungen und Sonstigem. */
+function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    return String((error as { message: unknown }).message);
+  }
+  return String(error);
+}
+
+function selectedScope(): AnalysisScope {
+  return byId<HTMLInputElement>("scope-document").checked ? "document" : "selection";
+}
+
+function renderComparisonArea(): void {
+  const comparison =
+    baseline && lastAnalysis
+      ? compareWithBaseline(baseline, lastAnalysis.result, lastAnalysis.scope)
+      : null;
+  renderComparison(byId("comparison"), baseline, comparison, lastAnalysis !== null, {
+    onSetBaseline: () => void setBaseline(),
+    onClearBaseline: () => void clearBaseline(),
+  });
+}
+
+async function analyze(): Promise<void> {
+  const analyzeButton = byId<HTMLButtonElement>("analyze");
+  analyzeButton.disabled = true;
+  setStatus("Analysiere …");
+  try {
+    const { text, scope, fellBackToDocument } = await readText(selectedScope());
+    const result = analyzeText(text);
+    lastAnalysis = { result, text, scope };
+
+    renderResults(byId("results"), result, {
+      onSentenceClick: (sentence) => void select(sentenceSearchCandidates(sentence), true),
+      onWordClick: (word) => void select([escapeForWordSearch(word)], false),
+    });
+    renderComparisonArea();
+
+    setStatus(
+      fellBackToDocument
+        ? "Die Markierung war leer – analysiert wurde das gesamte Dokument."
+        : `Analysiert: ${scopeLabel(scope)}.`
+    );
+  } catch (error) {
+    console.error(error);
+    setStatus(`Der Text konnte nicht gelesen werden: ${errorMessage(error)}`, "error");
+  } finally {
+    analyzeButton.disabled = false;
+  }
+}
+
+/** Markiert die Stelle im Dokument; Sätze mit Groß-/Kleinschreibung, Wörter als ganzes Wort. */
+async function select(candidates: string[], isSentence: boolean): Promise<void> {
+  try {
+    const found = await selectFirstMatch(
+      candidates,
+      isSentence ? { matchCase: true } : { matchCase: false, matchWholeWord: true }
+    );
+    if (!found) {
+      setStatus(
+        "Die Stelle wurde im Dokument nicht gefunden – vielleicht wurde der Text inzwischen geändert. Bitte erneut analysieren.",
+        "error"
+      );
+    }
+  } catch (error) {
+    console.error(error);
+    setStatus(`Die Stelle konnte nicht markiert werden: ${errorMessage(error)}`, "error");
+  }
+}
+
+async function setBaseline(): Promise<void> {
+  if (!lastAnalysis) return;
+  const newBaseline = createBaseline(lastAnalysis.result, lastAnalysis.scope, lastAnalysis.text);
+  try {
+    await saveBaseline(newBaseline);
+    baseline = newBaseline;
+    setStatus("Ausgangswert gemerkt. Er bleibt erhalten, wenn Sie das Dokument speichern.");
+  } catch (error) {
+    // Im Speicher trotzdem merken, damit der Vergleich in dieser Sitzung funktioniert
+    baseline = newBaseline;
+    console.error(error);
+    setStatus(
+      `Ausgangswert gemerkt, konnte aber nicht im Dokument abgelegt werden: ${errorMessage(error)}`,
+      "error"
+    );
+  }
+  renderComparisonArea();
+}
+
+async function clearBaseline(): Promise<void> {
+  baseline = null;
+  try {
+    await removeBaseline();
+    setStatus("Ausgangswert verworfen.");
+  } catch (error) {
+    console.error(error);
+    setStatus(
+      `Ausgangswert verworfen, aber nicht aus dem Dokument entfernt: ${errorMessage(error)}`,
+      "error"
+    );
+  }
+  renderComparisonArea();
+}
+
+Office.onReady((info) => {
+  if (info.host !== Office.HostType.Word) return;
+
+  byId("sideload-msg").hidden = true;
+  byId("app-body").hidden = false;
+  byId("analyze").addEventListener("click", () => void analyze());
+
+  try {
+    baseline = loadBaseline();
+  } catch (error) {
+    console.error(error);
+    baseline = null;
+  }
+  renderComparisonArea();
+});
