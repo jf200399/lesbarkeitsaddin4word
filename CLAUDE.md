@@ -35,7 +35,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
    - Ist die Markierung leer, automatisch auf das gesamte Dokument zurückfallen und das im UI anzeigen.
 2. **Button „Analysieren“** startet die Berechnung.
 3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
-4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen; Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
+4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen (ohne Leerzeichen, wie die Word-Statistik); Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
 
 ### Version 2 (Ausbau, erst nach stabilem MVP)
 
@@ -100,10 +100,11 @@ Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im
 - Unicode-sicher arbeiten: Regex mit `\p{L}` und Flag `u`.
 
 ### Satzerkennung
-- Satzende: `.`, `!`, `?`, `…` gefolgt von Leerraum + Großbuchstabe oder Textende; außerdem Absatzumbrüche (`\r`, `\n`) als Satzgrenze (Überschriften, Listenpunkte).
-- **Abkürzungen nicht als Satzende werten**: Liste pflegen, z. B. `z. B., d. h., u. a., usw., bzw., ca., Dr., Prof., Nr., S., vgl., ggf., evtl., inkl., etc., Abs., Art., Hr., Fr.`
-- Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten.
-- Leere Sätze verwerfen.
+- Satzende: `.`, `!`, `?`, `…` gefolgt von Leerraum + Großbuchstabe oder Textende; außerdem Absatz- und Zeilenumbrüche als Satzgrenze (Überschriften, Listenpunkte). Aus Word kommen dabei `\r` (Absatz), `\v` (manueller Zeilenumbruch), `\f` (Seitenumbruch) und `\u0007` (Tabellenzellen-Ende).
+- Satzende-Zeichen dürfen schließende Anführungszeichen/Klammern folgen; der nächste Satz darf mit einem öffnenden Anführungszeichen beginnen.
+- **Abkürzungen nicht als Satzende werten** (`src/analysis/abbreviations.ts`): Die Liste hat immer Vorrang – endet ein Satz auf eine Abkürzung („… usw. Danach …“), wird er mit dem Folgesatz zusammengezogen. Einzelbuchstaben mit Punkt (Initialen, Teile von „z. B.“) gelten nie als Satzende. Liste pflegen, z. B. `z. B., d. h., u. a., usw., bzw., ca., Dr., Prof., Nr., S., vgl., ggf., evtl., inkl., etc., Abs., Art., Hr., Fr.`
+- Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten. Heuristik: Zahl mit höchstens 3 Ziffern vor dem Punkt = kein Satzende; Jahreszahlen (4 Ziffern, „im Jahr 2024.“) beenden den Satz.
+- Leere Sätze verwerfen; ebenso Sätze ohne gezählte Wörter (z. B. nur eine Zahl oder „***“).
 
 ### Silbenzählung (Deutsch)
 Kombination aus Silbentrennmustern und Vokalgruppen, in `src/analysis/syllables.ts`, Funktion `countSyllables(word: string): number` (rein, ohne Office.js):

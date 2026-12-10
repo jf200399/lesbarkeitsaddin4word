@@ -1,0 +1,164 @@
+/*
+ * Zerlegung deutscher Texte in Sätze und Wörter.
+ * Regeln siehe CLAUDE.md, Abschnitt „Textverarbeitung“.
+ */
+
+import { isAbbreviation } from "./abbreviations";
+
+export interface TokenizeOptions {
+  /** Zahlen („2024“, „3,5“) als Wörter zählen. Standard: false. */
+  countNumbers?: boolean;
+  /** URLs („https://…“, „www.…“) als Wörter zählen. Standard: false. */
+  countUrls?: boolean;
+  /** E-Mail-Adressen als Wörter zählen. Standard: false. */
+  countEmails?: boolean;
+}
+
+export interface Sentence {
+  /** Satztext, ohne führenden/abschließenden Leerraum. */
+  text: string;
+  /** Die gezählten Wörter des Satzes. */
+  words: string[];
+}
+
+/*
+ * Absatz- und Zeilengrenzen. Word liefert in body.text:
+ * \r Absatzende, \v (U+000B) manueller Zeilenumbruch, \f Seiten-/Abschnittsumbruch,
+ * \u0007 Tabellenzellen-Ende. Dazu \n und die Unicode-Trenner U+2028/U+2029.
+ */
+// eslint-disable-next-line no-control-regex -- Steuerzeichen aus Word-Text sind hier gewollt
+const PARAGRAPH_BREAK = /[\r\n\v\f\u0007\u2028\u2029]+/;
+
+/** Satzendezeichen, ggf. gefolgt von schließenden Anführungszeichen/Klammern. */
+const TERMINATOR = /(?:\.{3}|[.!?…])+["'»«“”‘’)\]]*/gu;
+
+/** Nach einem Satzende: Leerraum, optional öffnende Anführungszeichen/Klammern, dann Großbuchstabe. */
+const NEXT_SENTENCE_START = /^\s+["'„‚»«“‘([]*\p{Lu}/u;
+
+/** Token direkt vor einem Punkt: Buchstaben, Ziffern und innere Punkte („z.B“, „24.12“, „usw“). */
+const TOKEN_BEFORE_DOT = /[\p{L}\p{N}.]+$/u;
+
+/*
+ * Ein Token ist (in dieser Vorrangreihenfolge) E-Mail-Adresse, URL, Wort oder Zahl.
+ * - Wort: beginnt mit einem Buchstaben; Bindestrich-Komposita („E-Mail-Adresse“)
+ *   und Apostroph-Formen („geht’s“) bilden ein Wort; Ziffern im Wort sind erlaubt („H2O“).
+ * - Zahl: „2024“, „3,5“, „1.000“.
+ * URLs und E-Mail-Adressen werden als Ganzes erkannt, damit ihre Bestandteile
+ * nicht als Wörter zählen.
+ */
+const TOKEN = new RegExp(
+  [
+    String.raw`(?<email>[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+)`,
+    // URL ohne abschließendes Satzzeichen („Siehe www.example.de.“)
+    String.raw`(?<url>(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]"'»«“”’])`,
+    String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011'’][\p{L}\p{N}]+)*)`,
+    String.raw`(?<number>\p{N}+(?:[.,]\p{N}+)*)`,
+  ].join("|"),
+  "giu"
+);
+
+/** Ordnungszahlen/Datumsteile mit höchstens 3 Ziffern gelten nicht als Satzende („am 3. Oktober“). */
+const MAX_ORDINAL_DIGITS = 3;
+
+/**
+ * Bereinigt Word-spezifische Sonderzeichen und normalisiert Unicode (NFC),
+ * damit zerlegte Umlaute (u + ¨) als ein Buchstabe gelten.
+ */
+function normalize(text: string): string {
+  return (
+    text
+      .normalize("NFC")
+      // eslint-disable-next-line no-control-regex -- bedingter Trennstrich aus Word
+      .replace(/[\u00AD\u001F]/g, "") // bedingter Trennstrich (weich / Word)
+      // eslint-disable-next-line no-control-regex -- geschützter Bindestrich aus Word
+      .replace(/\u001E/g, "-")
+  ); // geschützter Bindestrich in Word
+}
+
+/**
+ * Entscheidet, ob ein einzelner Punkt an Position `dotIndex` ein Satzende ist.
+ * Kein Satzende bei Abkürzungen, Einzelbuchstaben (Initialen, „z. B.“)
+ * und Zahlen mit höchstens 3 Ziffern (Ordnungszahlen, Datumsangaben).
+ */
+function isSentenceEndingDot(paragraph: string, dotIndex: number): boolean {
+  const match = TOKEN_BEFORE_DOT.exec(paragraph.slice(0, dotIndex));
+  if (!match) return true;
+
+  const token = match[0];
+  if (isAbbreviation(token)) return false;
+
+  const lastPart = token.split(".").pop() ?? "";
+  if (/^\p{L}$/u.test(lastPart)) return false;
+  if (/^\p{N}+$/u.test(lastPart) && lastPart.length <= MAX_ORDINAL_DIGITS) return false;
+
+  return true;
+}
+
+/** Zerlegt einen Absatz (ohne Zeilenumbrüche) in Satztexte. */
+function splitParagraph(paragraph: string): string[] {
+  const sentences: string[] = [];
+  let start = 0;
+
+  for (const match of paragraph.matchAll(TERMINATOR)) {
+    const end = match.index + match[0].length;
+    const rest = paragraph.slice(end);
+
+    const followedBySentence = rest.trim() === "" || NEXT_SENTENCE_START.test(rest);
+    if (!followedBySentence) continue;
+
+    if (match[0].startsWith(".") && !match[0].startsWith("..")) {
+      if (!isSentenceEndingDot(paragraph, match.index)) continue;
+    }
+
+    sentences.push(paragraph.slice(start, end));
+    start = end;
+  }
+  sentences.push(paragraph.slice(start));
+
+  return sentences.map((s) => s.trim()).filter((s) => s !== "");
+}
+
+/**
+ * Zerlegt einen Text in Satztexte. Absatz- und Zeilenumbrüche sind immer
+ * Satzgrenzen (Überschriften, Listenpunkte).
+ */
+export function splitSentences(text: string): string[] {
+  return normalize(text).split(PARAGRAPH_BREAK).flatMap(splitParagraph);
+}
+
+/** Liefert die Wörter eines Textes in Textreihenfolge gemäß den Optionen. */
+export function tokenizeWords(text: string, options: TokenizeOptions = {}): string[] {
+  const words: string[] = [];
+  for (const match of normalize(text).matchAll(TOKEN)) {
+    const groups = match.groups ?? {};
+    if (
+      groups.word !== undefined ||
+      (groups.number !== undefined && options.countNumbers) ||
+      (groups.url !== undefined && options.countUrls) ||
+      (groups.email !== undefined && options.countEmails)
+    ) {
+      words.push(match[0]);
+    }
+  }
+  return words;
+}
+
+/**
+ * Zerlegt einen Text in Sätze mit ihren Wörtern.
+ * Sätze ohne gezählte Wörter (z. B. nur „***“ oder eine Zahl) werden verworfen.
+ */
+export function tokenize(text: string, options: TokenizeOptions = {}): Sentence[] {
+  return splitSentences(text)
+    .map((sentence) => ({ text: sentence, words: tokenizeWords(sentence, options) }))
+    .filter((sentence) => sentence.words.length > 0);
+}
+
+/** Anzahl der Buchstaben eines Wortes (ohne Bindestriche, Apostrophe, Ziffern). */
+export function countLetters(word: string): number {
+  return word.match(/\p{L}/gu)?.length ?? 0;
+}
+
+/** Anzahl der Zeichen ohne Leerzeichen (wie die Word-Statistik), ohne Steuerzeichen. */
+export function countCharacters(text: string): number {
+  return Array.from(normalize(text)).filter((ch) => !/[\s\p{Cc}]/u.test(ch)).length;
+}

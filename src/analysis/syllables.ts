@@ -15,10 +15,10 @@
 import { hyphenateSync } from "hyphen/de-1996";
 
 /** Weicher Trennstrich, den `hyphen` an den Trennstellen einfügt. */
-const SOFT_HYPHEN = "­";
+const SOFT_HYPHEN = "\u00AD";
 
-/** Bindestrich-Varianten, an denen Komposita aufgeteilt werden (‐ U+2010, ‑ U+2011). */
-const HYPHEN_SPLIT = /[-‐‑]/;
+/** Bindestrich-Varianten, an denen Komposita aufgeteilt werden: Bindestrich-Minus, U+2010, U+2011. */
+const HYPHEN_SPLIT = /[-\u2010\u2011]/;
 
 const VOWELS = new Set(["a", "e", "i", "o", "u", "ä", "ö", "ü", "y"]);
 
@@ -59,7 +59,9 @@ function countPart(part: string): number {
   const exception = SYLLABLE_EXCEPTIONS.get(part);
   if (exception !== undefined) return exception;
 
-  const segments = hyphenateSync(part, { hyphenChar: SOFT_HYPHEN, minWordLength: 1 }).split(SOFT_HYPHEN);
+  const segments = hyphenateSync(part, { hyphenChar: SOFT_HYPHEN, minWordLength: 1 }).split(
+    SOFT_HYPHEN
+  );
   return segments.reduce((sum, segment) => sum + countVowelGroups(segment), 0);
 }
 
