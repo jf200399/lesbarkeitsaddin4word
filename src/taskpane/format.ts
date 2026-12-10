@@ -150,3 +150,37 @@ export function excludedSummary(excluded: ExcludedParagraphs): string {
     parts.push(countLabel(excluded.listItems, "Listenpunkt", "Listenpunkte"));
   return `Ohne Überschriften und Listen: ${countLabel(total, "Absatz", "Absätze")} ausgeschlossen (${parts.join(", ")}).`;
 }
+
+/** Zeilen der Rohwert-Tabelle (Bezeichnung, Wert) – gemeinsam für Anzeige und Export. */
+export function rawValueRows(r: AnalysisResult): [string, string][] {
+  return [
+    ["Sätze", formatNumber(r.sentences, 0)],
+    ["Wörter", formatNumber(r.words, 0)],
+    ["Silben", formatNumber(r.syllables, 0)],
+    ["Zeichen (ohne Leerzeichen)", formatNumber(r.characters, 0)],
+    ["Ø Wörter pro Satz (ASL)", formatNumber(r.avgSentenceLength, 1)],
+    ["Ø Silben pro Wort (ASW)", formatNumber(r.avgSyllablesPerWord, 2)],
+    [
+      "Wörter mit > 6 Buchstaben (IW)",
+      `${formatNumber(r.longWords, 0)} · ${formatPercent(r.longWordShare)}`,
+    ],
+    [
+      "Wörter mit ≥ 3 Silben (MS)",
+      `${formatNumber(r.polysyllables, 0)} · ${formatPercent(r.polysyllableShare)}`,
+    ],
+    [
+      "Einsilbige Wörter (ES)",
+      `${formatNumber(r.monosyllables, 0)} · ${formatPercent(r.monosyllableShare)}`,
+    ],
+    [
+      "Längster Satz",
+      r.longestSentence ? `${formatNumber(r.longestSentence.words, 0)} Wörter` : "–",
+    ],
+  ];
+}
+
+const TRAFFIC_LABELS: Record<TrafficLight, string> = { green: "grün", yellow: "gelb", red: "rot" };
+
+export function trafficLabel(traffic: TrafficLight): string {
+  return TRAFFIC_LABELS[traffic];
+}

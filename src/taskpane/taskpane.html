@@ -49,6 +49,27 @@
 
       <section id="comparison"></section>
 
+      <section id="export" class="export" hidden>
+        <h2>Ergebnis exportieren</h2>
+        <div class="actions">
+          <button type="button" id="export-markdown" class="secondary">
+            Als Markdown kopieren
+          </button>
+          <button type="button" id="export-text" class="secondary">Als Text kopieren</button>
+        </div>
+        <p class="hint">
+          Kopiert die letzte Analyse in die Zwischenablage, mit Vorher-Nachher-Vergleich, wenn ein
+          Ausgangswert gemerkt ist.
+        </p>
+        <div id="export-fallback" hidden>
+          <p class="hint">
+            Die Zwischenablage ist hier nicht erreichbar. Bitte den Text markieren (Strg+A) und
+            kopieren (Strg+C):
+          </p>
+          <textarea id="export-output" rows="10" readonly></textarea>
+        </div>
+      </section>
+
       <section id="highlight" class="highlight">
         <h2>Lange Sätze hervorheben</h2>
         <label class="threshold">

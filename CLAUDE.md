@@ -62,7 +62,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
   - Sätze über 255 Zeichen: Anfang und Ende getrennt suchen (Ende im selben Absatz, nach dem Anfang) und mit `expandTo` verbinden. Gleiche Sätze werden über die Trefferposition einzeln markiert.
   - Planung rein in `src/taskpane/highlight.ts` (getestet), Word-Zugriff in `word.ts`.
 - **„Blabla“-Indikatoren / Stil-Hinweise** – umgesetzt in `src/analysis/style.ts`, siehe Abschnitt „Stil-Hinweise“ unten.
-- Export der Ergebnisse (Kopieren als Text/Markdown).
+- **Export** (umgesetzt): Buttons „Als Markdown kopieren“ / „Als Text kopieren“ nach einer Analyse. Inhalt: Zeitpunkt, Bereich, ausgeschlossene Absätze, Indizes mit Ampel, Rohwerte, Formeln mit eingesetzten Werten, Ursachen, Stil-Hinweise und – falls ein Ausgangswert gemerkt ist – der Vorher-Nachher-Vergleich. Beide Formate entstehen aus derselben Blockstruktur in `src/taskpane/export.ts` (rein, getestet); Dokumenttext wird im Markdown maskiert. Kopiert wird über `navigator.clipboard`, ersatzweise `execCommand("copy")`; scheitert beides, erscheint der Text in einem Feld zum manuellen Kopieren.
 
 ## Kennzahlen und Formeln
 
@@ -219,6 +219,7 @@ src/
     search.ts          # Suchtexte für body.search (rein, getestet)
     highlight.ts       # Planung der Satz-Hervorhebung (rein, getestet)
     paragraphs.ts      # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
+    export.ts          # Export als Markdown/Text (rein, getestet)
   commands/            # Ribbon-Befehle (vom Generator)
 tests/
   syllables.test.ts
@@ -231,6 +232,7 @@ tests/
   render.test.ts       # Anzeige mit jsdom
   highlight.test.ts
   paragraphs.test.ts
+  export.test.ts
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

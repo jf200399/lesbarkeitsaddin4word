@@ -3,7 +3,7 @@
  * analyzeText aufrufen, Ergebnis und Vorher-Nachher-Vergleich anzeigen.
  */
 
-/* global document, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, console */
+/* global document, Office, HTMLElement, HTMLButtonElement, HTMLInputElement, HTMLTextAreaElement, navigator, console */
 
 import { type AnalysisResult, analyzeText } from "../analysis";
 import {
@@ -12,6 +12,7 @@ import {
   compareWithBaseline,
   createBaseline,
 } from "../analysis/compare";
+import { type ExportInput, exportMarkdown, exportText } from "./export";
 import { formatNumber, scopeLabel } from "./format";
 import { DEFAULT_LONG_SENTENCE_WORDS, planHighlights } from "./highlight";
 import type { ExcludedParagraphs } from "./paragraphs";
@@ -69,16 +70,19 @@ function excludeHeadingsAndLists(): boolean {
   return byId<HTMLInputElement>("exclude-headings").checked;
 }
 
+function currentComparison() {
+  return baseline && lastAnalysis
+    ? compareWithBaseline(
+        baseline,
+        lastAnalysis.result,
+        lastAnalysis.scope,
+        lastAnalysis.excluded !== null
+      )
+    : null;
+}
+
 function renderComparisonArea(): void {
-  const comparison =
-    baseline && lastAnalysis
-      ? compareWithBaseline(
-          baseline,
-          lastAnalysis.result,
-          lastAnalysis.scope,
-          lastAnalysis.excluded !== null
-        )
-      : null;
+  const comparison = currentComparison();
   renderComparison(byId("comparison"), baseline, comparison, lastAnalysis !== null, {
     onSetBaseline: () => void setBaseline(),
     onClearBaseline: () => void clearBaseline(),
@@ -106,6 +110,8 @@ async function analyze(): Promise<void> {
       excluded
     );
     renderComparisonArea();
+    byId("export").hidden = false;
+    byId("export-fallback").hidden = true;
 
     setStatus(
       fellBackToDocument
@@ -257,12 +263,68 @@ async function clearHighlights(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+/** Kopiert über die Clipboard-API, sonst über execCommand; false, wenn beides scheitert. */
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // In manchen Word-Versionen ist die Clipboard-API gesperrt – weiter mit execCommand
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+  }
+}
+
+async function exportResults(format: "markdown" | "text"): Promise<void> {
+  if (!lastAnalysis) return;
+  const input: ExportInput = { ...lastAnalysis, comparison: currentComparison() };
+  const output = format === "markdown" ? exportMarkdown(input) : exportText(input);
+  const label = format === "markdown" ? "Markdown" : "Text";
+
+  const fallback = byId("export-fallback");
+  if (await copyToClipboard(output)) {
+    fallback.hidden = true;
+    setStatus(`Ergebnis als ${label} in die Zwischenablage kopiert.`);
+    return;
+  }
+  const area = byId<HTMLTextAreaElement>("export-output");
+  area.value = output;
+  fallback.hidden = false;
+  area.focus();
+  area.select();
+  setStatus(
+    `Kopieren nicht möglich – der ${label} steht unten zum manuellen Kopieren bereit.`,
+    "error"
+  );
+}
+
 Office.onReady((info) => {
   if (info.host !== Office.HostType.Word) return;
 
   byId("sideload-msg").hidden = true;
   byId("app-body").hidden = false;
   byId("analyze").addEventListener("click", () => void analyze());
+
+  byId("export-markdown").addEventListener("click", () => void exportResults("markdown"));
+  byId("export-text").addEventListener("click", () => void exportResults("text"));
 
   byId<HTMLInputElement>("highlight-min-words").value = String(DEFAULT_LONG_SENTENCE_WORDS);
   byId("highlight-apply").addEventListener("click", () => void applyHighlights());

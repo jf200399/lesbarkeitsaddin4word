@@ -375,6 +375,20 @@ footer {
 
 /* Satz-Hervorhebung */
 
+.export {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.export textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    12px/1.4 Consolas,
+    "Courier New",
+    monospace;
+}
+
 .highlight {
   margin-top: 8px;
   border-top: 1px solid var(--border);

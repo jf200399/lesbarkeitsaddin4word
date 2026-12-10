@@ -22,6 +22,7 @@ import {
   formatPercent,
   excludedSummary,
   formulaLines,
+  rawValueRows,
   scopeLabel,
   trafficColor,
 } from "./format";
@@ -80,30 +81,7 @@ function indexCard(
 }
 
 function rawValuesTable(r: AnalysisResult): HTMLElement {
-  const rows: [string, string][] = [
-    ["Sätze", formatNumber(r.sentences, 0)],
-    ["Wörter", formatNumber(r.words, 0)],
-    ["Silben", formatNumber(r.syllables, 0)],
-    ["Zeichen (ohne Leerzeichen)", formatNumber(r.characters, 0)],
-    ["Ø Wörter pro Satz (ASL)", formatNumber(r.avgSentenceLength, 1)],
-    ["Ø Silben pro Wort (ASW)", formatNumber(r.avgSyllablesPerWord, 2)],
-    [
-      "Wörter mit > 6 Buchstaben (IW)",
-      `${formatNumber(r.longWords, 0)} · ${formatPercent(r.longWordShare)}`,
-    ],
-    [
-      "Wörter mit ≥ 3 Silben (MS)",
-      `${formatNumber(r.polysyllables, 0)} · ${formatPercent(r.polysyllableShare)}`,
-    ],
-    [
-      "Einsilbige Wörter (ES)",
-      `${formatNumber(r.monosyllables, 0)} · ${formatPercent(r.monosyllableShare)}`,
-    ],
-    [
-      "Längster Satz",
-      r.longestSentence ? `${formatNumber(r.longestSentence.words, 0)} Wörter` : "–",
-    ],
-  ];
+  const rows = rawValueRows(r);
   const table = h("table", "raw");
   for (const [label, value] of rows) {
     table.append(h("tr", undefined, h("th", undefined, label), h("td", undefined, value)));
