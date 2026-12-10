@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -40,7 +40,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -272,6 +272,22 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/es/` (Zählrege
 - Füllwörter `FILLER_WORDS_ES` (realmente, básicamente, simplemente, sencillamente, literalmente, prácticamente, totalmente, absolutamente, verdaderamente, francamente, obviamente, evidentemente, ciertamente, definitivamente, digamos) plus „o sea“, „en realidad“; „muy“ bewusst nicht.
 - Passiv-Verdacht (`languages/es-passive.ts`): Form von „ser“ (inkl. era, eras) direkt vor mutmaßlichem Partizip (-ado/-ada/-ido/-ida …, unregelmäßige wie hecho, escrito, envuelto, encubierto – je vier Formen), dazwischen nur Wörter aus `BETWEEN` (no, ya, también, siempre, nunca, sido, Adverbien auf -mente aus der Liste). Nicht als Partizip: Adjektive nach „ser“ (complicado, adecuado, apropiado, privado, sagrado, delicado, educado, divertido, aburrido, atrevido, parecido, honrado, exagerado, desgraciado – je vier Formen) und Substantive wie estado, resultado. „era/eras“ nach la, una, esta, esa, aquella, nueva (und Pluralformen) ist das Substantiv („La era dorada terminó.“ = kein Treffer). Grenzen: Passiv mit „se“ und „estar“ + Partizip zählen nicht; weil das Passiv mit „se“ im Spanischen sehr häufig ist, zeigt der aufgeklappte Passiv-Verdacht den Hinweis „Passiv mit se wird nicht erkannt.“ (`StyleRules.passiveNote`, Klasse `.style-note`).
 
+### Italienisch (Phase 3 der Roadmap, Profil `it`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/it/` (Zählregeln in `README.md`), Test `tests/fixtures-it.test.ts`; Silbentabelle `tests/syllables-it.test.ts`, Profil `tests/italian.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Flesch-Vacca (`fleschVacca`) | 206 − 60 × ASW − ASL, begrenzt auf 0–100; Stufen wie Flesch. Nicht die russischen Oborneva-Koeffizienten | Franchina & Vacca (1986), Linguaggi 3 | verified | ab 60 / 50 bis unter 60 / unter 50 |
+| Gulpease (`gulpease`) | 89 + (300 × Sätze − 10 × Buchstaben) / Wörter, begrenzt auf 0–100; ohne Silben. Einordnung nach Schulbildung (ab 80 Grundschule, 60–80 Mittelschule, 40–60 höhere Schule, unter 40 schwer auch mit höherer Schulbildung), Texte tragen „(Einordnung vorläufig)“ | Lucisano & Piemontese (1988), Scuola e città 39(3) | Formel verified, Interpretationsskala und Ampel **unverified** | vorläufig: ab 60 / 40 bis unter 60 / unter 40 |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-it.ts`): Vokalgruppen. Starke Vokale a, e, o und alle mit Akzent; schwache i, u (y). Benachbarte Vokale = eine Silbe, sobald ein schwacher beteiligt ist (Diphthonge ia, ie, io, iu, ua, ue, uo, ai, ei, oi, au, eu, ui; Triphthonge miei, tuoi); zwei starke nebeneinander = Hiatus (er-ro-ne-a-men-te). i nach c/g vor Vokal ist stumm (spiag-gia, gior-no). Hiatus am betonten schwachen Vokal ohne Akzentzeichen über die Ausnahmeliste `SYLLABLE_EXCEPTIONS_IT` (mio, mia, mie, via, vie, paura, terminologia, tecnologia, energia, polizia, zia … sowie ciao = 1). Apostrophe zählen nicht; elidierte Formen haben so viele Silben wie Vokalgruppen (`l'` = 0, `un'` = 1, `dell'` = 1); 0 Silben sind erlaubt.
+
+**Textregeln:** Apostroph `"splits"`: Elision trennt, das Apostroph bleibt am elidierten Wort, wenn ein Buchstabe folgt (`L'acqua` = `L'` + `acqua`); gilt für alle Profile mit `"splits"`. Anführungszeichen « » “ ” ‘ ’ ". Keine Ordnungszahl-Regel. Abkürzungen (`ABBREVIATION_WORDS_IT`): dott. 3, ecc. 4 (README); Vorschlag, noch zu bestätigen: Dott. 3, dott.ssa/Dott.ssa 4, sig./Sig. 3, sig.ra/Sig.ra 3, prof./Prof. 4, prof.ssa/Prof.ssa 5, avv./Avv. 4, ing./Ing. 4, arch. 4, pag. 3, art. 4, cfr. 3, es. 3.
+
+**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben (auch kleingeschrieben) auf -zione, -sione, -mento, -ità, -ezza, -anza, -enza (auch Plural), Ausnahmen `NOMINAL_EXCEPTIONS_IT`. Füllwörter `FILLER_WORDS_IT` plus „in pratica“, „di fatto“, „per così dire“, „in un certo senso“. Passiv-Verdacht (`languages/it-passive.ts`): Form von „essere“ oder „venire“ direkt vor mutmaßlichem Partizip (-ato/-ito/-uto in vier Formen, unregelmäßige wie fatto, scritto, preso), dazwischen nur Wörter aus `BETWEEN` (non, già, anche, sempre, mai, stato/stata/stati/state, Adverbien aus der Liste); nicht als Partizip: stato …, Substantive (mercato, risultato …), Adjektive (complicato, sposato …). Grenzen: Passiv mit „si“ und „andare“ zählen nicht; Hinweis „Passiv mit si wird nicht erkannt.“ (`passiveNote`).
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
@@ -295,6 +311,7 @@ src/
     syllables.ts       # Silbenzählung
     syllables-en.ts    # Silbenzählung Englisch
     syllables-es.ts    # Silbenzählung Spanisch
+    syllables-it.ts    # Silbenzählung Italienisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -310,6 +327,8 @@ src/
       en-passive.ts    # Passiv-Heuristik Englisch
       es.ts            # Sprachprofil Spanisch
       es-passive.ts    # Passiv-Heuristik Spanisch
+      it.ts            # Sprachprofil Italienisch
+      it-passive.ts    # Passiv-Heuristik Italienisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -350,6 +369,10 @@ tests/
   syllables-es.test.ts # spanische Silbentabelle
   spanish.test.ts      # spanisches Profil: Formeln, INFLESZ, Textregeln, Stil-Hinweise
   fixtures-es.test.ts  # spanische Fixtures (tests/fixtures/es/)
+  syllables-it.test.ts # italienische Silbentabelle
+  italian.test.ts      # italienisches Profil
+  fixtures-it.test.ts  # italienische Fixtures (tests/fixtures/it/)
+  fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

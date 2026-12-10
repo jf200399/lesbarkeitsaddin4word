@@ -13,7 +13,7 @@
 import type { TrafficLight } from "../formulas";
 
 /** Analysesprachen mit Sprachprofil (angeboten werden nur die freigeschalteten, siehe index.ts). */
-export type LanguageCode = "de" | "en" | "es";
+export type LanguageCode = "de" | "en" | "es" | "it";
 
 /** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
 export type UiLanguage = "de" | "en";

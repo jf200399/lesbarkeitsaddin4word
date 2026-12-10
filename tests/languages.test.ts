@@ -40,13 +40,13 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
 }
 
 describe("Register der Analysesprachen", () => {
-  it("bietet Deutsch, Englisch und Spanisch an", () => {
-    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en", "es"]);
+  it("bietet Deutsch, Englisch, Spanisch und Italienisch an", () => {
+    expect(AVAILABLE_LANGUAGES).toEqual(["de", "en", "es", "it"]);
     expect(getProfile("de")).toBe(de);
   });
 
   it("schaltet alle Sprachen mit Profil frei (Fixtures grün)", () => {
-    expect(ALL_LANGUAGES).toEqual(["de", "en", "es"]);
+    expect(ALL_LANGUAGES).toEqual(["de", "en", "es", "it"]);
     expect(isAvailableLanguage("en")).toBe(true);
     expect(isAvailableLanguage("de")).toBe(true);
     expect(isAvailableLanguage("fr")).toBe(false);
@@ -178,10 +178,10 @@ describe("Textregeln aus dem Profil", () => {
     expect(tokenizeWords("Wie geht’s?", {}, de.text)).toEqual(["Wie", "geht’s"]);
     const splits = { ...de.text, apostrophe: "splits" as const };
     expect(tokenizeWords("l’homme et l'acqua", {}, splits)).toEqual([
-      "l",
+      "l’",
       "homme",
       "et",
-      "l",
+      "l'",
       "acqua",
     ]);
   });

@@ -1,0 +1,60 @@
+{
+  "_info": {
+    "sprache": "Italienisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fleschVacca": "206 - 60*ASW - ASL, auf 0..100 begrenzt",
+      "gulpease": "89 + (300*Sätze - 10*Buchstaben)/Wörter",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 32,
+    "syllables": 56,
+    "letters": 123,
+    "longWords": 5,
+    "polysyllabicWords": 7,
+    "monosyllabicWords": 14,
+    "zeroSyllableWords": 1,
+    "avgSentenceLength": 8.0,
+    "avgSyllablesPerWord": 1.75,
+    "fleschVaccaRaw": 93.0,
+    "fleschVacca": 93.0,
+    "gulpease": 88.06,
+    "lix": 23.62,
+    "sentenceWordCounts": [
+      9,
+      8,
+      8,
+      7
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 3,
+    "words": 51,
+    "syllables": 156,
+    "letters": 355,
+    "longWords": 28,
+    "polysyllabicWords": 30,
+    "monosyllabicWords": 16,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 17.0,
+    "avgSyllablesPerWord": 3.059,
+    "fleschVaccaRaw": 5.47,
+    "fleschVacca": 5.47,
+    "gulpease": 37.04,
+    "lix": 71.9,
+    "sentenceWordCounts": [
+      17,
+      15,
+      19
+    ]
+  }
+}

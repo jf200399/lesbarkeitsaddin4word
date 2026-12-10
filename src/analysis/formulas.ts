@@ -318,3 +318,47 @@ export function crawford(sentences: number, words: number, syllables: number): n
   const sp = (syllables * 100) / words;
   return -0.205 * of + 0.049 * sp - 3.407;
 }
+
+/*
+ * 10. Flesch-Vacca (Italienisch)
+ * Quelle: Franchina, Valerio; Vacca, Roberto (1986): Adaptation of Flesch readability index on a
+ *         bilingual text written by the same author both in Italian and English languages.
+ *         Linguaggi 3, S. 47–49.
+ * F = 206 − 60 × ASW − ASL (Original: 206 − 0,6 × Silben je 100 Wörter − Wörter je Satz).
+ * Höher = leichter; begrenzt wird im Sprachprofil (0–100); Stufen wie Flesch.
+ * Achtung: Manche Bibliotheken verwenden für Italienisch fälschlich die russischen
+ * Oborneva-Koeffizienten – nicht übernehmen (Roadmap).
+ */
+export function fleschVacca(asl: number, asw: number): number {
+  return 206 - 60 * asw - asl;
+}
+
+/*
+ * 11. Gulpease (Italienisch)
+ * Quelle: Lucisano, Pietro; Piemontese, Maria Emanuela (1988): GULPEASE: una formula per la
+ *         predizione della difficoltà dei testi in lingua italiana. Scuola e città 39 (3), S. 110–124.
+ * G = 89 + (300 × Sätze − 10 × Buchstaben) / Wörter. Braucht keine Silben. Skala 0–100,
+ * höher = leichter. Buchstaben = nur Buchstaben (keine Apostrophe, Ziffern).
+ * Einordnung nach Schulbildung der Leser (Interpretationsskala, laut Roadmap noch unverified):
+ * unter 80 schwer für Leser mit Grundschulbildung, unter 60 für Leser mit Mittelschulbildung,
+ * unter 40 für Leser mit höherer Schulbildung.
+ */
+export function gulpease(sentences: number, words: number, letters: number): number {
+  return 89 + (300 * sentences - 10 * letters) / words;
+}
+
+/** Stufen der Gulpease-Interpretationsskala, von schwer nach leicht. */
+export type GulpeaseBand =
+  "hardForHighSchool" | "easyForHighSchool" | "easyForMiddleSchool" | "easyForElementary";
+
+const GULPEASE_BANDS: Band<GulpeaseBand>[] = [
+  { min: 0, band: "hardForHighSchool" }, // unter 40: schwer auch mit höherer Schulbildung
+  { min: 40, band: "easyForHighSchool" }, // 40–60: verständlich mit höherer Schulbildung
+  { min: 60, band: "easyForMiddleSchool" }, // 60–80: verständlich mit Mittelschulbildung
+  { min: 80, band: "easyForElementary" }, // ab 80: verständlich mit Grundschulbildung
+];
+
+/** Gulpease-Stufe eines (begrenzten) Wertes. */
+export function gulpeaseBand(value: number): GulpeaseBand {
+  return bandOf(value, GULPEASE_BANDS);
+}

@@ -39,7 +39,8 @@ const TOKEN_BEFORE_DOT = /[\p{L}\p{N}.]+$/u;
  * Ein Token ist (in dieser Vorrangreihenfolge) E-Mail-Adresse, URL, Wort oder Zahl.
  * - Wort: beginnt mit einem Buchstaben; Bindestrich-Komposita („E-Mail-Adresse“) bilden
  *   ein Wort; Ziffern im Wort sind erlaubt („H2O“). Apostroph laut Profil: "joins" →
- *   „geht’s“ ist ein Wort; "splits" → „l’homme“ sind zwei Wörter.
+ *   „geht’s“ ist ein Wort; "splits" → „l’homme“ sind zwei Wörter („l’“ + „homme“): Das
+ *   Apostroph bleibt am elidierten Wort, wenn ein Buchstabe folgt (it: „dell'“, „un'“).
  * - Zahl: „2024“, „3,5“, „1.000“.
  * URLs und E-Mail-Adressen werden als Ganzes erkannt, damit ihre Bestandteile
  * nicht als Wörter zählen.
@@ -49,7 +50,7 @@ const TOKEN_PARTS = {
   // URL ohne abschließendes Satzzeichen („Siehe www.example.de.“)
   url: String.raw`(?<url>(?:https?:\/\/|www\.)\S*[^\s.,;:!?)\]"'»«“”’])`,
   wordJoined: String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011'’][\p{L}\p{N}]+)*)`,
-  wordSplit: String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011][\p{L}\p{N}]+)*)`,
+  wordSplit: String.raw`(?<word>\p{L}[\p{L}\p{N}]*(?:[-\u2010\u2011][\p{L}\p{N}]+)*(?:['’](?=\p{L}))?)`,
   number: String.raw`(?<number>\p{N}+(?:[.,]\p{N}+)*)`,
 };
 
