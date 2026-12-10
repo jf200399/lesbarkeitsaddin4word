@@ -163,6 +163,7 @@ Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im
 ### Satzerkennung
 - Satzende: `.`, `!`, `?`, `…` gefolgt von Leerraum + Großbuchstabe oder Textende; außerdem Absatz- und Zeilenumbrüche als Satzgrenze (Überschriften, Listenpunkte). Aus Word kommen dabei `\r` (Absatz), `\v` (manueller Zeilenumbruch), `\f` (Seitenumbruch) und `\u0007` (Tabellenzellen-Ende).
 - Satzende-Zeichen dürfen schließende Anführungszeichen/Klammern folgen; der nächste Satz darf mit einem öffnenden Anführungszeichen beginnen.
+- Sprachneutral (Phase 0c): Satzanfang ist jeder Großbuchstabe (`\p{Lu}`, also auch Ł, Č, Ř, kyrillisch, griechisch), Wörter bestehen aus `\p{L}`. Geschützte Leerzeichen (U+00A0, U+202F) vor `? ! : ;` stören nicht: Satzende-Zeichen werden unabhängig vom Zeichen davor erkannt, Leerraum zählt nie als Wort oder Zeichen. Zwischen Satzende und schließendem Anführungszeichen sowie nach einem öffnenden Anführungszeichen ist ein geschütztes Leerzeichen erlaubt (« Bonjour ! »), ein normales Leerzeichen dort nicht. Tests in `tests/core.test.ts`.
 - **Abkürzungen nicht als Satzende werten** (`src/analysis/abbreviations.ts`): Die Liste hat immer Vorrang – endet ein Satz auf eine Abkürzung („… usw. Danach …“), wird er mit dem Folgesatz zusammengezogen. Einzelbuchstaben mit Punkt (Initialen, Teile von „z. B.“) gelten nie als Satzende. Liste pflegen, z. B. `z. B., d. h., u. a., usw., bzw., ca., Dr., Prof., Nr., S., vgl., ggf., evtl., inkl., etc., Abs., Art., Hr., Fr.`
 - Ordnungszahlen und Datumsangaben („am 3. Oktober“, „1. Kapitel“) nicht als Satzende werten. Heuristik: Zahl mit höchstens 3 Ziffern vor dem Punkt = kein Satzende; Jahreszahlen (4 Ziffern, „im Jahr 2024.“) beenden den Satz.
 - Leere Sätze verwerfen; ebenso Sätze ohne gezählte Wörter (z. B. nur eine Zahl oder „***“).
@@ -269,6 +270,7 @@ tests/
   i18n.test.ts         # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
   languages.test.ts    # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
   languages-ui.test.ts # „vorläufig“ und Hinweiskarten (Testprofil)
+  core.test.ts         # sprachneutrale Kernlogik: Schriften, geschützte Leerzeichen
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```

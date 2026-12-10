@@ -56,13 +56,23 @@ const TOKEN_PARTS = {
 /** Ordnungszahlen/Datumsteile mit höchstens 3 Ziffern gelten nicht als Satzende („am 3. Oktober“), wenn das Profil es vorsieht. */
 const MAX_ORDINAL_DIGITS = 3;
 
+/*
+ * Geschützte Leerzeichen (U+00A0, U+202F). Französische Typografie setzt sie vor ? ! : ;
+ * und innerhalb von « ». Zwischen Satzende und schließendem bzw. nach öffnendem
+ * Anführungszeichen sind deshalb nur sie erlaubt – ein normales Leerzeichen trennt dort
+ * weiter, damit das öffnende Anführungszeichen des nächsten Satzes nicht am vorigen hängt.
+ * Vor ? und ! brauchen sie keine Sonderregel: Das Satzende-Zeichen wird unabhängig vom
+ * Zeichen davor erkannt, und Leerraum zählt nie als Wort oder Zeichen.
+ */
+const NO_BREAK_SPACE = String.raw`[\u00A0\u202F]`;
+
 /** Zeichen für eine Zeichenklasse in einem regulären Ausdruck maskieren. */
 function charClass(chars: string): string {
   return chars.replace(/[\\\]^[-]/g, (ch) => `\\${ch}`);
 }
 
 interface CompiledRules {
-  /** Satzendezeichen, ggf. gefolgt von schließenden Anführungszeichen/Klammern. */
+  /** Satzendezeichen, ggf. gefolgt von schließenden Anführungszeichen/Klammern (davor ggf. geschütztes Leerzeichen). */
   terminator: RegExp;
   /** Nach einem Satzende: Leerraum, optional öffnende Anführungszeichen/Klammern, dann Satzanfang. */
   nextSentenceStart: RegExp;
@@ -82,11 +92,20 @@ function compile(rules: TextRules): CompiledRules {
     : String.raw`\p{Lu}`;
   const compiled: CompiledRules = {
     terminator: new RegExp(
-      String.raw`(?:\.{3}|[.!?…])+[` + charClass(rules.closingQuotes) + String.raw`)\]]*`,
+      String.raw`(?:\.{3}|[.!?…])+(?:` +
+        NO_BREAK_SPACE +
+        "*[" +
+        charClass(rules.closingQuotes) +
+        String.raw`)\]])*`,
       "gu"
     ),
     nextSentenceStart: new RegExp(
-      String.raw`^\s+[` + charClass(rules.openingQuotes) + "([]*" + sentenceStart,
+      String.raw`^\s+(?:[` +
+        charClass(rules.openingQuotes) +
+        "([]" +
+        NO_BREAK_SPACE +
+        "*)*" +
+        sentenceStart,
       "u"
     ),
     token: new RegExp(
