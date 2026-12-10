@@ -13,7 +13,7 @@
 import type { TrafficLight } from "../formulas";
 
 /** Analysesprachen mit Sprachprofil (angeboten werden nur die freigeschalteten, siehe index.ts). */
-export type LanguageCode = "de" | "en" | "es" | "it" | "nl" | "fr" | "pt";
+export type LanguageCode = "de" | "en" | "es" | "it" | "nl" | "fr" | "pt" | "pl";
 
 /** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
 export type UiLanguage = "de" | "en";
@@ -34,6 +34,8 @@ export interface TextStatistics {
   polysyllables: number;
   /** Einsilbige Wörter. */
   monosyllables: number;
+  /** Wörter mit mindestens 4 Silben (pl: „schwere Wörter“ in FOG-PL). */
+  fourPlusSyllableWords: number;
   /** ASL: Wörter / Sätze. */
   avgSentenceLength: number;
   /** ASW: Silben / Wörter. */

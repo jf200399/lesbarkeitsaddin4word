@@ -1,0 +1,58 @@
+{
+  "_info": {
+    "sprache": "Polnisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "fogPL": "0.4*(ASL + 100*Wörter mit >= 4 Silben/Wörter) (Schwelle unverified)",
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 25,
+    "syllables": 44,
+    "letters": 121,
+    "longWords": 5,
+    "polysyllabicWords": 4,
+    "monosyllabicWords": 6,
+    "zeroSyllableWords": 2,
+    "wordsWith4PlusSyllables": 0,
+    "avgSentenceLength": 6.25,
+    "avgSyllablesPerWord": 1.76,
+    "fogPL": 2.5,
+    "lix": 26.25,
+    "sentenceWordCounts": [
+      7,
+      7,
+      7,
+      4
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 34,
+    "syllables": 105,
+    "letters": 251,
+    "longWords": 21,
+    "polysyllabicWords": 24,
+    "monosyllabicWords": 5,
+    "zeroSyllableWords": 2,
+    "wordsWith4PlusSyllables": 14,
+    "avgSentenceLength": 8.5,
+    "avgSyllablesPerWord": 3.088,
+    "fogPL": 19.87,
+    "lix": 70.26,
+    "sentenceWordCounts": [
+      10,
+      10,
+      9,
+      5
+    ]
+  }
+}

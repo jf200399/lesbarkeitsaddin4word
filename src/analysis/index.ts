@@ -166,6 +166,7 @@ export function analyzeText(
   let longWords = 0;
   let polysyllables = 0;
   let monosyllables = 0;
+  let fourPlusSyllableWords = 0;
   // Map behält die Einfügereihenfolge = Reihenfolge des ersten Vorkommens
   const longWordCounts = new Map<string, LongWordInfo>();
 
@@ -182,6 +183,7 @@ export function analyzeText(
       if (isLong) longWords++;
       if (isPolysyllable) polysyllables++;
       if (wordSyllables === 1) monosyllables++;
+      if (wordSyllables >= 4) fourPlusSyllableWords++;
 
       if (isLong || isPolysyllable) {
         const key = word.toLowerCase();
@@ -218,6 +220,7 @@ export function analyzeText(
     longWords,
     polysyllables,
     monosyllables,
+    fourPlusSyllableWords,
     avgSentenceLength,
     avgSyllablesPerWord,
     longWordShare,

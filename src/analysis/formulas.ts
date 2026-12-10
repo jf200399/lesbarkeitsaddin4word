@@ -450,3 +450,18 @@ const MARTINS_BANDS: Band<MartinsBand>[] = [
 export function martinsBand(value: number): MartinsBand {
   return bandOf(value, MARTINS_BANDS);
 }
+
+/*
+ * 16. FOG-PL (Polnisch) – Schwelle UNVERIFIED (Roadmap)
+ * Gunning-Fog-Index für das Polnische, „schwere Wörter“ = mindestens 4 Silben (statt 3 wie im
+ * Englischen, weil polnische Wörter im Schnitt länger sind).
+ * Quellen: Pisarek, Walery (1969): Jak mierzyć zrozumiałość tekstu? Zeszyty Prasoznawcze 4 (42),
+ *          S. 35–48 (Anpassung des Fog-Index); Broda, Bartosz; Ogrodniczuk, Maciej; Nitoń, Bartłomiej;
+ *          Gruszczyński, Włodzimierz (2014): Measuring Readability of Polish Texts: Baseline
+ *          Experiments. LREC 2014 (FOG-PL in Jasnopis).
+ * Grundlage: Gunning, Robert (1952): The Technique of Clear Writing. New York: McGraw-Hill.
+ * FOG-PL = 0,4 × (ASL + 100 × Wörter mit ≥ 4 Silben / Wörter); ≈ Schuljahre. Niedriger = leichter.
+ */
+export function fogPl(asl: number, words: number, fourPlusSyllableWords: number): number {
+  return 0.4 * (asl + (words === 0 ? 0 : (100 * fourPlusSyllableWords) / words));
+}

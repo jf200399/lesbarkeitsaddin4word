@@ -30,7 +30,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Sprachprofile (Phase 0b der Roadmap)
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (Füllwörter, Nominal-Endungen, Passiv-Heuristik, Erklärtexte).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -41,7 +41,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 
 ### Auswahl der Analysesprache (Phase 0d der Roadmap)
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES` (Deutsch, Englisch, Spanisch, Italienisch, Niederländisch, Französisch, Portugiesisch, Polnisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -340,6 +340,22 @@ Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pt/` (Zählrege
 
 **Passiv mit -se (Verdacht)** (`hasSePassiveHintPt` in `pt-passive.ts`, allgemein `StyleRules.secondaryPassive`, Ergebnis `StyleResult.secondaryPassive`): eigene Zeile unter dem Passiv-Verdacht (Stil-Hinweise, aufklappbar, auch im Export), nicht mit ihm zusammengezählt und nicht im Vorher-Nachher-Vergleich. Treffer: Verb + Bindestrich + „se“ („vendem-se“, „recomenda-se“, „aprovou-se“). Kein Treffer, wenn direkt „de“ folgt („trata-se de“, „precisa-se de“: unbestimmtes Subjekt), und bei typisch reflexiven Verben in allen Formen (Stämme cham-, lembr-, esquec-/esqueç-, sent- (sentar, sentir), levant-, queix-, arrepend-, torn-, encontr-, deit-, vest-, preocup-; dar über eine Formenliste). Die vorangestellte Form („Aqui se vendem casas“) wird nicht erkannt; Hinweis „Passiv mit vorangestelltem se wird nicht erkannt.“
 
+### Polnisch (Phase 7 der Roadmap, Profil `pl`)
+
+Stand: umgesetzt und freigeschaltet. Fixtures in `tests/fixtures/pl/` (Zählregeln in `README.md`), Test `tests/fixtures-pl.test.ts`; Silbentabelle `tests/syllables-pl.test.ts`, Profil `tests/polish.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Hinweiskarte Flesch (`fleschPl`) | keine etablierte Flesch-Anpassung | – | – | – |
+| FOG-PL (`fogPl`) | 0,4 × (ASL + 100 × Wörter mit ≥ 4 Silben / Wörter); „≈ Schuljahr N“; keine Begrenzung. Neue Größe `TextStatistics.fourPlusSyllableWords` | Pisarek (1969), Zeszyty Prasoznawcze 4 (42); Broda u. a. (2014), LREC (Jasnopis) | **unverified** (Schwelle 4 Silben, „vorläufig“) | unter 8 / 8 bis unter 11 / ab 11 |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-pl.ts`): jeder Vokal (a ą e ę i o ó u y) ein Silbenkern, auch nebeneinander (na-u-ka, mu-ze-um); i vor Vokal kein Silbenkern (nie = 1, mie-szka, co-dzien-nie, hi-sto-ria); Vorschlag: au/eu am Wortanfang = eine Silbe (au-to, Eu-ro-pa). Bindestrich-Teile einzeln, 0 Silben erlaubt (w, z). Ausnahmeliste `SYLLABLE_EXCEPTIONS_PL` (leer).
+
+**Textregeln:** Apostroph `"joins"`. Anführungszeichen „ ” « » ". Vorschlag: Ordnungszahl-Regel wie Deutsch (`ordinalDot: true`, „5. rocznica“). Abkürzungen (`ABBREVIATION_WORDS_PL`): prof. 4, r. 2, np. 3 (README); Vorschlag: Prof. 4, Np. 3, dr/Dr 2, mgr 3, inż. 3, ul. 3, nr/Nr 2, tj. 2, tzn. 3, itd. 4, itp. 5, m.in. 5, ok. 3, tys. 3, mln 3, mld 3, godz. 3, wg 2, por. 3, zob. 2, św. 2. Grenze: Abkürzung am Satzende (häufig bei itd., itp.) trennt den Satz nicht.
+
+**Stil-Hinweise (Entwurf):** Nominalstil = Wörter ab 7 Buchstaben auf -anie, -enie, -ość, -acja, -izm/-yzm in allen Fällen (inkl. Gen. Pl. -ań/-eń), Ausnahmen `NOMINAL_EXCEPTIONS_PL` (śniadanie, mieszkanie, pytanie, zadanie, ubranie, jedzenie, wiadomość, przyszłość, przeszłość, wakacje, kolacja, Monate auf -eń, tydzień, pierścień). Füllwörter `FILLER_WORDS_PL` plus „tak naprawdę“, „po prostu“, „w zasadzie“, „w sumie“, „tak jakby“; „bardzo“ bewusst nicht. Passiv-Verdacht (`languages/pl-passive.ts`): Form von „być“, „zostać“ oder „zostawać“ direkt vor mutmaßlichem Passivpartizip (-any/-ony/-ęty/-yty/-uty/-ity/-arty mit -y/-a/-e, Personalform -ani/-eni/-ęci/-yci/-uci/-arci), dazwischen nur `BETWEEN`; Adjektive mit gleicher Endung ausgenommen (zielony, drewniany, święty, zmęczony …). Hinweis „Passiv mit się wird nicht erkannt.“ (`passiveNote`). Eigene Zeile „Unpersönliche Form auf -no/-to (Verdacht)“ (`hasImpersonalHintPl`, `secondaryPassive`): Wörter auf -ano/-ono/-ęto/-yto/-uto/-ito (am Satzanfang auch großgeschrieben), außer rano, siano, piano, ono, łono, zielono, czerwono, słono, szalono, święto, żyto, koryto, kopyto, sito.
+
 ### Stil-Hinweise („Blabla“-Indikatoren)
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich.
@@ -367,6 +383,7 @@ src/
     syllables-nl.ts    # Silbenzählung Niederländisch
     syllables-fr.ts    # Silbenzählung Französisch
     syllables-pt.ts    # Silbenzählung Portugiesisch
+    syllables-pl.ts    # Silbenzählung Polnisch
     formulas.ts        # Amstad, WSTF1, LIX
     style.ts           # Nominalstil, Füllwörter, Passiv (V2)
     index.ts           # analyzeText(text): AnalysisResult
@@ -390,6 +407,8 @@ src/
       fr-passive.ts    # Passiv-Heuristik Französisch
       pt.ts            # Sprachprofil Portugiesisch
       pt-passive.ts    # Passiv-Heuristik Portugiesisch
+      pl.ts            # Sprachprofil Polnisch
+      pl-passive.ts    # Passiv-Heuristik Polnisch
       shared.ts        # gemeinsame Formeln (LIX)
   i18n/
     de.ts              # deutsche UI-Texte; daraus der Typ Messages
@@ -442,12 +461,15 @@ tests/
   syllables-pt.test.ts # portugiesische Silbentabelle
   portuguese.test.ts   # portugiesisches Profil
   fixtures-pt.test.ts  # portugiesische Fixtures (tests/fixtures/pt/)
+  syllables-pl.test.ts # polnische Silbentabelle
+  polish.test.ts       # polnisches Profil
+  fixtures-pl.test.ts  # polnische Fixtures (tests/fixtures/pl/)
   fixture-suite.ts     # gemeinsamer Fixture-Test je Sprache (fixtureSuite)
   fixtures/            # Beispieltexte mit erwarteten Werten
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
+`AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, fourPlusSyllableWords, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
 
 ## Arbeitsweise
 

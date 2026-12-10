@@ -46,7 +46,7 @@ describe("Vorbelegung der Analysesprache", () => {
   });
 
   it("sonst Deutsch", () => {
-    expect(initialLanguage(undefined, "pl")).toBe("de");
+    expect(initialLanguage(undefined, "cs")).toBe("de");
   });
 });
 
