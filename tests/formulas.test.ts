@@ -43,10 +43,22 @@ describe("fleschAmstad", () => {
     expect(fleschAmstad(180 - value, 0).label).toBe(label);
   });
 
-  it("vergibt difficulty 1 für die schwerste und 0 für die leichteste Stufe", () => {
-    expect(fleschAmstad(180, 0).difficulty).toBe(1); // Wert 0
-    expect(fleschAmstad(80, 0).difficulty).toBe(0); // Wert 100
-    expect(fleschAmstad(125, 0).difficulty).toBeCloseTo(4 / 6, 10); // Wert 55 → mittelschwer
+  it.each([
+    [100, "green"],
+    [60, "green"],
+    [59.9, "yellow"],
+    [50, "yellow"],
+    [49.9, "red"],
+    [0, "red"],
+  ])("Ampel: %d → %s (grün ab 60, rot unter 50)", (value, traffic) => {
+    expect(fleschAmstad(180 - value, 0).traffic).toBe(traffic);
+  });
+
+  it("ordnet den angezeigten (gerundeten) Wert ein", () => {
+    // 59,96 wird als „60,0“ angezeigt → grün und „mittel“
+    const result = fleschAmstad(180 - 59.96, 0);
+    expect(result.traffic).toBe("green");
+    expect(result.label).toBe("mittel");
   });
 });
 
@@ -57,7 +69,26 @@ describe("wienerSachtextformel1", () => {
     const result = wienerSachtextformel1(20, 15, 30, 50);
     expect(result.value).toBeCloseTo(7.759, 10);
     expect(result.label).toBe("≈ Schulstufe 8");
-    expect(result.difficulty).toBeNull();
+    expect(result.traffic).toBe("green");
+  });
+
+  // ES = 100 % ergibt −3,27 − 0,875 = −4,145; SL so wählen, dass der gewünschte Wert entsteht
+  const wstfWithValue = (target: number) =>
+    wienerSachtextformel1(0, (target + 4.145) / 0.1672, 0, 100);
+
+  it.each([
+    [7.9, "green"],
+    [8, "yellow"],
+    [10.9, "yellow"],
+    [11, "red"],
+  ])("Ampel: %d → %s (grün unter 8, rot ab 11)", (value, traffic) => {
+    const result = wstfWithValue(value);
+    expect(result.value).toBeCloseTo(value, 10);
+    expect(result.traffic).toBe(traffic);
+  });
+
+  it("ordnet den angezeigten (gerundeten) Wert ein: 7,96 → „8,0“ → gelb", () => {
+    expect(wstfWithValue(7.96).traffic).toBe("yellow");
   });
 });
 
@@ -78,7 +109,7 @@ describe("wienerSachtextformel2–4", () => {
     const result = wienerSachtextformel4(20, 15);
     expect(result.value).toBeCloseTo(7.779, 10);
     expect(result.label).toBe("≈ Schulstufe 8");
-    expect(result.difficulty).toBeNull();
+    expect(result.traffic).toBe("green"); // 7,8 < 8
   });
 });
 
@@ -90,14 +121,15 @@ describe("lix", () => {
   });
 
   it.each([
-    [39.9, "leicht", 0],
-    [40, "mittel", 1 / 3],
-    [50, "schwer", 2 / 3],
-    [59.9, "schwer", 2 / 3],
-    [60, "sehr schwer (Fachtext)", 1],
-  ])("ordnet %d als „%s“ ein", (value, label, difficulty) => {
+    [39.9, "leicht", "green"],
+    [40, "mittel", "yellow"],
+    [49.9, "mittel", "yellow"],
+    [50, "schwer", "red"],
+    [59.9, "schwer", "red"],
+    [60, "sehr schwer (Fachtext)", "red"],
+  ])("ordnet %d als „%s“ / %s ein", (value, label, traffic) => {
     const result = lix(value, 0);
     expect(result.label).toBe(label);
-    expect(result.difficulty).toBeCloseTo(difficulty, 10);
+    expect(result.traffic).toBe(traffic);
   });
 });

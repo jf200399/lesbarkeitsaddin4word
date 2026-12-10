@@ -4,18 +4,17 @@
  * Anteile (MS, IW, ES) werden in Prozent (0–100) übergeben.
  */
 
+/** Ampelfarbe: grün = leicht, gelb = mittel, rot = schwer lesbar (nur Satz- und Wortlänge). */
+export type TrafficLight = "green" | "yellow" | "red";
+
 /** Einordnung eines Indexwertes. */
 export interface Rating {
   /** Berechneter Wert (bei Flesch auf 0–100 begrenzt). */
   value: number;
   /** Einordnung als Text, z. B. „mittelschwer“. */
   label: string;
-  /**
-   * Schwierigkeit 0 (leichteste Stufe) bis 1 (schwerste Stufe), für die farbige Darstellung.
-   * Ergibt sich aus der Position der Stufe in der jeweiligen Tabelle.
-   * null, wenn für den Index keine Stufen festgelegt sind.
-   */
-  difficulty: number | null;
+  /** Ampel für die farbige Darstellung; Grenzwerte siehe CLAUDE.md. */
+  traffic: TrafficLight;
 }
 
 export interface FleschRating extends Rating {
@@ -30,21 +29,46 @@ interface Band {
 }
 
 /**
- * Ordnet einen Wert in Stufen ein. Grenzen sind halboffen: ein Wert genau auf
- * einer Grenze gehört zur Stufe, die dort beginnt.
- * `bands` aufsteigend nach `min` sortiert; `easiestFirst` gibt an, ob die erste Stufe die leichteste ist.
+ * Eingeordnet wird der auf eine Nachkommastelle gerundete Wert – also genau der
+ * angezeigte. Sonst könnte z. B. 7,96 als „8,0“ angezeigt, aber noch grün eingeordnet werden.
  */
-function classify(
-  value: number,
-  bands: Band[],
-  easiestFirst: boolean
-): { label: string; difficulty: number } {
-  let index = 0;
-  for (let i = 0; i < bands.length; i++) {
-    if (value >= bands[i].min) index = i;
+function displayed(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/**
+ * Ordnet einen Wert in Stufen ein. Grenzen sind halboffen: ein Wert genau auf
+ * einer Grenze gehört zur Stufe, die dort beginnt. `bands` aufsteigend nach `min` sortiert.
+ */
+function bandLabel(value: number, bands: Band[]): string {
+  let label = bands[0].label;
+  for (const band of bands) {
+    if (displayed(value) >= band.min) label = band.label;
   }
-  const position = index / (bands.length - 1);
-  return { label: bands[index].label, difficulty: easiestFirst ? position : 1 - position };
+  return label;
+}
+
+/**
+ * Ampel aus zwei Grenzwerten (jeweils halboffen, Grenzwert gehört zur Stufe, die dort beginnt).
+ * `higherIsEasier`: bei Flesch true (höher = leichter), bei WSTF und LIX false.
+ */
+function trafficLight(
+  value: number,
+  yellowFrom: number,
+  redFrom: number,
+  higherIsEasier: boolean
+): TrafficLight {
+  const v = displayed(value);
+  if (higherIsEasier) {
+    // z. B. Flesch: grün ab 60, gelb 50 bis unter 60, rot unter 50
+    if (v >= yellowFrom) return "green";
+    if (v >= redFrom) return "yellow";
+    return "red";
+  }
+  // z. B. LIX: grün unter 40, gelb 40 bis unter 50, rot ab 50
+  if (v < yellowFrom) return "green";
+  if (v < redFrom) return "yellow";
+  return "red";
 }
 
 /*
@@ -52,6 +76,7 @@ function classify(
  * Quelle: Amstad, Toni (1978): Wie verständlich sind unsere Zeitungen?
  *         Dissertation, Universität Zürich.
  * FRE_de = 180 − ASL − 58,5 × ASW, begrenzt auf 0–100. Höher = leichter.
+ * Ampel (Festlegung im Projekt): grün ab 60, gelb 50 bis unter 60, rot unter 50.
  */
 const FLESCH_BANDS: Band[] = [
   { min: 0, label: "sehr schwer (wissenschaftlich)" },
@@ -70,7 +95,12 @@ const FLESCH_BANDS: Band[] = [
 export function fleschAmstad(asl: number, asw: number): FleschRating {
   const unclampedValue = 180 - asl - 58.5 * asw;
   const value = Math.min(100, Math.max(0, unclampedValue));
-  return { value, unclampedValue, ...classify(value, FLESCH_BANDS, false) };
+  return {
+    value,
+    unclampedValue,
+    label: bandLabel(value, FLESCH_BANDS),
+    traffic: trafficLight(value, 60, 50, true),
+  };
 }
 
 /*
@@ -79,8 +109,7 @@ export function fleschAmstad(asl: number, asw: number): FleschRating {
  *         Die Schwierigkeitsstufen von Texten in deutscher Sprache. Wien: Jugend und Volk.
  * WSTF1 = 0,1935 × MS + 0,1672 × SL + 0,1297 × IW − 0,0327 × ES − 0,875
  * Ergebnis ≈ Schulstufe (4 = sehr leicht, 15 = sehr schwer). Höher = schwerer.
- *
- * Farbige Stufen sind noch nicht festgelegt (difficulty = null) – offen, siehe CLAUDE.md.
+ * Ampel (Festlegung im Projekt): grün unter 8, gelb 8 bis unter 11, rot ab 11.
  */
 
 /**
@@ -116,9 +145,16 @@ export function wienerSachtextformel4(ms: number, sl: number): Rating {
   return schoolGrade(0.2744 * ms + 0.2656 * sl - 1.693);
 }
 
-/** Einordnung der Wiener Sachtextformeln als ungefähre Schulstufe, ohne farbige Stufe. */
+/**
+ * Einordnung der Wiener Sachtextformeln als ungefähre Schulstufe.
+ * Die Ampel gilt für alle vier Formeln gleich, angezeigt wird sie nur bei WSTF1.
+ */
 function schoolGrade(value: number): Rating {
-  return { value, label: `≈ Schulstufe ${Math.round(value)}`, difficulty: null };
+  return {
+    value,
+    label: `≈ Schulstufe ${Math.round(value)}`,
+    traffic: trafficLight(value, 8, 11, false),
+  };
 }
 
 /*
@@ -126,6 +162,7 @@ function schoolGrade(value: number): Rating {
  * Quelle: Björnsson, Carl-Hugo (1968): Läsbarhet. Stockholm: Liber.
  * LIX = (Wörter / Sätze) + (lange Wörter × 100 / Wörter), lange Wörter = mehr als 6 Buchstaben.
  * Höher = schwerer.
+ * Ampel (Festlegung im Projekt): grün unter 40, gelb 40 bis unter 50, rot ab 50.
  */
 const LIX_BANDS: Band[] = [
   { min: -Infinity, label: "leicht" },
@@ -140,5 +177,5 @@ const LIX_BANDS: Band[] = [
  */
 export function lix(asl: number, longWordShare: number): Rating {
   const value = asl + longWordShare;
-  return { value, ...classify(value, LIX_BANDS, true) };
+  return { value, label: bandLabel(value, LIX_BANDS), traffic: trafficLight(value, 40, 50, false) };
 }

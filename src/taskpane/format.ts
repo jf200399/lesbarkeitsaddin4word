@@ -3,6 +3,7 @@
  */
 
 import type { AnalysisResult } from "../analysis";
+import type { TrafficLight } from "../analysis/formulas";
 import type { AnalysisScope, Assessment } from "../analysis/compare";
 
 const MINUS = "−";
@@ -56,14 +57,15 @@ export function assessmentLabel(assessment: Assessment): string {
   }
 }
 
-/**
- * Farbe für eine Schwierigkeit von 0 (leicht, grün) bis 1 (schwer, rot);
- * null ergibt ein neutrales Grau (keine Stufen festgelegt).
- */
-export function difficultyColor(difficulty: number | null): string {
-  if (difficulty === null) return "hsl(0, 0%, 60%)";
-  const hue = Math.round(130 * (1 - Math.min(1, Math.max(0, difficulty))));
-  return `hsl(${hue}, 65%, 42%)`;
+/** Ampelfarben (gut unterscheidbar, auch auf weißem Grund). */
+const TRAFFIC_COLORS: Record<TrafficLight, string> = {
+  green: "#107c10",
+  yellow: "#e8b100",
+  red: "#c50f1f",
+};
+
+export function trafficColor(traffic: TrafficLight): string {
+  return TRAFFIC_COLORS[traffic];
 }
 
 export interface FormulaLine {

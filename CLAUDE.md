@@ -105,7 +105,7 @@ WSTF3 = 0,2963 × MS + 0,1905 × SL − 1,1144
 WSTF4 = 0,2744 × MS + 0,2656 × SL − 1,693
 ```
 
-**Offen:** Grenzwerte für eine farbige Einordnung (leicht → schwer) sind noch nicht festgelegt; bis dahin zeigt das Add-in nur „≈ Schulstufe N“ ohne Farbe (`difficulty: null`).
+Anzeige: „≈ Schulstufe N“ plus Ampel (siehe unten).
 
 ### 3. LIX (Björnsson)
 
@@ -113,6 +113,18 @@ WSTF4 = 0,2744 × MS + 0,2656 × SL − 1,693
 LIX = (Wörter / Sätze) + (lange Wörter × 100 / Wörter)
 ```
 Lange Wörter = mehr als 6 Buchstaben. Einordnung: < 40 leicht, 40–50 mittel, 50–60 schwer, > 60 sehr schwer (Fachtext).
+
+### Ampel (Festlegung im Projekt)
+
+Damit die drei Indizes zusammenpassen, gilt für alle eine dreistufige Ampel. Grenzwerte sind halboffen; eingeordnet wird der auf eine Nachkommastelle gerundete, also der angezeigte Wert.
+
+| Index | grün | gelb | rot |
+|---|---|---|---|
+| Flesch (Amstad) – höher ist leichter | ab 60 | 50 bis unter 60 | unter 50 |
+| Wiener Sachtextformel (alle vier) – niedriger ist leichter | unter 8 | 8 bis unter 11 | ab 11 |
+| LIX – niedriger ist leichter | unter 40 | 40 bis unter 50 | ab 50 |
+
+Die Textstufen (z. B. Flesch „mittelschwer“, LIX „sehr schwer (Fachtext)“) bleiben daneben bestehen.
 
 Alle Formeln zentral in `src/analysis/formulas.ts`, jeweils mit Quellenangabe im Kommentar.
 
@@ -202,7 +214,7 @@ tests/
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungstexte; für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `difficulty` 0 (leichteste Stufe) bis 1 (schwerste Stufe).
+`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungstexte; für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `traffic` (`green` / `yellow` / `red`).
 
 ## Arbeitsweise
 

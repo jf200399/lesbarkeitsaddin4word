@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { analyzeText } from "../src/analysis";
 import {
-  difficultyColor,
   formatDelta,
   formatNumber,
   formatPercent,
   formulaLines,
+  trafficColor,
 } from "../src/taskpane/format";
 import {
   WORD_SEARCH_MAX_LENGTH,
@@ -37,10 +37,9 @@ describe("format", () => {
     expect(formatPercent(44.4444)).toBe("44,4 %");
   });
 
-  it("färbt leicht grün, schwer rot und ohne Stufen grau", () => {
-    expect(difficultyColor(0)).toBe("hsl(130, 65%, 42%)");
-    expect(difficultyColor(1)).toBe("hsl(0, 65%, 42%)");
-    expect(difficultyColor(null)).toBe("hsl(0, 0%, 60%)");
+  it("liefert für jede Ampelstufe eine eigene Farbe", () => {
+    const colors = new Set([trafficColor("green"), trafficColor("yellow"), trafficColor("red")]);
+    expect(colors.size).toBe(3);
   });
 
   describe("formulaLines", () => {

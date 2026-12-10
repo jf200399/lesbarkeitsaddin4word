@@ -9,13 +9,13 @@ import { type AnalysisResult, MIN_WORDS_FOR_RELIABLE_INDICES, type Rating } from
 import { type Baseline, type Comparison, textStart } from "../analysis/compare";
 import {
   assessmentLabel,
-  difficultyColor,
   formatDateTime,
   formatDelta,
   formatNumber,
   formatPercent,
   formulaLines,
   scopeLabel,
+  trafficColor,
 } from "./format";
 
 type Child = Node | string | null | undefined | false;
@@ -67,7 +67,7 @@ function indexCard(
     h("div", "card-label", rating.label),
     h("div", "card-explanation", explanation)
   );
-  card.style.borderLeftColor = difficultyColor(rating.difficulty);
+  card.style.borderLeftColor = trafficColor(rating.traffic);
   return card;
 }
 
