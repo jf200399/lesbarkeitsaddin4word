@@ -13,6 +13,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 - **Alles läuft lokal.** Kein Text verlässt das Gerät, keine externen APIs, kein Tracking, keine KI-Dienste.
 - **Deutsch zuerst.** Formeln, Silbenzählung und Satzerkennung sind auf Deutsch ausgelegt. Englisch ist kein Ziel (höchstens später optional).
 - **Transparenz.** Neben jedem Index werden die Rohwerte angezeigt (Sätze, Wörter, Silben, Ø Satzlänge usw.).
+- **Ehrliche Einordnung.** Die Indizes messen nur Satz- und Wortlänge. Das Add-in soll zeigen, wo diese auffällig sind, aber nicht suggerieren, dass ein besserer Wert automatisch einen besseren Text bedeutet. Formulierungen im UI entsprechend vorsichtig wählen (z. B. „längere Sätze als …“ statt „schlechter Text“).
 - **Berechnungslogik ist von Office.js getrennt** und als reines TypeScript-Modul testbar (läuft auch in Node ohne Word).
 - UI-Texte und Code-Kommentare auf Deutsch, Bezeichner (Variablen, Funktionen) auf Englisch.
 
@@ -36,11 +37,24 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release gepl
 2. **Button „Analysieren“** startet die Berechnung.
 3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
 4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen (ohne Leerzeichen, wie die Word-Statistik); Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
+5. **Details-Ansicht** (aufklappbar): WSTF2–4 (siehe unten) und die Formeln mit eingesetzten Rohwerten.
+6. **Hinweis bei kurzen Texten**: Unter 100 Wörtern einen Hinweis anzeigen, dass die Indizes bei kurzen Texten wenig aussagekräftig sind. Die Werte werden trotzdem angezeigt.
+7. **Ursachen-Ansicht**:
+   - die 5 längsten Sätze: Satzanfang + Wortzahl
+   - die 10 häufigsten langen Wörter (≥ 3 Silben **oder** > 6 Buchstaben) mit Häufigkeit
+   - Ein Klick auf einen Eintrag markiert die Stelle im Dokument (`body.search()`, Suchstring max. 255 Zeichen; bei langen Sätzen nur den Satzanfang suchen). Bei mehreren Treffern den ersten markieren.
+8. **Vorher-Nachher-Vergleich**:
+   - Button „Als Ausgangswert merken“ speichert das aktuelle `AnalysisResult` im Speicher und in `Office.context.document.settings` (wird mit dem Dokument gespeichert; `saveAsync()` aufrufen).
+   - Danach zeigt jede Analyse pro Kennzahl **Ausgangswert, aktuellen Wert und Differenz**. Annahme: Wer erneut prüft, kennt weder die früheren Werte noch den früheren Text – der Vergleich muss also für sich allein verständlich sein, nicht nur ein „+3,2“.
+   - Zum Ausgangswert werden mitgespeichert und angezeigt: Datum/Uhrzeit, Analysebereich (Markierung / gesamtes Dokument), Wortzahl und der Textanfang (ca. 80 Zeichen), damit erkennbar ist, worauf sich der Vergleich bezieht.
+   - Weicht der aktuelle Analysebereich vom Bereich des Ausgangswerts ab, einen Hinweis anzeigen („Ausgangswert bezieht sich auf …“).
+   - Farbe nach besser/schlechter nur bei den Indizes: Bei FRE ist **höher** besser, bei WSTF1–4 und LIX ist **niedriger** besser. Rohwerte (Wörter, Sätze usw.) zeigen die Differenz ohne Wertung.
+   - Gespeichert wird ein Versionsfeld mit, damit ein späteres, geändertes Format erkannt wird. Ausgangswert kann verworfen werden.
 
 ### Version 2 (Ausbau, erst nach stabilem MVP)
 
 - **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
-- **Satz-Hervorhebung**: besonders lange/schwere Sätze im Dokument markieren (z. B. Hervorhebungsfarbe oder Kommentar) – mit Funktion zum Entfernen der Markierungen.
+- **Satz-Hervorhebung**: alle besonders langen/schweren Sätze dauerhaft im Dokument markieren, z. B. per Hervorhebungsfarbe oder Kommentar – mit Funktion zum Entfernen der Markierungen. Geht über die Einzelmarkierung per Klick in der Ursachen-Ansicht (V1) hinaus.
 - **„Blabla“-Indikatoren** (Blablameter-ähnlich, eigene Heuristik):
   - Nominalstil: Anteil Wörter auf `-ung, -heit, -keit, -ität, -ion, -ismus, -nis`
   - Füllwörter: Anteil aus einer pflegbaren Liste (`eigentlich, quasi, gewissermaßen, durchaus, sozusagen, …`)
@@ -82,6 +96,14 @@ WSTF1 = 0,1935 × MS + 0,1672 × SL + 0,1297 × IW − 0,0327 × ES − 0,875
 - **ES** = Prozentanteil einsilbiger Wörter
 
 Ergebnis ≈ Schulstufe (4 = sehr leicht, 15 = sehr schwer).
+
+**Weitere Wiener Sachtextformeln** (gleiche Quelle) – nur intern berechnen und in der Details-Ansicht zeigen; WSTF1 bleibt die Hauptformel:
+
+```
+WSTF2 = 0,2007 × MS + 0,1682 × SL + 0,1373 × IW − 2,779
+WSTF3 = 0,2963 × MS + 0,1905 × SL − 1,1144
+WSTF4 = 0,2744 × MS + 0,2656 × SL − 1,693
+```
 
 **Offen:** Grenzwerte für eine farbige Einordnung (leicht → schwer) sind noch nicht festgelegt; bis dahin zeigt das Add-in nur „≈ Schulstufe N“ ohne Farbe (`difficulty: null`).
 
@@ -171,7 +193,7 @@ tests/
 manifest.xml
 ```
 
-`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, lix` sowie Einordnungstexte. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `difficulty` 0 (leichteste Stufe) bis 1 (schwerste Stufe).
+`AnalysisResult` enthält mindestens: `sentences, words, syllables, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, longestSentence, fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix` sowie Einordnungstexte; für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. Indizes sind `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jede Einordnung `difficulty` 0 (leichteste Stufe) bis 1 (schwerste Stufe).
 
 ## Arbeitsweise
 
@@ -197,7 +219,8 @@ npm run lint         # Linting
 - Immer `Word.run(async (context) => { … await context.sync(); })` verwenden; Eigenschaften vor dem Lesen mit `.load("text")` laden.
 - Große Dokumente: Text über `body.text` in einem Rutsch lesen statt Absatz für Absatz synchronisieren.
 - Fehler (z. B. Dokument gesperrt, keine Berechtigung) abfangen und verständlich im Task Pane anzeigen.
-- Für die Satz-Hervorhebung (V2): `body.search()` hat eine Längenbegrenzung des Suchstrings (~255 Zeichen) – lange Sätze ggf. über Absatz-Ranges lokalisieren.
+- Für die Ursachen-Ansicht (V1) und die Satz-Hervorhebung (V2): `body.search()` hat eine Längenbegrenzung des Suchstrings (255 Zeichen) – bei langen Sätzen nur den Satzanfang suchen, ggf. über Absatz-Ranges lokalisieren.
+- Ausgangswert für den Vorher-Nachher-Vergleich: `Office.context.document.settings.set(…)` + `saveAsync()`; die Einstellungen werden erst beim Speichern des Dokuments dauerhaft.
 
 ## Nicht-Ziele
 
