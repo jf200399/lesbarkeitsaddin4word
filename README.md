@@ -6,6 +6,24 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
 
 > Die Indizes messen nur Satz- und Wortlänge. Ein besserer Wert bedeutet nicht automatisch einen besseren Text.
 
+> **Ein Experiment:** Dieses Add-in ist ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft. Einsatz auf eigene Gefahr.
+>
+> Das Add-in liest den Text und ändert ihn nicht. Nur auf ausdrücklichen Klick markiert es lange Sätze gelb (lässt sich mit „Hervorhebungen entfernen“ wieder aufheben) und wählt Fundstellen im Dokument aus. Die gewählte Sprache und ein gemerkter Ausgangswert werden in den Dokumenteinstellungen gespeichert.
+
+## So sieht es aus
+
+![Word unter Windows mit dem Aufgabenbereich Lesbarkeit: ein markierter Märchentext, Flesch 71,9 (leicht)](docs/screenshots/windows-einfacher-text.png)
+
+*Word unter Windows: ein markierter einfacher Text (Märchen). Flesch 71,9, Ampel leicht.*
+
+![Word unter Windows mit dem Aufgabenbereich Lesbarkeit: markierte Artikel des Grundgesetzes, Flesch 47,0 (schwer)](docs/screenshots/windows-schwieriger-text.png)
+
+*Word unter Windows: ein markierter schwieriger Text (Grundgesetz, Art. 1–3). Flesch 47,0, Ampel schwer.*
+
+![Word im Web mit dem Aufgabenbereich Lesbarkeit: gesamtes Dokument ohne Überschriften und Listen](docs/screenshots/web-ganzes-dokument.png)
+
+*Word im Web: das gesamte Dokument, Überschriften und Listen ausgeschlossen.*
+
 ## Funktionen
 
 - **Lesbarkeitsindizes** mit Ampel (leicht / mittel / schwer) und Einordnung, je nach Sprache des Textes:
@@ -70,9 +88,42 @@ Word unter Windows lädt Add-ins aus einem freigegebenen Netzwerkordner. Ein sol
 
 ### Word auf dem Mac
 
-1. Den Ordner `~/Library/Containers/com.microsoft.Word/Data/Documents/wef` öffnen (im Finder: **Gehe zu → Gehe zum Ordner …**). Existiert `wef` nicht, ihn anlegen.
-2. `manifest.xml` hineinkopieren.
-3. Word neu starten. Das Add-in steht dann unter **Start → Add-Ins** (bzw. **Einfügen → Meine Add-Ins**).
+Word auf dem Mac lädt eigene Add-ins aus einem Ordner namens `wef` in seinem Programmordner:
+
+`~/Library/Containers/com.microsoft.Word/Data/Documents/wef`
+
+> Den Ordner `wef` gibt es meist noch nicht. Wer gleich den ganzen Pfad mit `wef` eingibt, bekommt deshalb eine Fehlermeldung. Also erst den Ordner darüber öffnen (Pfad ohne `/wef`) und `wef` dort anlegen. Word muss vorher mindestens einmal gestartet worden sein, sonst fehlt auch dieser Ordner.
+
+Die heruntergeladene `manifest.xml` liegt meist im Ordner **Downloads**. Zwei Wege führen ans Ziel:
+
+**Mit dem Finder**
+
+1. Im Finder **Gehe zu → Gehe zum Ordner …** wählen (oder ⇧⌘G), diesen Pfad *ohne* `wef` eingeben und mit Return bestätigen: `~/Library/Containers/com.microsoft.Word/Data/Documents`
+2. Gibt es darin keinen Ordner `wef`: **Ablage → Neuer Ordner** (⇧⌘N) und ihn `wef` nennen (klein geschrieben).
+3. Den Ordner `wef` öffnen und `manifest.xml` hineinkopieren: in einem zweiten Finder-Fenster unter **Downloads** die Datei auswählen, ⌘C drücken, im Ordner `wef` ⌘V.
+4. Word ganz beenden (⌘Q) und neu starten. Das Add-in steht dann unter **Start → Add-Ins** (bzw. **Einfügen → Meine Add-Ins**).
+
+**Mit dem Terminal**
+
+Das Terminal öffnen: ⌘ + Leertaste drücken, „Terminal“ eingeben, Return. Dann die Befehle einzeln einfügen und jeweils mit Return bestätigen:
+
+```bash
+cd ~/Downloads
+pwd
+ls manifest.xml
+mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
+cp manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
+open ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
+```
+
+- `cd ~/Downloads` wechselt in den Ordner Downloads, in dem der Browser Dateien meist ablegt.
+- `pwd` zeigt, in welchem Ordner man gerade ist (z. B. `/Users/name/Downloads`).
+- `ls manifest.xml` prüft, ob die Datei dort liegt. Meldet es „No such file or directory“, liegt sie woanders oder heißt anders. `open .` öffnet den aktuellen Ordner im Finder, dort sieht man den Namen. Heißt die Datei z. B. `manifest (1).xml`, im nächsten Schritt `cp "manifest (1).xml" ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml` verwenden.
+- `mkdir -p …` legt den Ordner `wef` an; gibt es ihn schon, passiert nichts.
+- `cp …` kopiert die Datei hinein.
+- `open …` zeigt den Ordner `wef` im Finder; dort sollte jetzt `manifest.xml` liegen.
+
+Fragt macOS, ob das Terminal auf den Ordner Downloads oder auf Daten anderer Apps zugreifen darf, mit **Erlauben** bestätigen. Danach Word ganz beenden (⌘Q) und neu starten.
 
 ### Für eine ganze Organisation
 
@@ -112,3 +163,9 @@ npm run build    # Produktionsbuild nach dist/
 Die Berechnung (`src/analysis/`) ist reines TypeScript ohne Office.js und lässt sich ohne Word testen. Jede Analysesprache ist ein Sprachprofil in `src/analysis/languages/`, geprüft gegen Beispieltexte mit Referenzwerten in `tests/fixtures/`. Die Anbindung an Word steckt in `src/taskpane/word.ts`, die Oberflächentexte stehen in `src/i18n/`. Projektregeln und Details zu allen Formeln: [CLAUDE.md](CLAUDE.md); Ausbau der Sprachen: [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md).
 
 **Veröffentlichung:** Jeder Push auf `main` startet den Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Er führt Tests, Linting und Typprüfung aus, baut das Add-in und veröffentlicht `dist/` auf GitHub Pages. Die Seiten dort erzeugt `npm run build` aus dem Code (`src/site/`): eine Startseite auf Deutsch und Englisch, die den Nutzerteil dieser README wiederholt (Text in `src/site/start.ts`, bei Änderungen mitpflegen), und je Analysesprache eine Seite mit Formeln, Zählregeln, Abkürzungen, allen Wortlisten der Stil-Hinweise und den Testtexten samt Referenzwerten. Schlägt ein Schritt fehl, bleibt die bisherige Version online. Die Adresse für den Produktionsbuild steht in `webpack.config.js` (`urlProd`).
+
+---
+
+Ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft; Einsatz auf eigene Gefahr. Das Add-in ändert keine Texte.
+
+[Impressum](https://www.teamworkblog.de/p/impressum.html) (Teamworkblog)

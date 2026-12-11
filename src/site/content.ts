@@ -9,6 +9,7 @@
 import type { LanguageCode, LocalizedText, UiLanguage } from "../analysis/languages/types";
 
 export const REPO_URL = "https://github.com/jf200399/lesbarkeitsaddin4word";
+export const IMPRESSUM_URL = "https://www.teamworkblog.de/p/impressum.html";
 
 /** Feste Texte der Seiten (Navigation, Überschriften, Tabellenköpfe). */
 export const UI = {
@@ -155,7 +156,7 @@ export const UI = {
     indicesCol: "Indizes",
     inDetails: "in den Details",
     preliminary: "vorläufig",
-    footer: `Quellcode auf <a href="${REPO_URL}">GitHub</a>.`,
+    footer: `Ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft; Einsatz auf eigene Gefahr. Das Add-in ändert keine Texte.<br />Quellcode auf <a href="${REPO_URL}">GitHub</a> · <a href="${IMPRESSUM_URL}">Impressum</a> (Teamworkblog)`,
   },
   en: {
     locale: "en-US",
@@ -299,7 +300,7 @@ export const UI = {
     indicesCol: "Indices",
     inDetails: "in the details",
     preliminary: "preliminary",
-    footer: `Source code on <a href="${REPO_URL}">GitHub</a>.`,
+    footer: `A test meant to show what is possible with AI. The software has not been reviewed by humans; use at your own risk. The add-in does not change any text.<br />Source code on <a href="${REPO_URL}">GitHub</a> · <a href="${IMPRESSUM_URL}" hreflang="de">Legal notice (Impressum)</a> (Teamworkblog, in German)`,
   },
 } as const;
 

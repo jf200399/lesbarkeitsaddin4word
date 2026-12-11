@@ -16,6 +16,16 @@ function de({ root, languageTable }: StartParts): string {
 <p>Das Add-in berechnet die Lesbarkeit eines Textes, für das ganze Dokument oder nur für die Markierung. Es zeigt, wo Sätze oder Wörter auffällig lang sind. Jede Kennzahl ist mit Formel und Rohwerten nachvollziehbar.</p>
 <p><strong>Alles läuft lokal.</strong> Der Text verlässt den Rechner nicht: kein Server, keine KI-Dienste, kein Tracking. Von dieser Seite werden nur die Programmdateien des Add-ins geladen.</p>
 <div class="note"><p>Die Indizes messen nur Satz- und Wortlänge. Ein besserer Wert bedeutet nicht automatisch einen besseren Text.</p></div>
+<div class="note"><p><strong>Ein Experiment:</strong> Dieses Add-in ist ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft. Einsatz auf eigene Gefahr.</p>
+<p>Das Add-in liest den Text und ändert ihn nicht. Nur auf ausdrücklichen Klick markiert es lange Sätze gelb (lässt sich mit „Hervorhebungen entfernen“ wieder aufheben) und wählt Fundstellen im Dokument aus. Die gewählte Sprache und ein gemerkter Ausgangswert werden in den Dokumenteinstellungen gespeichert.</p></div>
+
+<h2 id="screenshots">So sieht es aus</h2>
+<figure><img src="${root}screenshots/windows-einfacher-text.png" alt="Word unter Windows mit dem Aufgabenbereich Lesbarkeit: ein markierter Märchentext, Flesch 71,9 (leicht), Wiener Sachtextformel 4,7, LIX 43,5" width="1011" height="880" loading="lazy" />
+<figcaption>Word unter Windows: ein markierter einfacher Text (Märchen). Flesch 71,9, Ampel leicht.</figcaption></figure>
+<figure><img src="${root}screenshots/windows-schwieriger-text.png" alt="Word unter Windows mit dem Aufgabenbereich Lesbarkeit: markierte Artikel des Grundgesetzes, Flesch 47,0 (schwer), Wiener Sachtextformel 9,4, LIX 48,1" width="1013" height="878" loading="lazy" />
+<figcaption>Word unter Windows: ein markierter schwieriger Text (Grundgesetz, Art. 1–3). Flesch 47,0, Ampel schwer.</figcaption></figure>
+<figure><img src="${root}screenshots/web-ganzes-dokument.png" alt="Word im Web mit dem Aufgabenbereich Lesbarkeit: gesamtes Dokument ohne Überschriften und Listen, 3 Absätze ausgeschlossen" width="1052" height="742" loading="lazy" />
+<figcaption>Word im Web: das gesamte Dokument, Überschriften und Listen ausgeschlossen.</figcaption></figure>
 
 <h2 id="installation">Installation</h2>
 <p>Voraussetzung ist Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere Versionen wie Word 2016 ohne Abonnement werden nicht unterstützt.</p>
@@ -40,11 +50,36 @@ function de({ root, languageTable }: StartParts): string {
 </ol>
 
 <h3 id="mac">Word auf dem Mac</h3>
+<p>Word auf dem Mac lädt eigene Add-ins aus einem Ordner namens <code>wef</code> in seinem Programmordner:</p>
+<p><code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></p>
+<div class="note"><p>Den Ordner <code>wef</code> gibt es meist noch nicht. Wer gleich den ganzen Pfad mit <code>wef</code> eingibt, bekommt deshalb eine Fehlermeldung. Also erst den Ordner darüber öffnen (Pfad ohne <code>/wef</code>) und <code>wef</code> dort anlegen. Word muss vorher mindestens einmal gestartet worden sein, sonst fehlt auch dieser Ordner.</p></div>
+<p>Die heruntergeladene <code>manifest.xml</code> liegt meist im Ordner <strong>Downloads</strong>. Zwei Wege führen ans Ziel:</p>
+
+<h4>Mit dem Finder</h4>
 <ol>
-  <li>Im Finder <strong>Gehe zu → Gehe zum Ordner …</strong> wählen und <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> öffnen. Gibt es den Ordner <code>wef</code> nicht, ihn anlegen.</li>
-  <li><code>manifest.xml</code> hineinkopieren.</li>
-  <li>Word neu starten. Das Add-in steht dann unter <strong>Start → Add-Ins</strong> (bzw. <strong>Einfügen → Meine Add-Ins</strong>).</li>
+  <li>Im Finder <strong>Gehe zu → Gehe zum Ordner …</strong> wählen (oder <kbd>⇧⌘G</kbd>), diesen Pfad <em>ohne</em> <code>wef</code> eingeben und mit Return bestätigen:<br /><code>~/Library/Containers/com.microsoft.Word/Data/Documents</code></li>
+  <li>Gibt es darin keinen Ordner <code>wef</code>: <strong>Ablage → Neuer Ordner</strong> (<kbd>⇧⌘N</kbd>) und ihn <code>wef</code> nennen (klein geschrieben).</li>
+  <li>Den Ordner <code>wef</code> öffnen und <code>manifest.xml</code> hineinkopieren: in einem zweiten Finder-Fenster unter <strong>Downloads</strong> die Datei auswählen, <kbd>⌘C</kbd> drücken, im Ordner <code>wef</code> <kbd>⌘V</kbd>.</li>
+  <li>Word ganz beenden (<kbd>⌘Q</kbd>) und neu starten. Das Add-in steht dann unter <strong>Start → Add-Ins</strong> (bzw. <strong>Einfügen → Meine Add-Ins</strong>).</li>
 </ol>
+
+<h4>Mit dem Terminal</h4>
+<p>Das Terminal öffnen: <kbd>⌘</kbd> + Leertaste drücken, „Terminal“ eingeben, Return. Dann die Befehle einzeln einfügen und jeweils mit Return bestätigen:</p>
+<pre><code>cd ~/Downloads
+pwd
+ls manifest.xml
+mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
+cp manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
+open ~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></pre>
+<ul>
+  <li><code>cd ~/Downloads</code> wechselt in den Ordner Downloads, in dem der Browser Dateien meist ablegt.</li>
+  <li><code>pwd</code> zeigt, in welchem Ordner man gerade ist (z. B. <code>/Users/name/Downloads</code>).</li>
+  <li><code>ls manifest.xml</code> prüft, ob die Datei dort liegt. Meldet es „No such file or directory“, liegt sie woanders oder heißt anders. <code>open .</code> öffnet den aktuellen Ordner im Finder, dort sieht man den Namen. Heißt die Datei z. B. <code>manifest (1).xml</code>, im nächsten Schritt <code>cp "manifest (1).xml" ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml</code> verwenden.</li>
+  <li><code>mkdir -p …</code> legt den Ordner <code>wef</code> an; gibt es ihn schon, passiert nichts.</li>
+  <li><code>cp …</code> kopiert die Datei hinein.</li>
+  <li><code>open …</code> zeigt den Ordner <code>wef</code> im Finder; dort sollte jetzt <code>manifest.xml</code> liegen.</li>
+</ul>
+<p>Fragt macOS, ob das Terminal auf den Ordner Downloads oder auf Daten anderer Apps zugreifen darf, mit <strong>Erlauben</strong> bestätigen. Danach Word ganz beenden (<kbd>⌘Q</kbd>) und neu starten.</p>
 
 <h3 id="web">Word im Web</h3>
 <ol>
@@ -106,6 +141,17 @@ function en({ root, languageTable }: StartParts): string {
 <p>The add-in computes the readability of a text, for the whole document or only for the selection. It shows where sentences or words are noticeably long. Every figure can be traced back to its formula and raw values.</p>
 <p><strong>Everything runs locally.</strong> The text never leaves your computer: no server, no AI services, no tracking. Only the add-in's program files are loaded from this site.</p>
 <div class="note"><p>The indices measure only sentence and word length. A better value does not automatically mean a better text.</p></div>
+<div class="note"><p><strong>An experiment:</strong> this add-in is a test meant to show what is possible with AI. The software has not been reviewed by humans. Use at your own risk.</p>
+<p>The add-in reads the text and does not change it. Only when you explicitly click for it does it highlight long sentences in yellow (removable with “Remove highlights”) and select passages in the document. The chosen language and a saved baseline are stored in the document settings.</p></div>
+
+<h2 id="screenshots">What it looks like</h2>
+<p>The screenshots show the German interface.</p>
+<figure><img src="${root}screenshots/windows-einfacher-text.png" alt="Word on Windows with the Readability task pane: a selected fairy-tale text, Flesch 71.9 (easy), Wiener Sachtextformel 4.7, LIX 43.5" width="1011" height="880" loading="lazy" />
+<figcaption>Word on Windows: a selected easy text (fairy tale). Flesch 71.9, traffic light easy.</figcaption></figure>
+<figure><img src="${root}screenshots/windows-schwieriger-text.png" alt="Word on Windows with the Readability task pane: selected articles of the German Basic Law, Flesch 47.0 (hard), Wiener Sachtextformel 9.4, LIX 48.1" width="1013" height="878" loading="lazy" />
+<figcaption>Word on Windows: a selected difficult text (German Basic Law, Art. 1–3). Flesch 47.0, traffic light hard.</figcaption></figure>
+<figure><img src="${root}screenshots/web-ganzes-dokument.png" alt="Word on the web with the Readability task pane: entire document without headings and lists, 3 paragraphs excluded" width="1052" height="742" loading="lazy" />
+<figcaption>Word on the web: the entire document, headings and lists excluded.</figcaption></figure>
 
 <h2 id="installation">Installation</h2>
 <p>You need Word for Microsoft 365 (Windows or Mac) or Word on the web. Older versions such as Word 2016 without a subscription are not supported.</p>
@@ -130,11 +176,36 @@ function en({ root, languageTable }: StartParts): string {
 </ol>
 
 <h3 id="mac">Word on a Mac</h3>
+<p>Word on a Mac loads custom add-ins from a folder named <code>wef</code> in its program folder:</p>
+<p><code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></p>
+<div class="note"><p>The folder <code>wef</code> usually does not exist yet. If you enter the full path including <code>wef</code> right away, you get an error. So first open the folder above it (the path without <code>/wef</code>) and create <code>wef</code> there. Word must have been started at least once; otherwise that folder is missing too.</p></div>
+<p>The downloaded <code>manifest.xml</code> is usually in the <strong>Downloads</strong> folder. There are two ways:</p>
+
+<h4>With the Finder</h4>
 <ol>
-  <li>In the Finder choose <strong>Go → Go to Folder …</strong> and open <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code>. If the folder <code>wef</code> does not exist, create it.</li>
-  <li>Copy <code>manifest.xml</code> into it.</li>
-  <li>Restart Word. The add-in is then under <strong>Home → Add-ins</strong> (or <strong>Insert → My Add-ins</strong>).</li>
+  <li>In the Finder choose <strong>Go → Go to Folder …</strong> (or <kbd>⇧⌘G</kbd>), enter this path <em>without</em> <code>wef</code> and press Return:<br /><code>~/Library/Containers/com.microsoft.Word/Data/Documents</code></li>
+  <li>If there is no folder <code>wef</code> in it: <strong>File → New Folder</strong> (<kbd>⇧⌘N</kbd>) and name it <code>wef</code> (lower case).</li>
+  <li>Open the folder <code>wef</code> and copy <code>manifest.xml</code> into it: in a second Finder window select the file under <strong>Downloads</strong>, press <kbd>⌘C</kbd>, then <kbd>⌘V</kbd> in the folder <code>wef</code>.</li>
+  <li>Quit Word completely (<kbd>⌘Q</kbd>) and start it again. The add-in is then under <strong>Home → Add-ins</strong> (or <strong>Insert → My Add-ins</strong>).</li>
 </ol>
+
+<h4>With the Terminal</h4>
+<p>Open the Terminal: press <kbd>⌘</kbd> + Space, type “Terminal”, press Return. Then paste the commands one at a time and confirm each with Return:</p>
+<pre><code>cd ~/Downloads
+pwd
+ls manifest.xml
+mkdir -p ~/Library/Containers/com.microsoft.Word/Data/Documents/wef
+cp manifest.xml ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/
+open ~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></pre>
+<ul>
+  <li><code>cd ~/Downloads</code> changes to the Downloads folder, where the browser usually saves files.</li>
+  <li><code>pwd</code> shows which folder you are in (e.g. <code>/Users/name/Downloads</code>).</li>
+  <li><code>ls manifest.xml</code> checks that the file is there. If it says “No such file or directory”, the file is somewhere else or has a different name. <code>open .</code> opens the current folder in the Finder, where you can see the name. If the file is called e.g. <code>manifest (1).xml</code>, use <code>cp "manifest (1).xml" ~/Library/Containers/com.microsoft.Word/Data/Documents/wef/manifest.xml</code> in the next step.</li>
+  <li><code>mkdir -p …</code> creates the folder <code>wef</code>; if it already exists, nothing happens.</li>
+  <li><code>cp …</code> copies the file into it.</li>
+  <li><code>open …</code> shows the folder <code>wef</code> in the Finder; <code>manifest.xml</code> should now be there.</li>
+</ul>
+<p>If macOS asks whether the Terminal may access the Downloads folder or data from other apps, click <strong>Allow</strong>. Then quit Word completely (<kbd>⌘Q</kbd>) and start it again.</p>
 
 <h3 id="web">Word on the web</h3>
 <ol>

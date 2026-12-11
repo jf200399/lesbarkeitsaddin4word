@@ -3,11 +3,12 @@
  * Ressourcen, alle Testtexte stimmen mit den Referenzwerten überein.
  */
 
+import { existsSync, readdirSync } from "fs";
 import { resolve, posix } from "path";
 import { describe, expect, it } from "vitest";
 import { AVAILABLE_LANGUAGES, getProfile } from "../src/analysis/languages";
 import type { LanguageCode, UiLanguage } from "../src/analysis/languages/types";
-import { REPO_URL, UI } from "../src/site/content";
+import { IMPRESSUM_URL, REPO_URL, UI } from "../src/site/content";
 import { readFixtures } from "../src/site/fixtures";
 import { esc } from "../src/site/html";
 import { renderIndex, renderLanguage, sitePath, UI_LANGUAGES } from "../src/site/pages";
@@ -22,7 +23,13 @@ for (const ui of UI_LANGUAGES) {
   }
 }
 /** Dateien, die der Build außerdem nach dist/ legt. */
-const OTHER_FILES = ["manifest.xml", "assets/icon-32.png", "assets/icon-80.png"];
+const OTHER_FILES = [
+  "manifest.xml",
+  "assets/icon-32.png",
+  "assets/icon-80.png",
+  // docs/screenshots/*.png, beim Build nach screenshots/ kopiert (webpack.config.js)
+  ...readdirSync(resolve(__dirname, "../docs/screenshots")).map((f) => `screenshots/${f}`),
+];
 
 function links(html: string): string[] {
   return [...html.matchAll(/\b(?:href|src)="([^"]*)"/g)].map((m) => m[1]);
@@ -37,7 +44,7 @@ describe("Seiten für GitHub Pages", () => {
 
   it.each([...pages.keys()])("%s: alle Links führen zu vorhandenen Seiten oder Dateien", (path) => {
     for (const link of links(pages.get(path)!)) {
-      if (link.startsWith("#") || link === REPO_URL) continue;
+      if (link.startsWith("#") || link === REPO_URL || link === IMPRESSUM_URL) continue;
       expect(link, `externer Link ${link}`).not.toMatch(/^[a-z]+:|^\/\//i);
       const target = posix.normalize(posix.join(posix.dirname(path), link.split("#")[0]));
       expect(pages.has(target) || OTHER_FILES.includes(target), `${path} → ${link}`).toBe(true);
@@ -47,7 +54,10 @@ describe("Seiten für GitHub Pages", () => {
   it.each([...pages.keys()])("%s: keine Skripte, keine externen Ressourcen", (path) => {
     const html = pages.get(path)!;
     expect(html).not.toMatch(/<script/i);
-    expect(html).not.toMatch(/(?:src|href)="(?:https?:)?\/\/(?!github\.com\/jf200399)/);
+    // Externe Adressen nur als Link (GitHub, Impressum), nie als geladene Ressource
+    expect(html).not.toMatch(/\bsrc="(?:[a-z]+:)?\/\//i);
+    expect(html).not.toMatch(/<link[^>]*href="(?:[a-z]+:)?\/\//i);
+    expect(html).toContain(`href="${IMPRESSUM_URL}"`);
   });
 
   it.each(UI_LANGUAGES.flatMap((ui) => AVAILABLE_LANGUAGES.map((code) => [ui, code] as const)))(
@@ -92,6 +102,16 @@ describe("Seiten für GitHub Pages", () => {
   it("Sprachseiten zeigen Wortlisten vollständig (Beispiel: alle deutschen Füllwörter)", () => {
     const html = pages.get(sitePath("de", "de" as LanguageCode))!;
     for (const word of getProfile("de").style.fillerWords) expect(html).toContain(word);
+  });
+
+  it.each(UI_LANGUAGES)("Startseite %s: zeigt alle Screenshots", (ui) => {
+    const html = pages.get(sitePath(ui))!;
+    const shots = OTHER_FILES.filter((f) => f.startsWith("screenshots/"));
+    expect(shots).toHaveLength(3);
+    for (const f of shots) {
+      expect(existsSync(resolve(__dirname, "../docs", f))).toBe(true);
+      expect(html).toContain(`src="${posix.relative(posix.dirname(sitePath(ui)), f)}"`);
+    }
   });
 
   it("Text wird maskiert", () => {

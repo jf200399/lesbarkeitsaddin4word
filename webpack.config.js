@@ -64,6 +64,11 @@ module.exports = async (env, options) => {
             to: "assets/[name][ext][query]",
           },
           {
+            // Screenshots für die Startseite auf GitHub Pages (auch in der README)
+            from: "docs/screenshots/*.png",
+            to: "screenshots/[name][ext]",
+          },
+          {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
             transform(content) {

@@ -87,6 +87,20 @@ blockquote {
   background: var(--panel); border-radius: 4px;
 }
 blockquote p { margin: 0.4rem 0; }
+figure { margin: 1.25rem 0; }
+figure img {
+  display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px;
+}
+figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
+pre {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.75rem 1rem; overflow-x: auto; font-size: 0.9rem; line-height: 1.5;
+}
+pre code { background: none; border: 0; padding: 0; overflow-wrap: normal; }
+kbd {
+  font-family: inherit; font-size: 0.9em; border: 1px solid var(--border); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 0.3em; background: var(--panel);
+}
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
 `;
 
