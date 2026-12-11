@@ -181,6 +181,12 @@ export interface TextRules {
   dialogueDash?: boolean;
 }
 
+/** Benannte Wortliste (Anzeige auf den Sprachseiten, z. B. Hilfsverbformen der Passiv-Heuristik). */
+export interface WordListDefinition {
+  title: LocalizedText;
+  words: readonly string[];
+}
+
 /** Listen und Regeln für die Stil-Hinweise. */
 export interface StyleRules {
   fillerWords: ReadonlySet<string>;
@@ -250,6 +256,8 @@ export interface StyleRules {
    * Fehlt das Feld, gilt der ganze Satz.
    */
   passiveClauseConjunctions?: ReadonlySet<string>;
+  /** Wortlisten der Passiv-Heuristik, nur für die Sprachseiten (GitHub Pages). */
+  passiveLists?: readonly WordListDefinition[];
   /** Zusätzlicher, sichtbarer Hinweis beim Passiv-Verdacht (es: „Passiv mit se wird nicht erkannt.“). */
   passiveNote?: LocalizedText;
   /**

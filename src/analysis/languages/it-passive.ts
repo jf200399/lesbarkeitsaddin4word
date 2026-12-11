@@ -26,6 +26,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Alle vier Formen eines Partizips oder Adjektivs auf -o (-o, -a, -i, -e). */
 function fourForms(words: string[]): string[] {
@@ -320,3 +321,46 @@ export function hasPassiveHintIt(sentenceWords: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_IT: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „essere“", en: "Forms of “essere”" }, words: [...ESSERE] },
+  { title: { de: "Formen von „venire“", en: "Forms of “venire”" }, words: [...VENIRE] },
+  { title: { de: "Formen von „stato“", en: "Forms of “stato”" }, words: [...STATO] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...IRREGULAR_PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Partizipien mit Perfekt auf „essere“ (zählen direkt nach „essere“ nicht)",
+      en: "Participles forming the perfect with “essere” (not counted directly after “essere”)",
+    },
+    words: [...INTRANSITIVE_ESSERE],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...NON_PARTICIPLES],
+  },
+  {
+    title: { de: "Zustandsadjektive (zählen nicht)", en: "State adjectives (not counted)" },
+    words: [...STATE_ADJECTIVES],
+  },
+  {
+    title: {
+      de: "Reflexivpronomen davor = kein Treffer",
+      en: "Reflexive pronoun before = no match",
+    },
+    words: [...REFLEXIVE_PRONOUNS],
+  },
+];

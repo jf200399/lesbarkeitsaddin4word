@@ -13,7 +13,7 @@
 
 import { type LixSvBand, lixSvBand, ovix } from "../formulas";
 import { countSyllablesSv } from "../syllables-sv";
-import { hasPassiveHintSv } from "./sv-passive";
+import { hasPassiveHintSv, PASSIVE_LISTS_SV } from "./sv-passive";
 import { LIX_FORMULA } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -266,6 +266,7 @@ export const sv: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_SV,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_SV,
     hasPassiveHint: hasPassiveHintSv,
     explanations: {
       nominal: {

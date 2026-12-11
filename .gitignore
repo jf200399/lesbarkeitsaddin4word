@@ -4,6 +4,7 @@ dist/
 lib/
 lib-amd/
 coverage/
+.site-build/
 
 # Caches
 .vite/

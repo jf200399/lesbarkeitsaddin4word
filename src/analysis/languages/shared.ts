@@ -74,3 +74,12 @@ export const LIX_CARD: CardDefinition = {
     en: "Avg. sentence length + share of words with > 6 letters. Lower = easier.",
   },
 };
+
+/**
+ * Wörter einer Regex-Alternative „(?:a|b|c)“ (z. B. trennbare Vorsilben), für die Anzeige
+ * der Wortlisten. Nimmt die erste Gruppe im Ausdruck.
+ */
+export function alternatives(pattern: string): string[] {
+  const match = /\(\?:([^()]*)\)/u.exec(pattern);
+  return match ? match[1].split("|").filter((w) => w !== "") : [];
+}

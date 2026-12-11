@@ -8,7 +8,7 @@
  */
 
 import { countSyllablesUk } from "../syllables-uk";
-import { hasImpersonalHintUk, hasPassiveHintUk } from "./uk-passive";
+import { hasImpersonalHintUk, hasPassiveHintUk, PASSIVE_LISTS_UK } from "./uk-passive";
 import { LIX_CARD, LIX_FORMULA } from "./shared";
 import type { LanguageProfile } from "./types";
 
@@ -184,6 +184,7 @@ export const uk: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_UK,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_UK,
     hasPassiveHint: hasPassiveHintUk,
     explanations: {
       nominal: {

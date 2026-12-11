@@ -11,7 +11,7 @@
 
 import { type InfleszBand, crawford, fleschSzigriszt, infleszBand } from "../formulas";
 import { countSyllablesEs } from "../syllables-es";
-import { hasPassiveHintEs } from "./es-passive";
+import { hasPassiveHintEs, PASSIVE_LISTS_ES } from "./es-passive";
 import { LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -228,6 +228,7 @@ export const es: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_ES,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_ES,
     hasPassiveHint: hasPassiveHintEs,
     explanations: {
       nominal: {

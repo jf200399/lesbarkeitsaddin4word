@@ -11,7 +11,7 @@
 
 import { type GulpeaseBand, fleschBand, fleschVacca, gulpease, gulpeaseBand } from "../formulas";
 import { countSyllablesIt } from "../syllables-it";
-import { hasPassiveHintIt } from "./it-passive";
+import { hasPassiveHintIt, PASSIVE_LISTS_IT } from "./it-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -260,6 +260,7 @@ export const it: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_IT,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_IT,
     hasPassiveHint: hasPassiveHintIt,
     explanations: {
       nominal: {

@@ -25,6 +25,7 @@
  */
 
 import { nfc, nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Formen von „бути“ (verneint mit „не“ davor: „не був“ wird über „був“ erkannt). */
 const BUTY: ReadonlySet<string> = nfcSet([
@@ -188,3 +189,34 @@ function isImpersonalUk(word: string, i: number): boolean {
 export function hasImpersonalHintUk(words: string[]): boolean {
   return words.some((word, i) => isImpersonalUk(word, i));
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_UK: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „бути“", en: "Forms of “бути”" }, words: [...BUTY] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Adjektivendungen der Partizipien", en: "Adjective endings of participles" },
+    words: [...ADJ_ENDINGS],
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Adjektive und Zustandsformen (zählen nicht)",
+      en: "Adjectives and state forms (not counted)",
+    },
+    words: [...NOT_PARTICIPLES],
+  },
+  {
+    title: { de: "Keine unpersönlichen Formen auf -но/-то", en: "Not impersonal forms in -но/-то" },
+    words: [...NOT_IMPERSONAL],
+  },
+];

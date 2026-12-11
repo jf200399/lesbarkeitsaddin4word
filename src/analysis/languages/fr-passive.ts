@@ -24,6 +24,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Alle vier Formen eines Partizips oder Adjektivs (-, -e, -s, -es; auf -s endend: -, -e, -es). */
 function fourForms(words: string[]): string[] {
@@ -371,3 +372,45 @@ export function hasPassiveHintFr(sentenceWords: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_FR: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „être“", en: "Forms of “être”" }, words: [...ETRE] },
+  { title: { de: "Formen von „été“", en: "Forms of “été”" }, words: [...ETE] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...IRREGULAR_PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Partizipien mit Perfekt auf „être“ (zählen direkt nach „être“ nicht)",
+      en: "Participles forming the perfect with “être” (not counted directly after “être”)",
+    },
+    words: [...INTRANSITIVE_ETRE],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...NON_PARTICIPLES],
+  },
+  {
+    title: { de: "Zustandsadjektive (zählen nicht)", en: "State adjectives (not counted)" },
+    words: [...STATE_ADJECTIVES],
+  },
+  {
+    title: {
+      de: "Reflexivpronomen davor = kein Treffer",
+      en: "Reflexive pronoun before = no match",
+    },
+    words: [...REFLEXIVE, ...REFLEXIVE_PLURAL],
+  },
+];

@@ -12,7 +12,8 @@
     "dev_server_port": 3000
   },
   "scripts": {
-    "build": "webpack --mode production",
+    "build": "webpack --mode production && npm run build:site",
+    "build:site": "webpack --config webpack.site.config.js && node .site-build/generate.js dist",
     "build:dev": "webpack --mode development",
     "dev-server": "webpack serve --mode development",
     "lint": "office-addin-lint check",

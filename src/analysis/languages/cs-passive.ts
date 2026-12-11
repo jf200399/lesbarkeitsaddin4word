@@ -21,6 +21,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Formen von „být“, auch verneint. */
 const BYT: ReadonlySet<string> = nfcSet([
@@ -205,3 +206,29 @@ export function hasPassiveHintCs(sentenceWords: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_CS: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „být“", en: "Forms of “být”" }, words: [...BYT] },
+  {
+    title: {
+      de: "Futurformen von „být“ (danach oft Infinitiv)",
+      en: "Future forms of “být” (often followed by an infinitive)",
+    },
+    words: [...BYT_FUTURE],
+  },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...NON_PARTICIPLES],
+  },
+];

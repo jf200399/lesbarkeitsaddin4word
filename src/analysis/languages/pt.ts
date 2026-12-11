@@ -11,7 +11,7 @@
 
 import { type MartinsBand, fleschMartins, martinsBand } from "../formulas";
 import { countSyllablesPt } from "../syllables-pt";
-import { hasPassiveHintPt, hasSePassiveHintPt } from "./pt-passive";
+import { hasPassiveHintPt, hasSePassiveHintPt, PASSIVE_LISTS_PT } from "./pt-passive";
 import { LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -211,6 +211,7 @@ export const pt: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_PT,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_PT,
     hasPassiveHint: hasPassiveHintPt,
     explanations: {
       nominal: {

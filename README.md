@@ -42,7 +42,7 @@ Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere Word-Versio
 
 ## Installation
 
-Eine Anleitung zum Weitergeben, ohne die Entwicklungsdateien, steht auf der Startseite: **<https://jf200399.github.io/lesbarkeitsaddin4word/>**
+Eine Anleitung zum Weitergeben, ohne die Entwicklungsdateien, steht auf der Startseite: **<https://jf200399.github.io/lesbarkeitsaddin4word/>** (englisch: <https://jf200399.github.io/lesbarkeitsaddin4word/en/>). Dort gibt es auch je Sprache eine Seite mit allen Regeln und Testtexten.
 
 Das Add-in wird über eine **Manifest-Datei** eingebunden. Sie sagt Word, wo das Add-in liegt:
 
@@ -111,4 +111,4 @@ npm run build    # Produktionsbuild nach dist/
 
 Die Berechnung (`src/analysis/`) ist reines TypeScript ohne Office.js und lässt sich ohne Word testen. Jede Analysesprache ist ein Sprachprofil in `src/analysis/languages/`, geprüft gegen Beispieltexte mit Referenzwerten in `tests/fixtures/`. Die Anbindung an Word steckt in `src/taskpane/word.ts`, die Oberflächentexte stehen in `src/i18n/`. Projektregeln und Details zu allen Formeln: [CLAUDE.md](CLAUDE.md); Ausbau der Sprachen: [ROADMAP-Sprachen.md](ROADMAP-Sprachen.md).
 
-**Veröffentlichung:** Jeder Push auf `main` startet den Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Er führt Tests, Linting und Typprüfung aus, baut das Add-in und veröffentlicht `dist/` auf GitHub Pages. Die Startseite dort ist `src/site/index.html`; sie wiederholt den Nutzerteil dieser README und muss bei Änderungen mitgepflegt werden. Schlägt ein Schritt fehl, bleibt die bisherige Version online. Die Adresse für den Produktionsbuild steht in `webpack.config.js` (`urlProd`).
+**Veröffentlichung:** Jeder Push auf `main` startet den Workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Er führt Tests, Linting und Typprüfung aus, baut das Add-in und veröffentlicht `dist/` auf GitHub Pages. Die Seiten dort erzeugt `npm run build` aus dem Code (`src/site/`): eine Startseite auf Deutsch und Englisch, die den Nutzerteil dieser README wiederholt (Text in `src/site/start.ts`, bei Änderungen mitpflegen), und je Analysesprache eine Seite mit Formeln, Zählregeln, Abkürzungen, allen Wortlisten der Stil-Hinweise und den Testtexten samt Referenzwerten. Schlägt ein Schritt fehl, bleibt die bisherige Version online. Die Adresse für den Produktionsbuild steht in `webpack.config.js` (`urlProd`).

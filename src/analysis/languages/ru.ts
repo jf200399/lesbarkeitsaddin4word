@@ -11,7 +11,7 @@
 
 import { fleschBand, fleschOborneva } from "../formulas";
 import { countSyllablesRu } from "../syllables-ru";
-import { hasPassiveHintRu, hasShortParticipleHintRu } from "./ru-passive";
+import { hasPassiveHintRu, hasShortParticipleHintRu, PASSIVE_LISTS_RU } from "./ru-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile } from "./types";
 
@@ -273,6 +273,7 @@ export const ru: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_RU,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_RU,
     hasPassiveHint: hasPassiveHintRu,
     explanations: {
       nominal: {

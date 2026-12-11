@@ -11,7 +11,7 @@
 
 import { type DoumaBand, brouwer, doumaBand, fleschDouma } from "../formulas";
 import { countSyllablesNl } from "../syllables-nl";
-import { CLAUSE_CONJUNCTIONS_NL, hasPassiveHintNl } from "./nl-passive";
+import { CLAUSE_CONJUNCTIONS_NL, hasPassiveHintNl, PASSIVE_LISTS_NL } from "./nl-passive";
 import { LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -262,6 +262,7 @@ export const nl: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_NL,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_NL,
     hasPassiveHint: hasPassiveHintNl,
     // Hilfsverb und Partizip müssen im selben Teilsatz stehen
     passiveClauseConjunctions: CLAUSE_CONJUNCTIONS_NL,

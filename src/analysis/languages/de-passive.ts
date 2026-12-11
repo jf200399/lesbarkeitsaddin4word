@@ -3,6 +3,9 @@
  * Bewusst einfache Heuristik – Regeln und Grenzen siehe CLAUDE.md, Abschnitt „Stil-Hinweise“.
  */
 
+import type { WordListDefinition } from "./types";
+import { alternatives } from "./shared";
+
 /**
  * Konjunktionen, an denen der Satz für den Passiv-Verdacht in Teilsätze geteilt wird (dazu Komma
  * und Semikolon, siehe style.ts): „Es wird klar, | dass das viel bedeutet“ = kein Treffer.
@@ -93,3 +96,27 @@ export function hasPassiveHint(words: string[]): boolean {
   const lower = words.map((w) => w.toLowerCase());
   return lower.some((w) => WERDEN_FORMS.has(w)) && words.some(isParticiple);
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_DE: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „werden“", en: "Forms of “werden”" }, words: [...WERDEN_FORMS] },
+  {
+    title: { de: "Teilsatz-Grenzen (Konjunktionen)", en: "Clause boundaries (conjunctions)" },
+    words: [...CLAUSE_CONJUNCTIONS_DE],
+  },
+  {
+    title: { de: "Trennbare Vorsilben vor „ge-“", en: "Separable prefixes before “ge-”" },
+    words: alternatives(SEPARABLE_PREFIX),
+  },
+  {
+    title: {
+      de: "Infinitive mit „ge-“ (keine Partizipien)",
+      en: "Infinitives starting with “ge-” (not participles)",
+    },
+    words: alternatives(GE_INFINITIVE.source).map((w) => "ge" + w),
+  },
+  {
+    title: { de: "Keine Partizipien (Wortanfänge)", en: "Not participles (word beginnings)" },
+    words: alternatives(ADJECTIVE_LOOKALIKE.source),
+  },
+];

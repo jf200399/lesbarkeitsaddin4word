@@ -19,6 +19,8 @@
  * (cut, put, set, read, left), können Fehltreffer geben.
  */
 
+import type { WordListDefinition } from "./types";
+
 const BE_FORMS: ReadonlySet<string> = new Set([
   "am",
   "is",
@@ -254,3 +256,30 @@ export function hasPassiveHintEn(words: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_EN: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „be“", en: "Forms of “be”" }, words: [...BE_FORMS] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...IRREGULAR_PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Wörter auf -ed, die keine Partizipien sind",
+      en: "Words in -ed that are not participles",
+    },
+    words: [...ED_NON_PARTICIPLES],
+  },
+  {
+    title: { de: "Zustandsadjektive (zählen nicht)", en: "State adjectives (not counted)" },
+    words: [...STATE_ADJECTIVES],
+  },
+];

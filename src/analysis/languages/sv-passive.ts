@@ -30,6 +30,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Formen von „bli“. */
 const BLI: ReadonlySet<string> = nfcSet(["bli", "blir", "blev", "blivit", "blitt"]);
@@ -349,3 +350,61 @@ export function hasPassiveHintSv(words: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_SV: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „bli“", en: "Forms of “bli”" }, words: [...BLI] },
+  { title: { de: "Hilfsverb des Supinums", en: "Auxiliary of the supine" }, words: [...HA] },
+  { title: { de: "Modalverben", en: "Modal verbs" }, words: [...MODALS] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "s-Passiv im Präsens (Liste)", en: "Present-tense s-passive (list)" },
+    words: [...PRESENT_S_PASSIVE],
+  },
+  {
+    title: { de: "Partizipien nach „bli“ (Liste)", en: "Participles after “bli” (list)" },
+    words: [...PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Deponentien und reziproke Verben (zählen nicht)",
+      en: "Deponent and reciprocal verbs (not counted)",
+    },
+    words: [...DEPONENTS],
+  },
+  {
+    title: { de: "Keine Verbformen auf -des/-tes", en: "Not verb forms in -des/-tes" },
+    words: [...NOT_VERB_DES_TES],
+  },
+  {
+    title: { de: "Keine Verbformen auf -eras", en: "Not verb forms in -eras" },
+    words: [...NOT_ERAS],
+  },
+  {
+    title: {
+      de: "Pronomen und andere Wörter auf -s (zählen nicht)",
+      en: "Pronouns and other words in -s (not counted)",
+    },
+    words: [...NOT_S_FORMS],
+  },
+  {
+    title: {
+      de: "„ses“ nach diesen Pronomen ist reziprok",
+      en: "“ses” after these pronouns is reciprocal",
+    },
+    words: [...RECIPROCAL_SUBJECTS],
+  },
+  {
+    title: {
+      de: "Adjektive und Substantive nach „bli“ (zählen nicht)",
+      en: "Adjectives and nouns after “bli” (not counted)",
+    },
+    words: [...NOT_PARTICIPLES],
+  },
+];

@@ -28,7 +28,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 - UI: schlichtes HTML/CSS ohne Framework.
 - Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
 - **Veröffentlichung:** Jeder Push auf `main` startet `.github/workflows/deploy.yml` (Tests, Linting, Typprüfung, Build) und veröffentlicht `dist/` auf GitHub Pages. Ein Push ist also eine Veröffentlichung: nur auf ausdrückliche Anweisung pushen. Prüfen, ob die neue Version online ist: `curl https://jf200399.github.io/lesbarkeitsaddin4word/taskpane.js | grep <Merkmal>`. Die Produktionsadresse steht in `webpack.config.js` (`urlProd`); die `manifest.xml` im Repo ist die Entwicklerversion (localhost).
-- **Startseite auf GitHub Pages:** `src/site/index.html` (statisch, von Hand gepflegt, keine externen Ressourcen) wird beim Build nach `dist/index.html` kopiert. Sie ist der Nutzerteil der README (Funktionen, Installation für Windows, Mac, Web und Organisation, Updates) ohne Entwicklungsteil. Ändern sich Funktionen, Sprachen oder die Installation, README und Startseite gemeinsam nachziehen.
+- **Seiten auf GitHub Pages:** werden beim Build erzeugt (`npm run build` ruft `build:site` auf: `webpack.site.config.js` bündelt `src/site/generate.ts` für Node nach `.site-build/`, das Skript schreibt nach `dist/`). Statisches HTML ohne Skripte und externe Ressourcen, auf Deutsch und Englisch: Startseite `index.html` bzw. `en/index.html` (Nutzerteil der README: Funktionen, Installation für Windows, Mac, Web und Organisation, Updates, Tabelle der Sprachen; Fließtext in `src/site/start.ts`) und je Analysesprache eine Seite `sprachen/<code>.html` bzw. `en/languages/<code>.html`. Die Sprachseiten kommen aus dem Profil (Formeln mit Quelle, Status, Ampel und abgetasteten Stufen der Einordnung, Hinweiskarten, Textregeln, Abkürzungen, alle Stil-Listen vollständig, Wortlisten der Passiv-Heuristik über `StyleRules.passiveLists`) und den Fixtures (Text, Referenzwert neben dem Wert des Add-ins, Silben je Wort); Silbenzählung und Grenzen als Text in `src/site/content.ts` (`LANGUAGE_NOTES`). Jede Seite hat oben und unten einen Rücklink zur Startseite und oben die Umschaltung auf die andere Sprache. Test `tests/site.test.ts` (Links, Rücklinks, keine externen Ressourcen, keine Abweichung in den Testtexten). Ändern sich Funktionen oder die Installation, README und `start.ts` gemeinsam nachziehen; neue Sprachen brauchen einen Eintrag in `LANGUAGE_NOTES`.
 
 ### Sprachprofile
 
@@ -491,7 +491,7 @@ src/
     paragraphs.ts        # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
     export.ts            # Export als Markdown/Text (rein, getestet)
   commands/              # Ribbon-Befehle (vom Generator)
-  site/index.html        # Startseite auf GitHub Pages (Installationsanleitung)
+  site/                  # Seiten auf GitHub Pages: generate.ts (Build), pages.ts (rein), start.ts, content.ts, html.ts, fixtures.ts
 tests/
   syllables.test.ts, tokenize.test.ts, formulas.test.ts, analyze.test.ts,
   compare.test.ts, style.test.ts            # Deutsch und Kernlogik
@@ -499,6 +499,7 @@ tests/
   taskpane.test.ts       # format.ts, search.ts
   render.test.ts         # Anzeige mit jsdom
   highlight.test.ts, paragraphs.test.ts, export.test.ts
+  site.test.ts           # Seiten auf GitHub Pages
   i18n.test.ts           # Spracherkennung, Vollständigkeit, HTML ohne feste Texte, Anzeige de/en
   languages.test.ts      # Profile vollständig, deutsches Profil = formulas.ts, Textregeln
   languages-ui.test.ts   # „vorläufig“ und Hinweiskarten (Testprofil)
@@ -521,7 +522,7 @@ manifest.xml             # Entwicklerversion (localhost)
 2. Kleine, überprüfbare Schritte. Nach jeder Änderung `npm test`, `npm run lint` und `npx tsc --noEmit`; vor einer Veröffentlichung auch `npm run build`.
 3. Bei Unsicherheit zu einer Formel oder einem Grenzwert: nachfragen statt raten, und die Quelle im Code angeben. Formeln mit Status `unverified` bleiben so, bis die Quelle geprüft ist.
 4. Erwartungswerte in Tests (Silbentabellen, Fixtures) nur nach Rücksprache ändern.
-5. CLAUDE.md, README und die Startseite `src/site/index.html` bei neuen Funktionen oder Sprachen nachziehen.
+5. CLAUDE.md, README und die Startseite (`src/site/start.ts`, bei Sprachen `src/site/content.ts`) bei neuen Funktionen oder Sprachen nachziehen.
 
 ## Befehle
 

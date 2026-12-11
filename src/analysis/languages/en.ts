@@ -16,7 +16,7 @@ import {
   fleschReadingEase,
 } from "../formulas";
 import { countSyllablesEn } from "../syllables-en";
-import { hasPassiveHintEn } from "./en-passive";
+import { hasPassiveHintEn, PASSIVE_LISTS_EN } from "./en-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -325,6 +325,7 @@ export const en: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_EN,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_EN,
     hasPassiveHint: hasPassiveHintEn,
     explanations: {
       nominal: {

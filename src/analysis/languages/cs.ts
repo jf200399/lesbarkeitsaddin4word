@@ -11,7 +11,7 @@
 
 import { fleschBand, fleschBendova } from "../formulas";
 import { countSyllablesCs } from "../syllables-cs";
-import { hasPassiveHintCs } from "./cs-passive";
+import { hasPassiveHintCs, PASSIVE_LISTS_CS } from "./cs-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile } from "./types";
 
@@ -228,6 +228,7 @@ export const cs: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_CS,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_CS,
     hasPassiveHint: hasPassiveHintCs,
     explanations: {
       nominal: {

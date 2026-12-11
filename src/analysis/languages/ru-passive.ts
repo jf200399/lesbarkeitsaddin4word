@@ -18,6 +18,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Formen von „быть“. */
 const BYT: ReadonlySet<string> = nfcSet([
@@ -304,3 +305,27 @@ export function hasShortParticipleHintRu(sentenceWords: string[]): boolean {
     (word, i) => isParticipleWithoutAuxiliary(word, i === 0) && !afterByt(lower, i)
   );
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_RU: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „быть“", en: "Forms of “быть”" }, words: [...BYT] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Substantive (keine Partizipien)", en: "Nouns (not participles)" },
+    words: [...NOUNS],
+  },
+  {
+    title: { de: "Kurzadjektive (keine Partizipien)", en: "Short adjectives (not participles)" },
+    words: [...SHORT_ADJECTIVES],
+  },
+  {
+    title: { de: "Endungslose Partizipien auf -т", en: "Participles in -т without ending" },
+    words: [...BARE_T_PARTICIPLES],
+  },
+];

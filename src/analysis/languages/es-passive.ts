@@ -22,6 +22,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Alle vier Formen eines Partizips oder Adjektivs auf -o (-o, -a, -os, -as). */
 function fourForms(words: string[]): string[] {
@@ -211,3 +212,37 @@ export function hasPassiveHintEs(sentenceWords: string[]): boolean {
   }
   return false;
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_ES: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „ser“", en: "Forms of “ser”" }, words: [...SER_FORMS] },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...IRREGULAR_PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...NON_PARTICIPLES],
+  },
+  {
+    title: { de: "Zustandsadjektive (zählen nicht)", en: "State adjectives (not counted)" },
+    words: [...STATE_ADJECTIVES],
+  },
+  {
+    title: {
+      de: "Begleiter vor „era“ (dann Substantiv)",
+      en: "Determiners before “era” (then a noun)",
+    },
+    words: [...ERA_NOUN_AFTER],
+  },
+];

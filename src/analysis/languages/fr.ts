@@ -11,7 +11,7 @@
 
 import { fleschBand, kandelMoles } from "../formulas";
 import { countSyllablesFr } from "../syllables-fr";
-import { hasPassiveHintFr } from "./fr-passive";
+import { hasPassiveHintFr, PASSIVE_LISTS_FR } from "./fr-passive";
 import { FLESCH_LEVELS, LIX_CARD, LIX_FORMULA, clampedNote } from "./shared";
 import type { FormulaDefinition, LanguageProfile } from "./types";
 
@@ -265,6 +265,7 @@ export const fr: LanguageProfile = {
     },
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_FR,
     hasPassiveHint: hasPassiveHintFr,
     explanations: {
       nominal: {

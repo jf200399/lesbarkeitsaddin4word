@@ -19,6 +19,7 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
 
 /** Formen von „być“ und „zostać“/„zostawać“. */
 const AUXILIARIES: ReadonlySet<string> = nfcSet([
@@ -225,3 +226,32 @@ export function hasImpersonalHintPl(sentenceWords: string[]): boolean {
     return IMPERSONAL.test(lower) && !NON_IMPERSONAL.has(lower);
   });
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_PL: readonly WordListDefinition[] = [
+  {
+    title: {
+      de: "Formen von „być“, „zostać“, „zostawać“",
+      en: "Forms of “być”, “zostać”, “zostawać”",
+    },
+    words: [...AUXILIARIES],
+  },
+  {
+    title: {
+      de: "Erlaubt zwischen Hilfsverb und Partizip",
+      en: "Allowed between auxiliary and participle",
+    },
+    words: [...BETWEEN],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...NON_PARTICIPLES],
+  },
+  {
+    title: { de: "Keine unpersönlichen Formen auf -no/-to", en: "Not impersonal forms in -no/-to" },
+    words: [...NON_IMPERSONAL],
+  },
+];

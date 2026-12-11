@@ -28,6 +28,8 @@
  */
 
 import { nfcSet } from "./shared";
+import type { WordListDefinition } from "./types";
+import { alternatives } from "./shared";
 
 /** Konjunktionen, an denen der Satz für den Passiv-Verdacht in Teilsätze geteilt wird. */
 export const CLAUSE_CONJUNCTIONS_NL: ReadonlySet<string> = nfcSet([
@@ -271,3 +273,50 @@ export function hasPassiveHintNl(clauseWords: string[]): boolean {
   const zijnAuxiliary = lower.some((w) => ZIJN.has(w) && !(w === "zijn" && withHebben));
   return zijnAuxiliary && participles.some((p) => !isZijnPerfect(p));
 }
+
+/** Wortlisten der Heuristik für die Sprachseiten (nur Anzeige). */
+export const PASSIVE_LISTS_NL: readonly WordListDefinition[] = [
+  { title: { de: "Formen von „worden“", en: "Forms of “worden”" }, words: [...WORDEN] },
+  { title: { de: "Formen von „zijn“", en: "Forms of “zijn”" }, words: [...ZIJN] },
+  { title: { de: "Formen von „hebben“", en: "Forms of “hebben”" }, words: [...HEBBEN] },
+  {
+    title: { de: "Teilsatz-Grenzen (Konjunktionen)", en: "Clause boundaries (conjunctions)" },
+    words: [...CLAUSE_CONJUNCTIONS_NL],
+  },
+  {
+    title: { de: "Trennbare Vorsilben vor „ge-“", en: "Separable prefixes before “ge-”" },
+    words: alternatives(SEPARABLE_PREFIX),
+  },
+  {
+    title: {
+      de: "Infinitive mit „ge-“ (keine Partizipien)",
+      en: "Infinitives starting with “ge-” (not participles)",
+    },
+    words: alternatives(GE_INFINITIVE.source).map((w) => "ge" + w),
+  },
+  {
+    title: { de: "Unregelmäßige Partizipien", en: "Irregular participles" },
+    words: [...IRREGULAR_PARTICIPLES],
+  },
+  {
+    title: {
+      de: "Keine Partizipien (gleich aussehende Wörter)",
+      en: "Not participles (look-alike words)",
+    },
+    words: [...LOOKALIKES],
+  },
+  {
+    title: {
+      de: "Partizipien mit Perfekt auf „zijn“ (Endungen)",
+      en: "Participles forming the perfect with “zijn” (endings)",
+    },
+    words: [...ZIJN_PERFECT_SUFFIXES],
+  },
+  {
+    title: {
+      de: "Partizipien mit Perfekt auf „zijn“ (Wörter)",
+      en: "Participles forming the perfect with “zijn” (words)",
+    },
+    words: [...ZIJN_PERFECT_WORDS],
+  },
+];

@@ -12,7 +12,7 @@
 
 import { type FogPlBand, fogPl, fogPlBand } from "../formulas";
 import { countSyllablesPl } from "../syllables-pl";
-import { hasImpersonalHintPl, hasPassiveHintPl } from "./pl-passive";
+import { hasImpersonalHintPl, hasPassiveHintPl, PASSIVE_LISTS_PL } from "./pl-passive";
 import { LIX_CARD, LIX_FORMULA } from "./shared";
 import type { FormulaDefinition, LanguageProfile, LocalizedText } from "./types";
 
@@ -278,6 +278,7 @@ export const pl: LanguageProfile = {
     nominalExceptions: NOMINAL_EXCEPTIONS_PL,
     nominalMinLength: 7,
     nominalCapitalizedOnly: false,
+    passiveLists: PASSIVE_LISTS_PL,
     hasPassiveHint: hasPassiveHintPl,
     explanations: {
       nominal: {
