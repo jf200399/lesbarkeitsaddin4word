@@ -35,6 +35,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
   - **Screenshots** in `docs/screenshots/` (windows-einfacher-text, windows-schwieriger-text, web-ganzes-dokument; deutsche Oberfläche). Die README bindet sie relativ ein, der Build kopiert sie nach `dist/screenshots/` (`webpack.config.js`), die Startseite zeigt sie im Abschnitt „So sieht es aus“ mit Bildunterschrift und Alternativtext. Neue Screenshots dort ablegen und in README und `start.ts` eintragen.
   - **Mac-Installation ausführlich:** Der Ordner `wef` fehlt meist, der ganze Pfad mit `wef` gibt dann einen Fehler. Deshalb zuerst `…/com.microsoft.Word/Data/Documents` öffnen und `wef` anlegen; Weg über den Finder (Gehe zum Ordner, Neuer Ordner, kopieren) und über das Terminal mit erklärten Befehlen (`cd`, `pwd`, `ls`, `mkdir -p`, `cp`, `open`/`open .`, Hinweis auf `manifest (1).xml` und die Zugriffsfrage von macOS).
   - **Obsidian-Plugin:** Startseite (Abschnitt „Auch für Obsidian“) und README verlinken auf die Seite zum Plugin.
+  - **Wie funktioniert das?** Startseite und README erklären vor der Installation, was ein Word-Add-in ist (Webanwendung im Aufgabenbereich, Programm vom Server bei jedem Öffnen, eingebetteter Browser mit Sandbox, Zugriff nur über Office.js mit den Rechten aus dem Manifest, hier `ReadWriteDocument`), Potenzial, mögliche Gefahren (sieht den Text, Code kann sich unbemerkt ändern, selbst eingebundene Add-ins prüft niemand, Schreibrecht) und was dieses Add-in konkret tut. Die Seite zum Plugin, die README und `obsidian/README.md` tun dasselbe für Obsidian-Plugins (lokal, keine Sandbox, volle Rechte von Obsidian, eingeschränkter Modus, Prüfung nur im Community-Verzeichnis). Je mit Links zur offiziellen Dokumentation und zu einem Tutorial (`docLinks` in `content.ts`, Text in `src/site/explain.ts`). Externe Links nur aus `EXTERNAL_LINKS` (Test). Aussagen über die Plattformen vorsichtig und belegt halten.
   - **Ende der Seite:** Hinweis auf den Test und Link zum Impressum des Teamworkblogs (https://www.teamworkblog.de/p/impressum.html, `IMPRESSUM_URL` in `content.ts`, Fußzeile aller Seiten). Externe Adressen nur als Link (GitHub, Impressum), nie als geladene Ressource (Test).
 
 ### Sprachprofile
@@ -498,7 +499,7 @@ src/
     paragraphs.ts        # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
     export.ts            # Export als Markdown/Text (rein, getestet)
   commands/              # Ribbon-Befehle (vom Generator)
-  site/                  # Seiten auf GitHub Pages: generate.ts (Build), pages.ts (rein), start.ts, obsidian.ts, content.ts, html.ts, fixtures.ts, obsidian-release.ts, zip.ts
+  site/                  # Seiten auf GitHub Pages: generate.ts (Build), pages.ts (rein), start.ts, explain.ts, obsidian.ts, content.ts, html.ts, fixtures.ts, obsidian-release.ts, zip.ts
 tests/
   syllables.test.ts, tokenize.test.ts, formulas.test.ts, analyze.test.ts,
   compare.test.ts, style.test.ts            # Deutsch und Kernlogik

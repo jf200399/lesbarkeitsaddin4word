@@ -11,6 +11,43 @@ import type { LanguageCode, LocalizedText, UiLanguage } from "../analysis/langua
 export const REPO_URL = "https://github.com/jf200399/lesbarkeitsaddin4word";
 export const IMPRESSUM_URL = "https://www.teamworkblog.de/p/impressum.html";
 
+const MS_LEARN = "https://learn.microsoft.com";
+const OFFICE_DOCS = "office/dev/add-ins";
+
+/**
+ * Offizielle Dokumentation zu Office-Add-ins und Obsidian-Plugins (Abschnitte „Was ist …?“).
+ * Geprüft am 11.12.2026; die Obsidian-Hilfe zur Plugin-Sicherheit gibt es auch auf Deutsch.
+ */
+export function docLinks(ui: UiLanguage) {
+  const ms = (path: string) =>
+    `${MS_LEARN}/${ui === "de" ? "de-de" : "en-us"}/${OFFICE_DOCS}/${path}`;
+  return {
+    officeOverview: ms("overview/office-add-ins"),
+    officeSecurity: ms("concepts/privacy-and-security"),
+    officeRuntimes: ms("testing/runtimes"),
+    officePermissions: ms(
+      "develop/requesting-permissions-for-api-use-in-content-and-task-pane-add-ins"
+    ),
+    wordTutorial: ms("tutorials/word-tutorial"),
+    wordQuickstart: ms("quickstarts/word-quickstart-yo"),
+    obsidianPluginSecurity:
+      ui === "de"
+        ? "https://obsidian.md/de/help/plugin-security"
+        : "https://obsidian.md/help/plugin-security",
+    obsidianCommunityPlugins: "https://obsidian.md/help/community-plugins",
+    obsidianDevDocs: "https://docs.obsidian.md/Home",
+    obsidianTutorial: "https://docs.obsidian.md/Plugins/Getting+started/Build+a+plugin",
+  };
+}
+
+/** Alle externen Links der Seiten (für den Test: nur diese sind erlaubt). */
+export const EXTERNAL_LINKS: readonly string[] = [
+  REPO_URL,
+  IMPRESSUM_URL,
+  ...Object.values(docLinks("de")),
+  ...Object.values(docLinks("en")),
+];
+
 /** Feste Texte der Seiten (Navigation, Überschriften, Tabellenköpfe). */
 export const UI = {
   de: {

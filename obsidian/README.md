@@ -14,6 +14,16 @@ Du brauchst:
 - Einen Tresor (Vault), in dem du das Plugin nutzen willst. Das Plugin wird je Tresor installiert.
 - Die drei Plugin-Dateien aus dem nächsten Abschnitt.
 
+## Was ist ein Obsidian-Plugin?
+
+Ein Plugin ist ein JavaScript-Programm (`main.js`) mit Beschreibung (`manifest.json`) und Aussehen (`styles.css`). Obsidian lädt es beim Start aus dem Ordner `.obsidian/plugins` des Tresors und führt es aus. Es liegt ganz auf dem Rechner, funktioniert ohne Internet und aktualisiert sich nicht von selbst.
+
+Ein Plugin läuft ohne Sandbox mit denselben Rechten wie Obsidian: Es kann alle Notizen lesen und ändern, auf Dateien des Rechners zugreifen, ins Internet verbinden und zusätzliche Programme installieren. Deshalb startet Obsidian im eingeschränkten Modus, und Plugins von Dritten laufen erst nach „Community-Plugins aktivieren“. Plugins im offiziellen Community-Verzeichnis prüft Obsidian automatisch auf Schadcode; dieses Plugin steht nicht darin und wird nicht geprüft. Wer es einschaltet, vertraut dem Autor.
+
+Dieses Plugin rechnet nur lokal; `main.js` enthält keine Internetzugriffe und keine Internetadressen. Es ändert keine Notizen und schreibt nur seine Einstellungen in `data.json`.
+
+Weiterlesen: [Plugin-Sicherheit](https://obsidian.md/de/help/plugin-security) (Obsidian-Hilfe) · [Community plugins](https://obsidian.md/help/community-plugins) · [Developer Documentation](https://docs.obsidian.md/Home) · Tutorial [Build a plugin](https://docs.obsidian.md/Plugins/Getting+started/Build+a+plugin)
+
 ## Lieferumfang
 
 Das Plugin besteht aus einem Ordner `lesbarkeit` mit drei Dateien:

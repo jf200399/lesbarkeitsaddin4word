@@ -8,7 +8,7 @@ import { resolve, posix } from "path";
 import { describe, expect, it } from "vitest";
 import { AVAILABLE_LANGUAGES, getProfile } from "../src/analysis/languages";
 import type { LanguageCode, UiLanguage } from "../src/analysis/languages/types";
-import { IMPRESSUM_URL, REPO_URL, UI } from "../src/site/content";
+import { docLinks, EXTERNAL_LINKS, IMPRESSUM_URL, UI } from "../src/site/content";
 import { readFixtures } from "../src/site/fixtures";
 import { esc } from "../src/site/html";
 import { readObsidianBundle } from "../src/site/obsidian-release";
@@ -67,7 +67,7 @@ describe("Seiten für GitHub Pages", () => {
 
   it.each([...pages.keys()])("%s: alle Links führen zu vorhandenen Seiten oder Dateien", (path) => {
     for (const link of links(pages.get(path)!)) {
-      if (link.startsWith("#") || link === REPO_URL || link === IMPRESSUM_URL) continue;
+      if (link.startsWith("#") || EXTERNAL_LINKS.includes(link)) continue;
       expect(link, `externer Link ${link}`).not.toMatch(/^[a-z]+:|^\/\//i);
       const target = posix.normalize(posix.join(posix.dirname(path), link.split("#")[0]));
       expect(pages.has(target) || OTHER_FILES.includes(target), `${path} → ${link}`).toBe(true);
@@ -165,6 +165,21 @@ describe("Seiten für GitHub Pages", () => {
       expect(html).toContain(`src="${posix.relative(posix.dirname(sitePath(ui)), f)}"`);
     }
   });
+
+  it.each(UI_LANGUAGES)(
+    "%s: erklärt Add-in und Plugin mit Links zur offiziellen Dokumentation",
+    (ui) => {
+      const d = docLinks(ui);
+      const index = pages.get(sitePath(ui))!;
+      for (const href of [d.officeOverview, d.officeSecurity, d.wordTutorial]) {
+        expect(index).toContain(`href="${href}"`);
+      }
+      const plugin = pages.get(obsidianPath(ui))!;
+      for (const href of [d.obsidianPluginSecurity, d.obsidianDevDocs, d.obsidianTutorial]) {
+        expect(plugin).toContain(`href="${href}"`);
+      }
+    }
+  );
 
   it("Text wird maskiert", () => {
     expect(esc(`<b class="x">A & B</b>`)).toBe("&lt;b class=&quot;x&quot;&gt;A &amp; B&lt;/b&gt;");

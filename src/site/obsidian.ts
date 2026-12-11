@@ -5,6 +5,7 @@
  */
 
 import type { UiLanguage } from "../analysis/languages/types";
+import { OBSIDIAN_EXPLAINED } from "./explain";
 
 export interface ObsidianInfo {
   /** Weg zur Wurzel der Seite („“ oder „../“). */
@@ -41,6 +42,7 @@ function de(i: ObsidianInfo): string {
 <figure><img src="${i.root}screenshots/obsidian-ganze-notiz.png" alt="Obsidian mit der Seitenleiste Lesbarkeit: eine englische Notiz, Flesch Reading Ease 30,8 (schwer), Flesch-Kincaid Grade 11,7, LIX 47,8" width="1008" height="796" loading="lazy" />
 <figcaption>Obsidian unter Windows: eine ganze Notiz auf Englisch. Flesch Reading Ease 30,8, Ampel schwer.</figcaption></figure>
 
+${OBSIDIAN_EXPLAINED.de()}
 <h2 id="download">Herunterladen</h2>
 <p>Version ${i.version}. Voraussetzung ist Obsidian für Windows oder macOS ab Version ${i.minAppVersion}. Auf iPhone, iPad und Android läuft das Plugin derzeit nicht. Das Plugin wird je Tresor (Vault) installiert.</p>
 ${downloads(i, `Plugin herunterladen (ZIP, ${i.version})`, "Einzelne Dateien:")}
@@ -140,6 +142,7 @@ function en(i: ObsidianInfo): string {
 <figure><img src="${i.root}screenshots/obsidian-ganze-notiz.png" alt="Obsidian with the Lesbarkeit sidebar: an English note, Flesch Reading Ease 30.8 (hard), Flesch-Kincaid Grade 11.7, LIX 47.8" width="1008" height="796" loading="lazy" />
 <figcaption>Obsidian on Windows: a whole note in English (German interface). Flesch Reading Ease 30.8, traffic light hard.</figcaption></figure>
 
+${OBSIDIAN_EXPLAINED.en()}
 <h2 id="download">Download</h2>
 <p>Version ${i.version}. You need Obsidian for Windows or macOS, version ${i.minAppVersion} or later. The plugin does not currently run on iPhone, iPad or Android. It is installed per vault.</p>
 ${downloads(i, `Download plugin (ZIP, ${i.version})`, "Single files:")}

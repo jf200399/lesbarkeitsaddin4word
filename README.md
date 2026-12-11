@@ -54,9 +54,35 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
 
 Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf Englisch. Die Sprache des Textes wählt man im Aufgabenbereich; sie wird im Dokument gespeichert. Eine automatische Spracherkennung gibt es nicht.
 
+## Was ist ein Word-Add-in?
+
+Ein Office-Add-in ist eine kleine Webanwendung aus HTML, CSS und JavaScript, die Word neben dem Dokument in einem Aufgabenbereich anzeigt – im Grunde eine Webseite in einer Seitenleiste, die über eine Programmierschnittstelle mit dem Dokument sprechen darf.
+
+**So funktioniert es**
+
+- **Die Manifest-Datei ist nur eine Beschreibung:** Name, Symbol, Schaltfläche im Menüband, benötigte Rechte und vor allem die Internetadresse des Programms. Das Programm selbst steckt nicht darin.
+- **Das Programm liegt auf einem Webserver,** hier auf GitHub Pages. Word lädt es bei jedem Öffnen des Aufgabenbereichs von dort. Deshalb kommen Updates von selbst, und das Öffnen braucht eine Internetverbindung.
+- **Word zeigt es in einem eingebetteten Browser an** (Windows: Microsoft Edge, Mac: Safari/WebKit, Word im Web: abgeschotteter Rahmen im eigenen Browser). Es läuft dort in einer Sandbox, getrennt von Word und vom übrigen Rechner.
+- **Auf das Dokument greift es nur über Office.js zu,** mit den Rechten aus dem Manifest. Dieses Add-in fordert `ReadWriteDocument`: Es darf das geöffnete Dokument lesen und ändern, aber auf keine anderen Dateien oder Programme zugreifen. Office.js selbst lädt jedes Add-in von Microsoft.
+
+**Potenzial:** Add-ins erweitern Word mit gewöhnlicher Webtechnik, ohne Installation und ohne Administratorrechte, unter Windows, auf dem Mac und im Web, und lassen sich im Team oder in der ganzen Organisation verteilen.
+
+**Mögliche Gefahren**
+
+- **Das Add-in sieht den Text.** Wie jede Webseite kann es grundsätzlich Daten ins Internet schicken; ob es das tut, entscheidet allein sein Programmcode.
+- **Der Code kann sich ändern.** Weil Word das Programm bei jedem Öffnen vom Server lädt, kann der Betreiber es jederzeit unbemerkt austauschen. Man vertraut dem Betreiber, nicht einer einmal geprüften Version.
+- **Niemand hat es geprüft.** Microsoft prüft Add-ins aus seinem offiziellen Store; ein selbst über eine Manifest-Datei eingebundenes Add-in wie dieses prüft niemand.
+- **Schreibrecht.** Ein Add-in mit Schreibrecht kann das Dokument verändern, auch durch einen Fehler. Rückgängig machen und Sicherungskopien helfen.
+
+**Was dieses Add-in tut:** Es rechnet nur im Aufgabenbereich auf dem eigenen Rechner und verschickt den Text nicht (nachprüfbar im Quellcode unter [`src/`](src/)). Beim Laden sehen GitHub und Microsoft die Internetadresse des Rechners, nicht den Text. Das Schreibrecht braucht es nur für die Hervorhebung langer Sätze, das Auswählen von Fundstellen und die Dokumenteinstellungen (Sprache, Ausgangswert).
+
+**Weiterlesen:** [Übersicht über Office-Add-Ins](https://learn.microsoft.com/de-de/office/dev/add-ins/overview/office-add-ins) · [Datenschutz und Sicherheit](https://learn.microsoft.com/de-de/office/dev/add-ins/concepts/privacy-and-security) · [Laufzeiten](https://learn.microsoft.com/de-de/office/dev/add-ins/testing/runtimes) · [Berechtigungen](https://learn.microsoft.com/de-de/office/dev/add-ins/develop/requesting-permissions-for-api-use-in-content-and-task-pane-add-ins) · selbst bauen: [Schnellstart](https://learn.microsoft.com/de-de/office/dev/add-ins/quickstarts/word-quickstart-yo) und [Tutorial: Word-Add-in erstellen](https://learn.microsoft.com/de-de/office/dev/add-ins/tutorials/word-tutorial) (Microsoft Learn).
+
 ## Auch für Obsidian
 
 Dieselbe Analyse gibt es als Plugin für **Obsidian** (Windows und macOS, ab Obsidian 1.8.7): Lesbarkeitsindizes, Rohwerte, Ursachen und Stil-Hinweise für eine Notiz oder einen markierten Abschnitt, in einer Seitenleiste. Download (ZIP mit dem Ordner `lesbarkeit`) und Installationsanleitung: **<https://jf200399.github.io/lesbarkeitsaddin4word/obsidian.html>**. Die Plugin-Dateien und die Anleitung liegen auch im Ordner [`obsidian/`](obsidian/).
+
+**Anders als ein Word-Add-in** liegt ein Obsidian-Plugin ganz auf dem eigenen Rechner (`main.js` im Ordner `.obsidian/plugins` des Tresors) und läuft ohne Sandbox mit allen Rechten von Obsidian: Es könnte alle Notizen lesen und ändern, auf Dateien zugreifen und ins Internet verbinden. Deshalb startet Obsidian im eingeschränkten Modus. Plugins aus dem offiziellen Community-Verzeichnis prüft Obsidian automatisch; dieses Plugin steht nicht darin und wird nicht geprüft. Es rechnet nur lokal, `main.js` enthält keine Internetzugriffe, und es ändert keine Notizen. Weiterlesen: [Plugin-Sicherheit](https://obsidian.md/de/help/plugin-security) (Obsidian-Hilfe) · [Developer Documentation](https://docs.obsidian.md/Home) · Tutorial [Build a plugin](https://docs.obsidian.md/Plugins/Getting+started/Build+a+plugin).
 
 ![Obsidian mit der Seitenleiste Lesbarkeit: eine englische Notiz, Flesch Reading Ease 30,8 (schwer)](docs/screenshots/obsidian-ganze-notiz.png)
 

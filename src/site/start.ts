@@ -5,6 +5,7 @@
  */
 
 import type { UiLanguage } from "../analysis/languages/types";
+import { WORD_EXPLAINED } from "./explain";
 
 export interface StartParts {
   root: string;
@@ -29,6 +30,7 @@ function de({ root, languageTable, obsidianHref }: StartParts): string {
 <figure><img src="${root}screenshots/web-ganzes-dokument.png" alt="Word im Web mit dem Aufgabenbereich Lesbarkeit: gesamtes Dokument ohne Überschriften und Listen, 3 Absätze ausgeschlossen" width="1052" height="742" loading="lazy" />
 <figcaption>Word im Web: das gesamte Dokument, Überschriften und Listen ausgeschlossen.</figcaption></figure>
 
+${WORD_EXPLAINED.de()}
 <h2 id="installation">Installation</h2>
 <p>Voraussetzung ist Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere Versionen wie Word 2016 ohne Abonnement werden nicht unterstützt.</p>
 <p>Das Add-in wird über eine <strong>Manifest-Datei</strong> eingebunden. Sie sagt Word, wo das Add-in liegt.</p>
@@ -158,6 +160,7 @@ function en({ root, languageTable, obsidianHref }: StartParts): string {
 <figure><img src="${root}screenshots/web-ganzes-dokument.png" alt="Word on the web with the Readability task pane: entire document without headings and lists, 3 paragraphs excluded" width="1052" height="742" loading="lazy" />
 <figcaption>Word on the web: the entire document, headings and lists excluded.</figcaption></figure>
 
+${WORD_EXPLAINED.en()}
 <h2 id="installation">Installation</h2>
 <p>You need Word for Microsoft 365 (Windows or Mac) or Word on the web. Older versions such as Word 2016 without a subscription are not supported.</p>
 <p>The add-in is installed with a <strong>manifest file</strong>. It tells Word where the add-in is located.</p>
