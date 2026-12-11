@@ -242,7 +242,11 @@ describe("Textregeln aus dem Profil", () => {
   it("Abkürzungen aus dem Profil", () => {
     const text = "Er kam ca. Montag. Dann ging er.";
     expect(splitSentences(text, de.text)).toEqual(["Er kam ca. Montag.", "Dann ging er."]);
-    const noAbbreviations = { ...de.text, abbreviations: new Set<string>() };
+    const noAbbreviations = {
+      ...de.text,
+      abbreviations: new Set<string>(),
+      abbreviationWords: undefined,
+    };
     expect(splitSentences(text, noAbbreviations)).toEqual([
       "Er kam ca.",
       "Montag.",

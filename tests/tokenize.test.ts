@@ -205,7 +205,7 @@ describe("tokenize", () => {
   it("liefert Sätze mit ihren Wörtern", () => {
     expect(tokenize("Das ist gut. Wir gehen z. B. heim.")).toEqual([
       { text: "Das ist gut.", words: ["Das", "ist", "gut"] },
-      { text: "Wir gehen z. B. heim.", words: ["Wir", "gehen", "z", "B", "heim"] },
+      { text: "Wir gehen z. B. heim.", words: ["Wir", "gehen", "z. B.", "heim"] },
     ]);
   });
 

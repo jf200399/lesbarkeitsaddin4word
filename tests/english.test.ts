@@ -221,8 +221,8 @@ describe("Abkürzungen als ein Wort (README-en.md)", () => {
     expect(splitSentences(text, en.text)).toEqual([text]);
   });
 
-  it("Deutsch bleibt unverändert: „z. B.“ sind zwei Wörter", () => {
-    expect(tokenizeWords("Obst, z. B. Äpfel.")).toEqual(["Obst", "z", "B", "Äpfel"]);
+  it("Deutsch: „z. B.“ ist ein Wort (Fixtures de)", () => {
+    expect(tokenizeWords("Obst, z. B. Äpfel.")).toEqual(["Obst", "z. B.", "Äpfel"]);
   });
 });
 

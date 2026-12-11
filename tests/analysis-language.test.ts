@@ -195,7 +195,11 @@ describe("Hervorhebung mit den Textregeln der Analysesprache", () => {
     // Deutsch: „ca.“ ist eine Abkürzung → ein Satz mit 16 Wörtern
     expect(planHighlights(text, 13, de.text)).toHaveLength(1);
     // Ohne Abkürzungsliste endet der Satz nach „ca.“ → Teile mit 4 und 12 Wörtern
-    const noAbbreviations = { ...de.text, abbreviations: new Set<string>() };
+    const noAbbreviations = {
+      ...de.text,
+      abbreviations: new Set<string>(),
+      abbreviationWords: undefined,
+    };
     expect(planHighlights(text, 13, noAbbreviations)).toHaveLength(0);
   });
 });

@@ -146,6 +146,54 @@ const FORMULAS: FormulaDefinition[] = [
   LIX_FORMULA,
 ];
 
+/**
+ * Abkürzungen, die als **ein** Wort zählen, mit fester Silbenzahl (gesprochene Form); ihr Punkt
+ * beendet keinen Satz, außer bei nachgestellten (usw., etc., siehe trailingAbbreviations) vor
+ * einem Großbuchstaben. Mehrteilige mit und ohne Leerzeichen („z. B.“, „z.B.“).
+ * Mindestliste: README der Fixtures (tests/fixtures/de/). Übrige Abkürzungen aus ABBREVIATIONS
+ * beenden ebenfalls keinen Satz, ihre Teile zählen aber als eigene Wörter.
+ * „S.“ (Seite) fehlt bewusst: Es kollidiert mit Initialen („Herr S. Müller“ = 1 Silbe).
+ */
+export const ABBREVIATION_WORDS_DE: ReadonlyMap<string, number> = new Map([
+  // Mindestliste aus der README
+  ["Dr.", 2], // Dok-tor
+  ["z. B.", 3], // zum Bei-spiel
+  ["z.B.", 3],
+  ["d. h.", 2], // das heißt
+  ["d.h.", 2],
+  ["usw.", 4], // und so wei-ter
+  // Vorschläge aus der README (nicht in den Texten)
+  ["Prof.", 3], // Pro-fes-sor
+  ["Hr.", 1], // Herr
+  ["Fr.", 1], // Frau
+  ["etc.", 4], // et ce-te-ra
+  ["bzw.", 5], // be-zie-hungs-wei-se
+  ["ca.", 2], // cir-ca
+  ["u. a.", 5], // un-ter an-de-rem
+  ["u.a.", 5],
+  ["vgl.", 4], // ver-glei-che
+  ["Nr.", 2], // Num-mer
+  ["Abs.", 2], // Ab-satz
+  ["Art.", 3], // Ar-ti-kel
+  ["ggf.", 5], // ge-ge-be-nen-falls
+  ["evtl.", 4], // e-ven-tu-ell
+  ["inkl.", 4], // in-klu-si-ve
+  ["z. T.", 2], // zum Teil
+  ["z.T.", 2],
+  ["u. U.", 5], // un-ter Um-stän-den
+  ["u.U.", 5],
+  ["o. Ä.", 5], // o-der Ähn-li-ches
+  ["o.Ä.", 5],
+  // Vorschlag: Großschreibung am Satzanfang
+  ["Z. B.", 3],
+  ["Z.B.", 3],
+  ["D. h.", 2],
+  ["D.h.", 2],
+  ["Vgl.", 4],
+  ["Ggf.", 5],
+  ["Evtl.", 4],
+]);
+
 export const de: LanguageProfile = {
   code: "de",
   name: { de: "Deutsch", en: "German" },
@@ -155,6 +203,7 @@ export const de: LanguageProfile = {
     abbreviations: ABBREVIATIONS,
     // Nachgestellt (Aufzählungsende): beenden den Satz vor einem Großbuchstaben
     trailingAbbreviations: new Set(["usw.", "etc."]),
+    abbreviationWords: ABBREVIATION_WORDS_DE,
     apostrophe: "joins",
     sentenceStartChars: "",
     openingQuotes: "\"'„‚»«“‘",

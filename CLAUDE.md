@@ -100,6 +100,12 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 
 - **Live-Aktualisierung** bei Änderung der Markierung (`Office.EventType.DocumentSelectionChanged`, mit Debounce ~500 ms).
 
+## Deutsche Fixtures und Abkürzungen
+
+Fixtures in `tests/fixtures/de/` (Zählregeln in `README.md`): entchen (einziger Text mit veröffentlichtem Referenzwert), sterntaler, grundgesetz-art1-3, special-cases; Test `tests/fixtures-de.test.ts` (Flesch roh und begrenzt, WSTF1–4, LIX). `tests/fixtures/texts.ts` mit den deutschen Beispieltexten der übrigen Tests bleibt bestehen.
+
+**Abkürzungen** (`ABBREVIATION_WORDS_DE` in `languages/de.ts`): zählen wie in den anderen Sprachen als **ein** Wort mit fester Silbenzahl, mehrteilige mit und ohne Leerzeichen. Bestätigt (README): Dr. 2, z. B./z.B. 3, d. h./d.h. 2, usw. 4. Vorschläge: Prof. 3, Hr. 1, Fr. 1, etc. 4, bzw. 5, ca. 2, u. a./u.a. 5, vgl. 4, Nr. 2, Abs. 2, Art. 3, ggf. 5, evtl. 4, inkl. 4, z. T./z.T. 2, u. U./u.U. 5, o. Ä./o.Ä. 5, dazu am Satzanfang Z. B., Z.B., D. h., D.h., Vgl., Ggf., Evtl. „S.“ (Seite) fehlt bewusst, weil es mit Initialen kollidiert („Herr S. Müller“). Nachgestellt: usw., etc. Die übrigen Einträge von `ABBREVIATIONS` (abbreviations.ts, z. B. sog., bspw.) beenden weiter keinen Satz, ihre Teile zählen aber als eigene Wörter.
+
 ## Kennzahlen und Formeln (Deutsch)
 
 Die Formeln der übrigen Sprachen stehen in ihren Abschnitten unter „Analysesprachen außer Deutsch“.
@@ -272,7 +278,7 @@ Buchstaben = nur Buchstaben der gezählten Wörter (keine Ziffern, Punkte, Apost
 | cf. | 2 | fig. | 2 | approx. | 5 |
 | U.K. | 2 | vol. | 2 | | |
 
-Bekannter, hingenommener Fehler: Steht eine vorangestellte Abkürzung am Satzende („… on Main St. The next day …“), wird der Satz nicht getrennt; „etc.“ ist nachgestellt und trennt vor einem Großbuchstaben (Test in `english.test.ts`). Deutsch hat keine solche Liste (`z. B.` = 2 Wörter, unverändert).
+Bekannter, hingenommener Fehler: Steht eine vorangestellte Abkürzung am Satzende („… on Main St. The next day …“), wird der Satz nicht getrennt; „etc.“ ist nachgestellt und trennt vor einem Großbuchstaben (Test in `english.test.ts`). Deutsch hat seit den Fixtures `tests/fixtures/de/` ebenfalls eine solche Liste (`ABBREVIATION_WORDS_DE`, siehe „Deutsche Fixtures“).
 
 **Textregeln:** Apostroph gehört zum Wort; keine Ordnungszahl-Regel (`ordinalDot: false`: „chapter 3.“ beendet den Satz); Anführungszeichen " ' “ ” ‘ ’.
 
