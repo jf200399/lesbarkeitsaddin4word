@@ -129,8 +129,13 @@ function indexCard(view: CardView): HTMLElement {
     h("div", "card-explanation", view.explanation)
   );
   if (view.ratingPreliminary) {
-    const line = h("div", "card-rating-preliminary", t().ratingPreliminary);
-    line.title = t().ratingPreliminaryHint;
+    const levelsOnly = view.levelsOnlyPreliminary;
+    const line = h(
+      "div",
+      "card-rating-preliminary",
+      levelsOnly ? t().levelsPreliminary : t().ratingPreliminary
+    );
+    line.title = levelsOnly ? t().levelsPreliminaryHint : t().ratingPreliminaryHint;
     card.append(line);
   }
   if (view.tooltip) card.title = view.tooltip;

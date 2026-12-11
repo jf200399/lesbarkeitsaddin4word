@@ -31,6 +31,7 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
     polysyllables: 0,
     monosyllables: 0,
     fourPlusSyllableWords: 0,
+    wordTypes: 1,
     avgSentenceLength: 0,
     avgSyllablesPerWord: 0,
     longWordShare: 0,
@@ -53,18 +54,32 @@ describe("Register der Analysesprachen", () => {
       "pl",
       "cs",
       "ru",
+      "sv",
     ]);
     expect(getProfile("de")).toBe(de);
   });
 
   it("schaltet alle Sprachen mit Profil frei (Fixtures grün)", () => {
-    expect(ALL_LANGUAGES).toEqual(["de", "en", "es", "it", "nl", "fr", "pt", "pl", "cs", "ru"]);
+    expect(ALL_LANGUAGES).toEqual([
+      "de",
+      "en",
+      "es",
+      "it",
+      "nl",
+      "fr",
+      "pt",
+      "pl",
+      "cs",
+      "ru",
+      "sv",
+    ]);
     expect(isAvailableLanguage("nl")).toBe(true);
     expect(isAvailableLanguage("en")).toBe(true);
     expect(isAvailableLanguage("de")).toBe(true);
     expect(isAvailableLanguage("pl")).toBe(true);
     expect(isAvailableLanguage("cs")).toBe(true);
     expect(isAvailableLanguage("ru")).toBe(true);
+    expect(isAvailableLanguage("sv")).toBe(true);
     expect(isAvailableLanguage("uk")).toBe(false);
     expect(initialLanguage("en", "de")).toBe("en");
   });
@@ -74,6 +89,7 @@ describe("Register der Analysesprachen", () => {
     expect(isLanguageCode("pl")).toBe(true);
     expect(isLanguageCode("cs")).toBe(true);
     expect(isLanguageCode("ru")).toBe(true);
+    expect(isLanguageCode("sv")).toBe(true);
     expect(isLanguageCode("uk")).toBe(false);
     expect(isLanguageCode("toString")).toBe(false);
     expect(isLanguageCode(42)).toBe(false);

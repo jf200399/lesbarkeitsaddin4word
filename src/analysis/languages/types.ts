@@ -13,7 +13,8 @@
 import type { TrafficLight } from "../formulas";
 
 /** Analysesprachen mit Sprachprofil (angeboten werden nur die freigeschalteten, siehe index.ts). */
-export type LanguageCode = "de" | "en" | "es" | "it" | "nl" | "fr" | "pt" | "pl" | "cs" | "ru";
+export type LanguageCode =
+  "de" | "en" | "es" | "it" | "nl" | "fr" | "pt" | "pl" | "cs" | "ru" | "sv";
 
 /** Oberflächensprachen; die Texte für die Oberfläche liegen in src/i18n/. */
 export type UiLanguage = "de" | "en";
@@ -36,6 +37,8 @@ export interface TextStatistics {
   monosyllables: number;
   /** Wörter mit mindestens 4 Silben (pl: „schwere Wörter“ in FOG-PL). */
   fourPlusSyllableWords: number;
+  /** Verschiedene Wörter ohne Groß-/Kleinschreibung (sv: OVIX); Abkürzungen zählen als eigenes Wort. */
+  wordTypes: number;
   /** ASL: Wörter / Sätze. */
   avgSentenceLength: number;
   /** ASW: Silben / Wörter. */
@@ -85,6 +88,13 @@ export interface FormulaDefinition {
    * unverified = unter der Karte „Einordnung und Ampel vorläufig“; die Ampelfarbe bleibt.
    */
   ratingStatus?: "verified" | "unverified";
+  /**
+   * Status der Ampelgrenzen, falls er von ratingStatus abweicht (sv: LIX – Einordnung vorläufig,
+   * Ampel wie bei allen Sprachen). verified = unter der Karte nur „Einordnung vorläufig“.
+   */
+  trafficStatus?: "verified" | "unverified";
+  /** Im Vorher-Nachher-Vergleich ohne Wertung zeigen, wie Rohwerte (sv: OVIX, Wortvielfalt). */
+  neutralInComparison?: boolean;
   /** Quellenangabe (Autor, Jahr, Titel). */
   source: string;
   /** Welche Richtung leichter bedeutet (für Ampel und Vorher-Nachher). */
@@ -93,7 +103,10 @@ export interface FormulaDefinition {
   traffic: TrafficThresholds | null;
   /** Wertebereich, auf den begrenzt wird (z. B. Flesch 0–100); null = keine Begrenzung. */
   clamp: { min: number; max: number } | null;
-  /** Unbegrenzter Wert aus den Rohwerten. */
+  /**
+   * Unbegrenzter Wert aus den Rohwerten. NaN = kein Wert (sv: OVIX unter 100 Wörtern); dann
+   * zeigen Details, Vergleich und Export keinen Wert.
+   */
   compute(stats: TextStatistics): number;
   /** Einordnung des (begrenzten) Wertes, z. B. „mittelschwer“ oder „≈ Schulstufe 8“. */
   level(value: number): LocalizedText;
@@ -185,6 +198,11 @@ export interface StyleRules {
    * „een natuurlijk product“ ist ein Adjektiv). Kleingeschrieben.
    */
   fillerWordsNotAfter?: ReadonlySet<string>;
+  /**
+   * Füllwort zählt nicht, wenn im Text direkt eine Zahl folgt (sv: „totalt 1,5 miljoner“ =
+   * insgesamt). Kleingeschrieben.
+   */
+  fillerNotBeforeNumber?: ReadonlySet<string>;
   /**
    * Bestimmtes Füllwort zählt nicht direkt nach diesen Wörtern (ru: „просто“ nach „это“ –
    * „это просто“ = „das ist einfach“). Schlüssel und Werte kleingeschrieben.

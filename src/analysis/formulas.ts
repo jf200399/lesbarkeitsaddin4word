@@ -517,3 +517,39 @@ export function fleschBendova(asl: number, asw: number): number {
 export function fleschOborneva(asl: number, asw: number): number {
   return 206.835 - 1.3 * asl - 60.1 * asw;
 }
+
+/*
+ * 19. LIX-Einordnung für Schwedisch – Einordnung vorläufig (Vorgabe für Phase 10)
+ * Quelle: Björnsson, Carl-Hugo (1968): Läsbarhet. Stockholm: Liber. Die Grenzen werden in der
+ * Literatur leicht unterschiedlich angegeben; daher im Profil ratingStatus "unverified".
+ * Stufen: unter 30 sehr leicht (Kinderbücher), 30–40 leicht (Belletristik), 40–50 mittel
+ * (Zeitungstexte), 50–60 schwer (Sach- und Behördentexte), ab 60 sehr schwer (Fachtexte).
+ * Die Ampel bleibt wie bei allen Sprachen (grün unter 40, gelb 40 bis unter 50, rot ab 50).
+ */
+export type LixSvBand = "veryEasy" | "easy" | "medium" | "difficult" | "veryDifficult";
+
+const LIX_SV_BANDS: Band<LixSvBand>[] = [
+  { min: -Infinity, band: "veryEasy" },
+  { min: 30, band: "easy" },
+  { min: 40, band: "medium" },
+  { min: 50, band: "difficult" },
+  { min: 60, band: "veryDifficult" },
+];
+
+/** Schwedische LIX-Stufe eines Wertes. */
+export function lixSvBand(value: number): LixSvBand {
+  return bandOf(value, LIX_SV_BANDS);
+}
+
+/*
+ * 20. OVIX (Ordvariationsindex, Schwedisch) – unverified (Formel nicht gegen das Original geprüft)
+ * Quelle: Hultman, Tor G.; Westman, Margareta (1977): Gymnasistsvenska. Lund: Liber Läromedel.
+ * OVIX = ln(Wörter) / ln(2 − ln(verschiedene Wörter) / ln(Wörter)).
+ * Misst die Wortvielfalt, nicht die Satz- oder Wortlänge; höher = vielfältigerer Wortschatz.
+ * Rechnerisch nicht definiert, wenn alle Wörter verschieden sind (Nenner ln(1) = 0) oder der
+ * Text nur ein Wort hat; dann NaN. Die Mindestlänge für die Anzeige prüft das Sprachprofil.
+ */
+export function ovix(words: number, wordTypes: number): number {
+  if (words < 2 || wordTypes >= words) return NaN;
+  return Math.log(words) / Math.log(2 - Math.log(wordTypes) / Math.log(words));
+}

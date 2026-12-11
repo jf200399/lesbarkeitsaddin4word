@@ -20,6 +20,7 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   | Polnisch | FOG-PL, LIX |
   | Portugiesisch | Flesch nach Martins, LIX |
   | Russisch | Flesch nach Oborneva, LIX |
+  | Schwedisch | LIX (mit schwedischer Einordnung); in den Details OVIX (Wortvielfalt, vorläufig) |
   | Spanisch | Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX |
   | Tschechisch | Flesch nach Bendová, LIX |
 

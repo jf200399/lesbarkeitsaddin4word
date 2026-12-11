@@ -154,6 +154,8 @@ export type CardView =
       preliminary: boolean;
       /** Einordnung und Ampel vorläufig (Formel geprüft, Grenzwerte nicht). */
       ratingPreliminary: boolean;
+      /** Nur die Einordnung ist vorläufig, die Ampel nicht (sv: LIX). */
+      levelsOnlyPreliminary: boolean;
       value: number;
       level: string;
       /** null = Formel ohne Ampel (neutral). */
@@ -186,6 +188,7 @@ export function cardViews(r: AnalysisResult): CardView[] {
       title: localized(card.title ?? formula.title),
       preliminary: formula.status === "unverified",
       ratingPreliminary: formula.status === "verified" && formula.ratingStatus === "unverified",
+      levelsOnlyPreliminary: formula.trafficStatus === "verified",
       value: index.value,
       level: localized(formula.level(index.value)),
       traffic: index.traffic,

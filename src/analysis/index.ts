@@ -167,6 +167,8 @@ export function analyzeText(
   let polysyllables = 0;
   let monosyllables = 0;
   let fourPlusSyllableWords = 0;
+  // verschiedene Wörter ohne Groß-/Kleinschreibung (OVIX)
+  const wordTypes = new Set<string>();
   // Map behält die Einfügereihenfolge = Reihenfolge des ersten Vorkommens
   const longWordCounts = new Map<string, LongWordInfo>();
 
@@ -179,6 +181,7 @@ export function analyzeText(
       const isPolysyllable = wordSyllables >= POLYSYLLABLE_MIN_SYLLABLES;
 
       words++;
+      wordTypes.add(word.toLowerCase());
       syllables += wordSyllables;
       if (isLong) longWords++;
       if (isPolysyllable) polysyllables++;
@@ -221,6 +224,7 @@ export function analyzeText(
     polysyllables,
     monosyllables,
     fourPlusSyllableWords,
+    wordTypes: wordTypes.size,
     avgSentenceLength,
     avgSyllablesPerWord,
     longWordShare,

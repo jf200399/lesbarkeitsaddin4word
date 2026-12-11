@@ -85,7 +85,9 @@ function buildBlocks(input: ExportInput): Block[] {
           : [
               withStatus(card.title, card.preliminary ? "unverified" : "verified"),
               formatNumber(card.value, 1),
-              card.ratingPreliminary ? `${card.level} (${m.ratingPreliminary})` : card.level,
+              card.ratingPreliminary
+                ? `${card.level} (${card.levelsOnlyPreliminary ? m.levelsPreliminary : m.ratingPreliminary})`
+                : card.level,
               card.traffic ? trafficLabel(card.traffic) : "–",
             ]
       ),

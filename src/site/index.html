@@ -10,7 +10,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lesbarkeit – Add-in für Microsoft Word</title>
-    <meta name="description" content="Add-in für Microsoft Word, das die Lesbarkeit eines Textes mit offengelegten Formeln berechnet. Läuft vollständig lokal." />
+    <meta
+      name="description"
+      content="Add-in für Microsoft Word, das die Lesbarkeit eines Textes mit offengelegten Formeln berechnet. Läuft vollständig lokal."
+    />
     <link rel="icon" type="image/png" href="assets/icon-32.png" />
     <style>
       :root {
@@ -42,7 +45,13 @@
       }
       body {
         margin: 0;
-        font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          "Helvetica Neue",
+          Arial,
+          sans-serif;
         line-height: 1.6;
         color: var(--text);
         background: var(--bg);
@@ -182,28 +191,37 @@
       </header>
 
       <p>
-        Das Add-in berechnet die Lesbarkeit eines Textes, für das ganze Dokument oder nur für die Markierung. Es zeigt,
-        wo Sätze oder Wörter auffällig lang sind. Jede Kennzahl ist mit Formel und Rohwerten nachvollziehbar.
+        Das Add-in berechnet die Lesbarkeit eines Textes, für das ganze Dokument oder nur für die
+        Markierung. Es zeigt, wo Sätze oder Wörter auffällig lang sind. Jede Kennzahl ist mit Formel
+        und Rohwerten nachvollziehbar.
       </p>
       <p>
-        <strong>Alles läuft lokal.</strong> Der Text verlässt den Rechner nicht: kein Server, keine KI-Dienste, kein
-        Tracking. Von dieser Seite werden nur die Programmdateien des Add-ins geladen.
+        <strong>Alles läuft lokal.</strong> Der Text verlässt den Rechner nicht: kein Server, keine
+        KI-Dienste, kein Tracking. Von dieser Seite werden nur die Programmdateien des Add-ins
+        geladen.
       </p>
       <div class="note">
-        <p>Die Indizes messen nur Satz- und Wortlänge. Ein besserer Wert bedeutet nicht automatisch einen besseren Text.</p>
+        <p>
+          Die Indizes messen nur Satz- und Wortlänge. Ein besserer Wert bedeutet nicht automatisch
+          einen besseren Text.
+        </p>
       </div>
 
       <h2 id="installation">Installation</h2>
       <p>
-        Voraussetzung ist Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere Versionen wie Word 2016
-        ohne Abonnement werden nicht unterstützt.
+        Voraussetzung ist Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere
+        Versionen wie Word 2016 ohne Abonnement werden nicht unterstützt.
       </p>
-      <p>Das Add-in wird über eine <strong>Manifest-Datei</strong> eingebunden. Sie sagt Word, wo das Add-in liegt.</p>
+      <p>
+        Das Add-in wird über eine <strong>Manifest-Datei</strong> eingebunden. Sie sagt Word, wo das
+        Add-in liegt.
+      </p>
 
       <div class="download">
         <a class="button" href="manifest.xml" download="manifest.xml">manifest.xml herunterladen</a>
         <p>
-          Öffnet der Browser die Datei, statt sie zu speichern: Rechtsklick auf den Link → „Link speichern unter …“.
+          Öffnet der Browser die Datei, statt sie zu speichern: Rechtsklick auf den Link → „Link
+          speichern unter …“.
         </p>
       </div>
 
@@ -217,27 +235,32 @@
 
       <h3 id="windows">Word unter Windows</h3>
       <p>
-        Word unter Windows lädt eigene Add-ins aus einem freigegebenen Netzwerkordner. Ein solcher Ordner kann auch für
-        ein ganzes Team dienen.
+        Word unter Windows lädt eigene Add-ins aus einem freigegebenen Netzwerkordner. Ein solcher
+        Ordner kann auch für ein ganzes Team dienen.
       </p>
       <ol>
         <li>
-          Einen Ordner anlegen, <code>manifest.xml</code> hineinlegen und den Ordner freigeben (Rechtsklick →
-          Eigenschaften → Freigabe). Den Netzwerkpfad notieren, z. B. <code>\\MEIN-PC\Addins</code>.
+          Einen Ordner anlegen, <code>manifest.xml</code> hineinlegen und den Ordner freigeben
+          (Rechtsklick → Eigenschaften → Freigabe). Den Netzwerkpfad notieren, z. B.
+          <code>\\MEIN-PC\Addins</code>.
         </li>
         <li>
-          In Word: <strong>Datei → Optionen → Trust Center → Einstellungen für das Trust Center → Kataloge
-          vertrauenswürdiger Add-Ins</strong>.
+          In Word:
+          <strong
+            >Datei → Optionen → Trust Center → Einstellungen für das Trust Center → Kataloge
+            vertrauenswürdiger Add-Ins</strong
+          >.
         </li>
         <li>
-          Den Netzwerkpfad als <strong>Katalog-URL</strong> eintragen, <strong>Katalog hinzufügen</strong>, Haken bei
-          <strong>Im Menü anzeigen</strong> setzen und mit OK bestätigen.
+          Den Netzwerkpfad als <strong>Katalog-URL</strong> eintragen,
+          <strong>Katalog hinzufügen</strong>, Haken bei <strong>Im Menü anzeigen</strong> setzen
+          und mit OK bestätigen.
         </li>
         <li>Word neu starten.</li>
         <li>
-          <strong>Start → Add-Ins → Weitere Add-Ins → Freigegebener Ordner</strong> (in älteren Versionen
-          <strong>Einfügen → Meine Add-Ins → Freigegebener Ordner</strong>) → <strong>Lesbarkeit</strong> →
-          <strong>Hinzufügen</strong>.
+          <strong>Start → Add-Ins → Weitere Add-Ins → Freigegebener Ordner</strong> (in älteren
+          Versionen <strong>Einfügen → Meine Add-Ins → Freigegebener Ordner</strong>) →
+          <strong>Lesbarkeit</strong> → <strong>Hinzufügen</strong>.
         </li>
       </ol>
 
@@ -245,8 +268,8 @@
       <ol>
         <li>
           Im Finder <strong>Gehe zu → Gehe zum Ordner …</strong> wählen und
-          <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> öffnen. Gibt es den Ordner
-          <code>wef</code> nicht, ihn anlegen.
+          <code>~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code> öffnen. Gibt es
+          den Ordner <code>wef</code> nicht, ihn anlegen.
         </li>
         <li><code>manifest.xml</code> hineinkopieren.</li>
         <li>
@@ -258,38 +281,76 @@
       <h3 id="web">Word im Web</h3>
       <ol>
         <li>Ein Dokument öffnen.</li>
-        <li><strong>Start → Add-Ins → Weitere Add-Ins</strong> (je nach Version auch <strong>Einfügen → Add-Ins</strong>).</li>
-        <li><strong>Meine Add-Ins → Mein Add-In hochladen</strong> und die <code>manifest.xml</code> auswählen.</li>
+        <li>
+          <strong>Start → Add-Ins → Weitere Add-Ins</strong> (je nach Version auch
+          <strong>Einfügen → Add-Ins</strong>).
+        </li>
+        <li>
+          <strong>Meine Add-Ins → Mein Add-In hochladen</strong> und die
+          <code>manifest.xml</code> auswählen.
+        </li>
       </ol>
 
       <h3 id="organisation">Für eine ganze Organisation</h3>
       <p>
-        Wer Administrator in Microsoft 365 ist, kann das Add-in zentral bereitstellen: Microsoft 365 Admin Center →
-        <strong>Einstellungen → Integrierte Apps → Benutzerdefinierte Apps hochladen</strong> und dort die
-        <code>manifest.xml</code> angeben.
+        Wer Administrator in Microsoft 365 ist, kann das Add-in zentral bereitstellen: Microsoft 365
+        Admin Center →
+        <strong>Einstellungen → Integrierte Apps → Benutzerdefinierte Apps hochladen</strong> und
+        dort die <code>manifest.xml</code> angeben.
       </p>
 
       <h2 id="erste-schritte">Erste Schritte</h2>
       <ol>
-        <li>Auf der Registerkarte <strong>Start</strong> auf <strong>„Lesbarkeit prüfen“</strong> klicken. Rechts öffnet sich der Aufgabenbereich.</li>
-        <li>Wählen, ob die <strong>Markierung</strong> oder das <strong>gesamte Dokument</strong> geprüft werden soll. Ist nichts markiert, prüft das Add-in das ganze Dokument.</li>
-        <li>Unter <strong>„Sprache des Textes“</strong> die Sprache wählen. Die Wahl wird im Dokument gespeichert.</li>
+        <li>
+          Auf der Registerkarte <strong>Start</strong> auf
+          <strong>„Lesbarkeit prüfen“</strong> klicken. Rechts öffnet sich der Aufgabenbereich.
+        </li>
+        <li>
+          Wählen, ob die <strong>Markierung</strong> oder das
+          <strong>gesamte Dokument</strong> geprüft werden soll. Ist nichts markiert, prüft das
+          Add-in das ganze Dokument.
+        </li>
+        <li>
+          Unter <strong>„Sprache des Textes“</strong> die Sprache wählen. Die Wahl wird im Dokument
+          gespeichert.
+        </li>
         <li><strong>Analysieren</strong> klicken.</li>
       </ol>
       <p>
-        Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf Englisch.
+        Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf
+        Englisch.
       </p>
 
       <h2 id="funktionen">Was das Add-in zeigt</h2>
       <ul>
-        <li><strong>Lesbarkeitsindizes</strong> mit Ampel (leicht / mittel / schwer) und Einordnung, je nach Sprache des Textes (siehe Tabelle).</li>
-        <li><strong>Rohwerte</strong>: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.</li>
+        <li>
+          <strong>Lesbarkeitsindizes</strong> mit Ampel (leicht / mittel / schwer) und Einordnung,
+          je nach Sprache des Textes (siehe Tabelle).
+        </li>
+        <li>
+          <strong>Rohwerte</strong>: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro
+          Wort, Anteil langer Wörter, längster Satz.
+        </li>
         <li><strong>Details</strong>: alle Formeln mit eingesetzten Werten.</li>
-        <li><strong>Ursachen</strong>: die längsten Sätze und die häufigsten langen Wörter. Ein Klick markiert die Stelle im Dokument.</li>
-        <li><strong>Stil-Hinweise</strong>: Nominalstil, Füllwörter, Passiv-Verdacht, je nach Sprache mit eigenen Wortlisten. Das sind einfache Heuristiken, keine Fehler.</li>
-        <li><strong>Lange Sätze hervorheben</strong>: alle Sätze ab einer einstellbaren Wortzahl gelb markieren und die Markierungen wieder entfernen. Eigene Hervorhebungen bleiben unberührt.</li>
-        <li><strong>Vorher-Nachher-Vergleich</strong>: ein Ergebnis als Ausgangswert merken und nach dem Überarbeiten vergleichen. Der Ausgangswert wird im Dokument gespeichert.</li>
-        <li><strong>Export</strong> des Ergebnisses als Markdown oder Text in die Zwischenablage.</li>
+        <li>
+          <strong>Ursachen</strong>: die längsten Sätze und die häufigsten langen Wörter. Ein Klick
+          markiert die Stelle im Dokument.
+        </li>
+        <li>
+          <strong>Stil-Hinweise</strong>: Nominalstil, Füllwörter, Passiv-Verdacht, je nach Sprache
+          mit eigenen Wortlisten. Das sind einfache Heuristiken, keine Fehler.
+        </li>
+        <li>
+          <strong>Lange Sätze hervorheben</strong>: alle Sätze ab einer einstellbaren Wortzahl gelb
+          markieren und die Markierungen wieder entfernen. Eigene Hervorhebungen bleiben unberührt.
+        </li>
+        <li>
+          <strong>Vorher-Nachher-Vergleich</strong>: ein Ergebnis als Ausgangswert merken und nach
+          dem Überarbeiten vergleichen. Der Ausgangswert wird im Dokument gespeichert.
+        </li>
+        <li>
+          <strong>Export</strong> des Ergebnisses als Markdown oder Text in die Zwischenablage.
+        </li>
         <li>Option <strong>„Überschriften und Listen ausschließen“</strong>.</li>
       </ul>
 
@@ -301,41 +362,97 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td>Deutsch</td><td>Flesch nach Amstad, Wiener Sachtextformel (WSTF1, in den Details auch WSTF2–4), LIX</td></tr>
-          <tr><td>Englisch</td><td>Flesch Reading Ease, Flesch-Kincaid Grade, LIX; in den Details Coleman-Liau und ARI</td></tr>
-          <tr><td>Französisch</td><td>Flesch nach Kandel &amp; Moles (vorläufig), LIX</td></tr>
-          <tr><td>Italienisch</td><td>Flesch-Vacca, Gulpease, LIX</td></tr>
-          <tr><td>Niederländisch</td><td>Flesch-Douma, LIX; in den Details Leesindex Brouwer</td></tr>
-          <tr><td>Polnisch</td><td>FOG-PL, LIX</td></tr>
-          <tr><td>Portugiesisch</td><td>Flesch nach Martins, LIX</td></tr>
-          <tr><td>Russisch</td><td>Flesch nach Oborneva, LIX</td></tr>
-          <tr><td>Spanisch</td><td>Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX</td></tr>
-          <tr><td>Tschechisch</td><td>Flesch nach Bendová, LIX</td></tr>
+          <tr>
+            <td>Deutsch</td>
+            <td>
+              Flesch nach Amstad, Wiener Sachtextformel (WSTF1, in den Details auch WSTF2–4), LIX
+            </td>
+          </tr>
+          <tr>
+            <td>Englisch</td>
+            <td>
+              Flesch Reading Ease, Flesch-Kincaid Grade, LIX; in den Details Coleman-Liau und ARI
+            </td>
+          </tr>
+          <tr>
+            <td>Französisch</td>
+            <td>Flesch nach Kandel &amp; Moles (vorläufig), LIX</td>
+          </tr>
+          <tr>
+            <td>Italienisch</td>
+            <td>Flesch-Vacca, Gulpease, LIX</td>
+          </tr>
+          <tr>
+            <td>Niederländisch</td>
+            <td>Flesch-Douma, LIX; in den Details Leesindex Brouwer</td>
+          </tr>
+          <tr>
+            <td>Polnisch</td>
+            <td>FOG-PL, LIX</td>
+          </tr>
+          <tr>
+            <td>Portugiesisch</td>
+            <td>Flesch nach Martins, LIX</td>
+          </tr>
+          <tr>
+            <td>Russisch</td>
+            <td>Flesch nach Oborneva, LIX</td>
+          </tr>
+          <tr>
+            <td>Schwedisch</td>
+            <td>
+              LIX (mit schwedischer Einordnung); in den Details OVIX (Wortvielfalt, vorläufig)
+            </td>
+          </tr>
+          <tr>
+            <td>Spanisch</td>
+            <td>Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX</td>
+          </tr>
+          <tr>
+            <td>Tschechisch</td>
+            <td>Flesch nach Bendová, LIX</td>
+          </tr>
         </tbody>
       </table>
 
       <h2 id="rechnung">Wie gerechnet wird</h2>
       <ul>
-        <li><strong>Wörter</strong> sind Buchstabenfolgen. Bindestrich-Wörter („E-Mail-Adresse“) zählen als ein Wort; Zahlen, URLs und E-Mail-Adressen zählen nicht.</li>
-        <li><strong>Sätze</strong> enden an <code>.</code> <code>!</code> <code>?</code> <code>…</code> vor einem Großbuchstaben und an Absatzumbrüchen. Abkürzungen („z. B.“, „Dr.“) und Initialen („J. K. Rowling“) beenden keinen Satz.</li>
+        <li>
+          <strong>Wörter</strong> sind Buchstabenfolgen. Bindestrich-Wörter („E-Mail-Adresse“)
+          zählen als ein Wort; Zahlen, URLs und E-Mail-Adressen zählen nicht.
+        </li>
+        <li>
+          <strong>Sätze</strong> enden an <code>.</code> <code>!</code> <code>?</code>
+          <code>…</code> vor einem Großbuchstaben und an Absatzumbrüchen. Abkürzungen („z. B.“,
+          „Dr.“) und Initialen („J. K. Rowling“) beenden keinen Satz.
+        </li>
         <li><strong>Silben</strong> werden je Sprache nach eigenen Regeln gezählt.</li>
-        <li>Unter 100 Wörtern weist das Add-in darauf hin, dass die Indizes wenig aussagekräftig sind.</li>
+        <li>
+          Unter 100 Wörtern weist das Add-in darauf hin, dass die Indizes wenig aussagekräftig sind.
+        </li>
       </ul>
       <p>
-        Alle Formeln stehen mit Quelle im Add-in selbst (Bereich „Details“). Formeln oder Grenzwerte, die noch nicht
-        gegen die Originalquelle geprüft sind, kennzeichnet das Add-in als „vorläufig“.
+        Alle Formeln stehen mit Quelle im Add-in selbst (Bereich „Details“). Formeln oder
+        Grenzwerte, die noch nicht gegen die Originalquelle geprüft sind, kennzeichnet das Add-in
+        als „vorläufig“.
       </p>
 
       <h2 id="updates">Updates</h2>
       <p>
-        Neue Versionen erscheinen automatisch auf dieser Seite. Word lädt sie beim nächsten Öffnen des Add-ins, ohne
-        dass man etwas tun muss. Nur wenn sich die Manifest-Datei selbst ändert, muss man sie neu herunterladen und
-        einbinden.
+        Neue Versionen erscheinen automatisch auf dieser Seite. Word lädt sie beim nächsten Öffnen
+        des Add-ins, ohne dass man etwas tun muss. Nur wenn sich die Manifest-Datei selbst ändert,
+        muss man sie neu herunterladen und einbinden.
       </p>
       <p>Zeigt Word eine alte Version, hilft es, den Office-Cache zu leeren:</p>
       <ul>
-        <li><strong>Windows:</strong> Word schließen und den Inhalt von <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code> löschen.</li>
-        <li><strong>Mac:</strong> Word schließen und den Inhalt von <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches/</code> löschen.</li>
+        <li>
+          <strong>Windows:</strong> Word schließen und den Inhalt von
+          <code>%LOCALAPPDATA%\Microsoft\Office\16.0\Wef\</code> löschen.
+        </li>
+        <li>
+          <strong>Mac:</strong> Word schließen und den Inhalt von
+          <code>~/Library/Containers/com.microsoft.Word/Data/Library/Caches/</code> löschen.
+        </li>
       </ul>
 
       <footer>

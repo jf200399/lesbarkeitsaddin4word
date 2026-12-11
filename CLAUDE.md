@@ -2,7 +2,7 @@
 
 ## Ziel des Projekts
 
-Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit von Texten** berechnet und anzeigt – in zehn Analysesprachen (Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch, Tschechisch), wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
+Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit von Texten** berechnet und anzeigt – in elf Analysesprachen (Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch), wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
 
 Vorbild ist das Blablameter, aber mit **offengelegten, nachvollziehbaren Formeln**. Jede angezeigte Kennzahl muss im Add-in erklärt werden können (Formel + Rohwerte).
 
@@ -32,18 +32,18 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 
 ### Sprachprofile
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
-- Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `abbreviationWords`, `trailingAbbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`, `dialogueDash`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute`, `level`, `describe`), `cards` (Formelkarte, optional mit `tooltip`, oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (`StyleRules`: Füllwörter und ihre Ausnahmen, Nominal-Endungen und -Ausnahmen, Passiv-Heuristik, optional `secondaryPassive`, Erklärtexte; siehe „Stil-Hinweise“).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`, `sv`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `abbreviationWords`, `trailingAbbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`, `dialogueDash`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute` (NaN = kein Wert: Details zeigen „–“ mit Grund, Vergleich `null`), `level`, `describe`), `cards` (Formelkarte, optional mit `tooltip`, oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (`StyleRules`: Füllwörter und ihre Ausnahmen, Nominal-Endungen und -Ausnahmen, Passiv-Heuristik, optional `secondaryPassive`, Erklärtexte; siehe „Stil-Hinweise“).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
-- `unverified`-Formeln zeigen in Karte, Details und Export „vorläufig“. Ist nur die Einordnung ungeprüft (`ratingStatus: "unverified"` bei geprüfter Formel), steht unter der Karte einmal die kleine Zeile „Einordnung und Ampel vorläufig“ mit Tooltip „Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht.“ (Klasse `.card-rating-preliminary`); die Ampelfarbe bleibt, der Export hängt „(Einordnung und Ampel vorläufig)“ an die Einordnung. Hinweiskarten sind grau, ohne Wert und Ampel.
+- `unverified`-Formeln zeigen in Karte, Details und Export „vorläufig“. Ist nur die Einordnung ungeprüft (`ratingStatus: "unverified"` bei geprüfter Formel), steht unter der Karte einmal die kleine Zeile „Einordnung und Ampel vorläufig“ (mit `trafficStatus: "verified"` nur „Einordnung vorläufig“, sv: LIX) mit Tooltip „Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht.“ (Klasse `.card-rating-preliminary`); die Ampelfarbe bleibt, der Export hängt „(Einordnung und Ampel vorläufig)“ an die Einordnung. Hinweiskarten sind grau, ohne Wert und Ampel.
 - Optional `shortTextNote` im Profil: Zusatz zum Hinweis bei kurzen Texten (it: „Gulpease ist für Textproben ab 100 Wörtern gedacht.“).
 - Die deutschen Formeln selbst stehen weiter in `formulas.ts`; das deutsche Profil ruft sie auf. LIX ist für alle Sprachen gemeinsam (`languages/shared.ts`), die Passiv-Heuristik liegt in `languages/de-passive.ts`.
 - Vorher-Nachher: Formel-IDs sind die Schlüssel im Ausgangswert (de: `fleschAmstad`, `wstf1`–`wstf4`, `lix` wie bisher, ältere Ausgangswerte bleiben gültig).
 
 ### Auswahl der Analysesprache
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES`, alphabetisch nach ihrem Namen in der Oberflächensprache (`sortedLanguageCodes` in `format.ts`; de: Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Spanisch, Tschechisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES`, alphabetisch nach ihrem Namen in der Oberflächensprache (`sortedLanguageCodes` in `format.ts`; de: Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -71,7 +71,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 2. **Button „Analysieren“** startet die Berechnung.
 3. **Anzeige der Kennzahlen** (siehe unten) mit farbiger Einordnung (leicht → schwer) und kurzer Erläuterung.
 4. **Rohwerte**: Anzahl Sätze, Wörter, Silben, Zeichen (ohne Leerzeichen, wie die Word-Statistik); Ø Wörter/Satz, Ø Silben/Wort; Anteil langer Wörter; längster Satz.
-5. **Details-Ansicht** (aufklappbar): Formeln, die nur dort stehen (de: WSTF2–4, en: Coleman-Liau, ARI, nl: Brouwer), und alle Formeln mit eingesetzten Rohwerten.
+5. **Details-Ansicht** (aufklappbar): Formeln, die nur dort stehen (de: WSTF2–4, en: Coleman-Liau, ARI, nl: Brouwer, sv: OVIX), und alle Formeln mit eingesetzten Rohwerten.
 6. **Hinweis bei kurzen Texten**: Unter 100 Wörtern einen Hinweis anzeigen, dass die Indizes bei kurzen Texten wenig aussagekräftig sind. Die Werte werden trotzdem angezeigt.
 7. **Ursachen-Ansicht**:
    - die 5 längsten Sätze: Satzanfang + Wortzahl
@@ -415,9 +415,26 @@ Fixtures in `tests/fixtures/ru/` (Zählregeln in `README.md`), Test `tests/fixtu
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ние, -ость, -ция, -изм in allen Fällen, Ausnahmen `NOMINAL_EXCEPTIONS_RU` (здание, задание, желание, название, расписание, свидание, внимание, мнение, растение, образование, собрание, настроение, новость, радость, молодость, старость, крепость, станция, полиция, лекция, секция, порция, организация, редакция – je alle Kasus). Füllwörter `FILLER_WORDS_RU` plus „как бы“, „в принципе“, „на самом деле“, „так сказать“, „в общем“, „в некотором роде“; „очень“ bewusst nicht. „просто“ zählt nicht direkt nach это, было, не, очень, так, совсем, довольно (`StyleRules.fillerNotAfter`), „как бы“ nicht vor „ни“ (`fillerPhrasesNotBefore`). Passiv-Verdacht (`languages/ru-passive.ts`): Form von „быть“ direkt vor kurzem Partizip (-ан/-ян/-ен/-ён/-ыт/-ит/-ят/-ут/-ат, ohne Endung oder -а/-о/-ы), dazwischen nur `BETWEEN` (не, бы, уже …); Substantive (план, страна, цена, результат, опыт …) und Kurzadjektive (должен, нужен, интересен, занят, богат, женат, виноват, силён, умён, голоден, склонен, равен, верен, благодарен, ответствен …; auch mit „не-“: недоволен, неуверен) ausgenommen. Hinweis „Passiv mit -ся wird nicht erkannt.“ Eigene Zeile „Kurzes Partizip ohne Hilfsverb (Verdacht)“ (`hasShortParticipleHintRu`, `secondaryPassive`): Neutrum auf -ано/-яно/-ено/-ёно/-ато/-ято/-ыто/-ито/-уто (Vokal vor н/т, am Satzanfang auch groß: „Принято решение“), übrige Formen mit denselben Ausschlusslisten; endungslos auf -ит/-ят/-ут/-ат nur aus `BARE_T_PARTICIPLES` (принят, взят, убит, начат …), weil Verbformen so enden (говорит, идут); kein Treffer, wenn davor (ggf. über `BETWEEN`) eine Form von „быть“ steht.
 
+### Schwedisch (Profil `sv`)
+
+Fixtures in `tests/fixtures/sv/` (Zählregeln in `README.md`), Test `tests/fixtures-sv.test.ts`; Silbentabelle `tests/syllables-sv.test.ts`, Profil `tests/swedish.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| LIX (`lix`, Hauptkarte, zuerst) | wie Deutsch; eigene fünfstufige Einordnung: unter 30 sehr leicht (Kinderbücher), 30–40 leicht (Belletristik), 40–50 mittel (Zeitungstexte), 50–60 schwer (Sach- und Behördentexte), ab 60 sehr schwer (Fachtexte); unter der Karte „Einordnung vorläufig“ (ohne „und Ampel“, `trafficStatus: "verified"`, Feld `levelsOnlyPreliminary` der Karte, Tooltip „Die Grenzwerte der Einordnung sind noch nicht geprüft. Die Ampel gilt wie für alle Sprachen.“) | Björnsson (1968) | `status` verified, `ratingStatus` **unverified** (Grenzen in der Literatur uneinheitlich) | wie Deutsch |
+| Hinweiskarte Flesch (`fleschSv`) | „Für Schwedisch ist LIX das übliche Maß.“ | – | – | – |
+| Hinweiskarte Schulstufe (`schoolGradeSv`) | keine einfache, anerkannte Formel | – | – | – |
+| nur Details: OVIX (`ovix`) | ln(W) / ln(2 − ln(V) / ln(W)), W = Wörter, V = verschiedene Wörter (`TextStatistics.wordTypes`, ohne Groß-/Kleinschreibung, Abkürzungen eigene Wörter); Wortvielfalt, höher = vielfältiger. Kein Wert (NaN) unter 100 Wörtern (`OVIX_MIN_WORDS`) oder wenn alle Wörter verschieden sind; die Details nennen den Grund. Im Vorher-Nachher-Vergleich ohne Wertung (`neutralInComparison`) | Hultman & Westman (1977), Gymnasistsvenska | **unverified** | keine |
+
+**Silbenzählung** (`src/analysis/syllables-sv.ts`): jeder Vokalbuchstabe (a e i o u y å ä ö) eine Silbe; Vokale mit Akzent zählen wie der Grundvokal (i-dé-er, ar-mé, mü-sli); auch nebeneinander (re-a-lis-tiskt); io in -tion/-sion mit Buchstaben davor = 1 (in-for-ma-tion; aber ti-o, ti-on-de); au/eu = 1 (Eu-ro-pa, neu-tral), außer be-u… (be-und-ra) und -eum (mu-se-um). Bindestrich-Teile einzeln, 0 Silben erlaubt. Ausnahmeliste `SYLLABLE_EXCEPTIONS_SV` (bestätigt): buchstabierte Kürzel EU 2, FN 2, TV 2, SVT 3, USA 3. Grenze: andere Buchstabenkürzel zählen nach Vokalen.
+
+**Textregeln:** Apostroph `"joins"`. Anführungszeichen ” » ’ " (vorn und hinten gleich). Keine Ordnungszahl-Regel. Gedankenstrich vor wörtlicher Rede (`dialogueDash`). Abkürzungen (`ABBREVIATION_WORDS_SV`, alle bestätigt): Dr. 2, t.ex. 4, osv. 5 (README), bl.a. 3, dvs. 4, etc. 4, ca 2, kr 2, nr 2, T.ex. 4, Bl.a. 3, m.m. 3, o.s.v. 5, s.k. 3, f.d. 4, fr.o.m. 3, t.o.m. 3. Nachgestellt: osv., o.s.v., etc., m.m.
+
+**Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ing, -het, -tion, -sion, -itet, -ism, -else in allen Formen (bestimmt, Plural, Genitiv-s), Ausnahmen `NOMINAL_EXCEPTIONS_SV` (tidning, regering, mening, sanning, lägenhet, nyhet, enhet, station, nation, lektion, region, religion, version, pension, television, kvalitet, universitet, händelse, myndighet; Personen und Wörter auf -ing wie flykting, främling, kyckling, omkring). Füllwörter `FILLER_WORDS_SV` plus „helt enkelt“, „i princip“, „i stort sett“, „i själva verket“, „på sätt och vis“, „så att säga“, „mer eller mindre“, „praktiskt taget“; „totalt“ und „absolut“ zählen nicht, wenn im Text direkt eine Zahl folgt (`StyleRules.fillerNotBeforeNumber`, `findFillers` bekommt dafür den Satztext: „totalt 1,5 miljoner“ = insgesamt). Passiv-Verdacht (`languages/sv-passive.ts`): s-Passiv im Präteritum (-des/-tes ab 6 Buchstaben), Supinum auf -ts nach har/hade, Infinitiv auf -s nach Modalverb, Präsens auf -eras und eine Liste häufiger Formen (används, krävs …) sowie „bli“ + Partizip; dazwischen nur `BETWEEN`. Kandidaten nur kleingeschrieben („Sokrates“ zählt nicht). Ausgenommen: Deponentien und reziproke Verben (finnas, hoppas, lyckas, träffas …), „ses“ direkt nach vi, ni, de („Vi ses i morgon“), Substantive auf -tes, Genitive auf -eras (kameras, operas, eras), Pronomen und Genitive auf -s, Adjektive nach „bli“. Hinweis „Das s-Passiv im Präsens wird nur bei häufigen Verben erkannt“ (`passiveNote`).
+
 ## Projektstruktur
 
-`<code>` steht für de, en, es, fr, it, nl, pl, pt, cs, ru.
+`<code>` steht für de, en, es, fr, it, nl, pl, pt, cs, ru, sv.
 
 ```
 src/
@@ -466,7 +483,7 @@ tests/
   analysis-language.test.ts # Analysesprache: Vorbelegung, Reihenfolge, Ausgangswert, kein Vergleich über Sprachgrenzen
   syllables-<code>.test.ts  # Silbentabelle je Sprache
   english.test.ts, spanish.test.ts, italian.test.ts, dutch.test.ts, french.test.ts,
-  portuguese.test.ts, polish.test.ts, czech.test.ts, russian.test.ts  # Profil je Sprache
+  portuguese.test.ts, polish.test.ts, czech.test.ts, russian.test.ts, swedish.test.ts  # Profil je Sprache
   fixtures-<code>.test.ts   # Fixtures je Sprache
   fixture-suite.ts       # gemeinsamer Fixture-Test (fixtureSuite)
   fixtures/              # <code>/ mit Texten und Referenzwerten; texts.ts mit deutschen Beispieltexten
@@ -474,7 +491,7 @@ tests/
 manifest.xml             # Entwicklerversion (localhost)
 ```
 
-`AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, fourPlusSyllableWords, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
+`AnalysisResult` enthält mindestens: `language, sentences, words, syllables, letters, characters, avgSentenceLength, avgSyllablesPerWord, longWordShare, polysyllableShare, monosyllableShare, fourPlusSyllableWords, wordTypes, longestSentence` und `indices` (je Formel-ID des Sprachprofils `value`, `unclampedValue`, `traffic`; de: `fleschAmstad, wstf1, wstf2, wstf3, wstf4, lix`); für die Ursachen-Ansicht außerdem die längsten Sätze und die häufigsten langen Wörter. Anteile (`longWordShare`, `polysyllableShare`, `monosyllableShare`) sind Prozentwerte 0–100. `indices` ist `null`, wenn der Text keine Wörter enthält. Zur farbigen Darstellung liefert jeder Index `traffic` (`green` / `yellow` / `red`, `null` bei Formeln ohne Ampel); die Einordnungstexte liefert das Profil (`level`).
 
 ## Arbeitsweise
 

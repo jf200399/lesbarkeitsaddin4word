@@ -1,0 +1,59 @@
+{
+  "_info": {
+    "sprache": "Schwedisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)",
+      "ovix": "ln(Wörter) / ln(2 - ln(verschiedene Wörter)/ln(Wörter)); verschiedene Wörter ohne Groß-/Kleinschreibung (Formel zu prüfen)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 29,
+    "syllables": 39,
+    "letters": 109,
+    "longWords": 2,
+    "polysyllabicWords": 0,
+    "monosyllabicWords": 19,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 7.25,
+    "avgSyllablesPerWord": 1.345,
+    "lix": 14.15,
+    "types": 26,
+    "ovix": 105.51,
+    "sentenceWordCounts": [
+      8,
+      8,
+      7,
+      6
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 5,
+    "words": 50,
+    "syllables": 108,
+    "letters": 280,
+    "longWords": 15,
+    "polysyllabicWords": 17,
+    "monosyllabicWords": 20,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 10.0,
+    "avgSyllablesPerWord": 2.16,
+    "lix": 40.0,
+    "types": 44,
+    "ovix": 121.66,
+    "sentenceWordCounts": [
+      17,
+      13,
+      11,
+      3,
+      6
+    ]
+  }
+}

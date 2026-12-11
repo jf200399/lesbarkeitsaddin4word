@@ -81,6 +81,9 @@ export const de = {
   /** Formel geprüft, aber Einordnung und Ampelgrenzen noch nicht (it: Gulpease). */
   ratingPreliminary: "Einordnung und Ampel vorläufig",
   ratingPreliminaryHint: "Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht.",
+  levelsPreliminary: "Einordnung vorläufig",
+  levelsPreliminaryHint:
+    "Die Grenzwerte der Einordnung sind noch nicht geprüft. Die Ampel gilt wie für alle Sprachen.",
   trafficLabel: "Ampel",
   metrics,
 

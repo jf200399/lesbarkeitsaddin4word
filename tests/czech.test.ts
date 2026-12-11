@@ -19,6 +19,7 @@ function stats(partial: Partial<TextStatistics>): TextStatistics {
     polysyllables: 0,
     monosyllables: 0,
     fourPlusSyllableWords: 0,
+    wordTypes: 1,
     avgSentenceLength: 0,
     avgSyllablesPerWord: 0,
     longWordShare: 0,

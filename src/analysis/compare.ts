@@ -82,8 +82,12 @@ export function metricsFor(profile: LanguageProfile): MetricDefinition[] {
     key: formula.id,
     kind: "index",
     decimals: 1,
-    better: formula.easier,
-    get: (r) => r.indices?.[formula.id]?.value ?? null,
+    better: formula.neutralInComparison ? null : formula.easier,
+    // NaN = Formel ohne Wert (sv: OVIX bei kurzen Texten)
+    get: (r) => {
+      const value = r.indices?.[formula.id]?.value;
+      return value === undefined || Number.isNaN(value) ? null : value;
+    },
   }));
   return [...indexMetrics, ...RAW_METRICS];
 }

@@ -159,6 +159,7 @@ describe("Reihenfolge im Auswahlfeld", () => {
       "Polnisch",
       "Portugiesisch",
       "Russisch",
+      "Schwedisch",
       "Spanisch",
       "Tschechisch",
     ]);
@@ -174,6 +175,7 @@ describe("Reihenfolge im Auswahlfeld", () => {
       "Portuguese",
       "Russian",
       "Spanish",
+      "Swedish",
     ]);
   });
 

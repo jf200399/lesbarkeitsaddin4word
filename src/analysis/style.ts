@@ -72,6 +72,7 @@ interface NormalizedStyleRules {
   fillerPhrases: readonly (readonly string[])[];
   fillerPhrasesNotAfter: ReadonlySet<string>;
   fillerWordsNotAfter: ReadonlySet<string>;
+  fillerNotBeforeNumber: ReadonlySet<string>;
   fillerNotAfter: ReadonlyMap<string, ReadonlySet<string>>;
   fillerPhrasesNotBefore: ReadonlyMap<string, ReadonlySet<string>>;
   fillerPhrasesNotInSentenceWith: ReadonlyMap<string, ReadonlySet<string>>;
@@ -103,6 +104,7 @@ function normalized(rules: StyleRules): NormalizedStyleRules {
     fillerPhrases: (rules.fillerPhrases ?? []).map((p) => p.map(nfc)),
     fillerPhrasesNotAfter: set(rules.fillerPhrasesNotAfter),
     fillerWordsNotAfter: set(rules.fillerWordsNotAfter),
+    fillerNotBeforeNumber: set(rules.fillerNotBeforeNumber),
     fillerNotAfter: new Map(
       [...(rules.fillerNotAfter ?? [])].map(([word, previous]) => [nfc(word), set(previous)])
     ),
@@ -176,9 +178,14 @@ export function isFillerWord(word: string, rules: StyleRules = de.style): boolea
  * „nemen“ im Satz), Ausnahmen für das folgende Wort („rather than“) und das vorige Wort
  * („een natuurlijk product“). Ein Mehrwort-Füller zählt als ein Füllwort.
  */
-export function findFillers(words: string[], rules: StyleRules = de.style): string[] {
+export function findFillers(
+  words: string[],
+  rules: StyleRules = de.style,
+  text?: string
+): string[] {
   const n = normalized(rules);
   const lower = words.map((w) => nfc(w).toLowerCase());
+  const beforeNumber = text === undefined ? [] : followedByNumber(words, nfc(text));
   const found: string[] = [];
   let i = 0;
   while (i < words.length) {
@@ -200,7 +207,8 @@ export function findFillers(words: string[], rules: StyleRules = de.style): stri
       n.fillerWords.has(lower[i]) &&
       !n.fillerNotBefore.get(lower[i])?.has(lower[i + 1] ?? "") &&
       !(i > 0 && n.fillerWordsNotAfter.has(lower[i - 1])) &&
-      !(i > 0 && n.fillerNotAfter.get(lower[i])?.has(lower[i - 1]))
+      !(i > 0 && n.fillerNotAfter.get(lower[i])?.has(lower[i - 1])) &&
+      !(n.fillerNotBeforeNumber.has(lower[i]) && beforeNumber[i])
     ) {
       found.push(words[i]);
     }
@@ -215,6 +223,20 @@ export function findFillers(words: string[], rules: StyleRules = de.style): stri
 
 /** Satzzeichen, die Teilsätze trennen. */
 const CLAUSE_PUNCTUATION = /[,;]/;
+
+/**
+ * Für jedes Wort: Folgt im Satztext direkt (nach Leerraum) eine Ziffer? Zahlen sind keine
+ * gezählten Wörter, daher der Blick in den Text. Wörter stehen in Textreihenfolge.
+ */
+function followedByNumber(words: string[], text: string): boolean[] {
+  let cursor = 0;
+  return words.map((word) => {
+    const start = text.indexOf(nfc(word), cursor);
+    if (start < 0) return false;
+    cursor = start + nfc(word).length;
+    return /^\s+\d/u.test(text.slice(cursor));
+  });
+}
 
 /**
  * Teilt einen Satz für den Passiv-Verdacht in Teilsätze (Wörter in Textreihenfolge, NFC):
@@ -272,7 +294,7 @@ export function analyzeStyle(sentences: Sentence[], rules: StyleRules = de.style
   const nominal = sentences.flatMap((s) =>
     s.words.filter((w, i) => isNominalization(w, rules, s.words[i - 1]))
   );
-  const fillers = sentences.flatMap((s) => findFillers(s.words, rules));
+  const fillers = sentences.flatMap((s) => findFillers(s.words, rules, s.text));
   const passive = sentences.filter((s) =>
     passiveClauses(s, rules).some((clause) => rules.hasPassiveHint(clause))
   );
