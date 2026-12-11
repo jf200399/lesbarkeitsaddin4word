@@ -64,6 +64,11 @@ module.exports = async (env, options) => {
             to: "assets/[name][ext][query]",
           },
           {
+            // Startseite für GitHub Pages (Installationsanleitung für Nutzer)
+            from: "src/site/index.html",
+            to: "index.html",
+          },
+          {
             from: "manifest*.xml",
             to: "[name]" + "[ext]",
             transform(content) {

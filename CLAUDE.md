@@ -28,6 +28,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 - UI: schlichtes HTML/CSS ohne Framework.
 - Mindestanforderung: Word für Microsoft 365 (Windows, Mac) und Word im Web, `WordApi 1.3` oder höher.
 - **Veröffentlichung:** Jeder Push auf `main` startet `.github/workflows/deploy.yml` (Tests, Linting, Typprüfung, Build) und veröffentlicht `dist/` auf GitHub Pages. Ein Push ist also eine Veröffentlichung: nur auf ausdrückliche Anweisung pushen. Prüfen, ob die neue Version online ist: `curl https://jf200399.github.io/lesbarkeitsaddin4word/taskpane.js | grep <Merkmal>`. Die Produktionsadresse steht in `webpack.config.js` (`urlProd`); die `manifest.xml` im Repo ist die Entwicklerversion (localhost).
+- **Startseite auf GitHub Pages:** `src/site/index.html` (statisch, von Hand gepflegt, keine externen Ressourcen) wird beim Build nach `dist/index.html` kopiert. Sie ist der Nutzerteil der README (Funktionen, Installation für Windows, Mac, Web und Organisation, Updates) ohne Entwicklungsteil. Ändern sich Funktionen, Sprachen oder die Installation, README und Startseite gemeinsam nachziehen.
 
 ### Sprachprofile
 
@@ -451,6 +452,7 @@ src/
     paragraphs.ts        # Filter „Überschriften und Listen ausschließen“ (rein, getestet)
     export.ts            # Export als Markdown/Text (rein, getestet)
   commands/              # Ribbon-Befehle (vom Generator)
+  site/index.html        # Startseite auf GitHub Pages (Installationsanleitung)
 tests/
   syllables.test.ts, tokenize.test.ts, formulas.test.ts, analyze.test.ts,
   compare.test.ts, style.test.ts            # Deutsch und Kernlogik
@@ -480,7 +482,7 @@ manifest.xml             # Entwicklerversion (localhost)
 2. Kleine, überprüfbare Schritte. Nach jeder Änderung `npm test`, `npm run lint` und `npx tsc --noEmit`; vor einer Veröffentlichung auch `npm run build`.
 3. Bei Unsicherheit zu einer Formel oder einem Grenzwert: nachfragen statt raten, und die Quelle im Code angeben. Formeln mit Status `unverified` bleiben so, bis die Quelle geprüft ist.
 4. Erwartungswerte in Tests (Silbentabellen, Fixtures) nur nach Rücksprache ändern.
-5. CLAUDE.md und README bei neuen Funktionen oder Sprachen nachziehen.
+5. CLAUDE.md, README und die Startseite `src/site/index.html` bei neuen Funktionen oder Sprachen nachziehen.
 
 ## Befehle
 
