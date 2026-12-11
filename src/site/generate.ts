@@ -20,7 +20,20 @@ import {
   UI_LANGUAGES,
 } from "./pages";
 
+/**
+ * Escape-Sequenzen wie „\xFC“ oder „\u00FC“ im Seitentext deuten darauf hin, dass Text aus
+ * einem vom Build umgeschriebenen Regex-Literal (`.source`) stammt. Dann bricht der Build ab.
+ */
+const ESCAPE_SEQUENCE = /\\(?:x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\{[0-9A-Fa-f]+\})/;
+
 function write(outDir: string, path: string, html: string | Buffer): void {
+  if (typeof html === "string") {
+    const match = ESCAPE_SEQUENCE.exec(html);
+    if (match) {
+      const context = html.slice(Math.max(0, match.index - 40), match.index + 20);
+      throw new Error(`Escape-Sequenz „${match[0]}“ in ${path}: …${context}…`);
+    }
+  }
   const file = join(outDir, path);
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);

@@ -64,9 +64,29 @@ const GE_INFINITIVE = new RegExp(
   "u"
 );
 
-/** Adjektive (auch gebeugt), die wie ein Partizip mit „ge“ oder „be/er“ aussehen. */
-const ADJECTIVE_LOOKALIKE =
-  /^(?:gesamt|genau|gewiss|gering|gerecht|gesund|geheim|gemein|gemeinsam|gerade|gern|gelegentlich|bereit|ernst|berühmt|bekannt|beliebt)/u;
+/** Adjektive (auch gebeugt), die wie ein Partizip mit „ge“ oder „be/er“ aussehen (Wortanfänge). */
+const ADJECTIVE_LOOKALIKE_STEMS = [
+  "gesamt",
+  "genau",
+  "gewiss",
+  "gering",
+  "gerecht",
+  "gesund",
+  "geheim",
+  "gemein",
+  "gemeinsam",
+  "gerade",
+  "gern",
+  "gelegentlich",
+  "bereit",
+  "ernst",
+  "berühmt",
+  "bekannt",
+  "beliebt",
+];
+// Aus der Liste gebaut statt als Regex-Literal: Babel schreibt Literale mit Flag „u“ um
+// (ü → \xFC), dann stünde die Escape-Form in den Wortlisten der Sprachseiten.
+const ADJECTIVE_LOOKALIKE = new RegExp(`^(?:${ADJECTIVE_LOOKALIKE_STEMS.join("|")})`, "u");
 
 /**
  * Erkennt ein mutmaßliches Partizip II (kleingeschrieben):
@@ -75,7 +95,7 @@ const ADJECTIVE_LOOKALIKE =
  * - Fremdwort auf „-iert“: informiert, studiert
  *
  * Grenzen der Heuristik:
- * - Untrennbare Verben mit Partizip auf „-en“ („beschlossen“, „vergessen“) werden nicht
+ * - Untrennbare Verben mit Partizip auf „-en“ („vergessen“, „erhalten“, „empfangen“) werden nicht
  *   erkannt, weil sie vom Infinitiv nicht zu unterscheiden sind → eher zu wenig Treffer.
  * - Finite Verbformen wie „erzählt“ („er erzählt“) sehen aus wie Partizipien → vereinzelt
  *   Fehltreffer, wenn im selben Satz eine Form von „werden“ steht.
@@ -117,6 +137,6 @@ export const PASSIVE_LISTS_DE: readonly WordListDefinition[] = [
   },
   {
     title: { de: "Keine Partizipien (Wortanfänge)", en: "Not participles (word beginnings)" },
-    words: alternatives(ADJECTIVE_LOOKALIKE.source),
+    words: [...ADJECTIVE_LOOKALIKE_STEMS],
   },
 ];

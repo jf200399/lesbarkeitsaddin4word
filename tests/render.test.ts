@@ -41,7 +41,7 @@ describe("renderResults", () => {
     expect(marks.map((m) => m !== null)).toEqual([false, true, false]);
     expect(marks[1]!.textContent).toBe("Einordnung und Ampel vorläufig");
     expect(marks[1]!.getAttribute("title")).toBe(
-      "Die Formel ist geprüft, die Grenzwerte der Einordnung noch nicht."
+      "Die Quelle der Formel ist geprüft, die Grenzwerte der Einordnung noch nicht."
     );
     expect(cards[1].querySelector(".card-label")!.textContent).not.toContain("vorläufig");
     expect(cards[1].querySelector(".card-traffic")!.className).toMatch(/green|yellow|red/);
