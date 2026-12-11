@@ -152,7 +152,7 @@ const FORMULAS: FormulaDefinition[] = [
  * einem Großbuchstaben. Mehrteilige mit und ohne Leerzeichen („z. B.“, „z.B.“).
  * Mindestliste: README der Fixtures (tests/fixtures/de/). Übrige Abkürzungen aus ABBREVIATIONS
  * beenden ebenfalls keinen Satz, ihre Teile zählen aber als eigene Wörter.
- * „S.“ (Seite) fehlt bewusst: Es kollidiert mit Initialen („Herr S. Müller“ = 1 Silbe).
+ * „S.“ (Seite) fehlt bewusst (bestätigt): Es kollidiert mit Initialen („Herr S. Müller“ = 1 Silbe).
  */
 export const ABBREVIATION_WORDS_DE: ReadonlyMap<string, number> = new Map([
   // Mindestliste aus der README
@@ -162,10 +162,10 @@ export const ABBREVIATION_WORDS_DE: ReadonlyMap<string, number> = new Map([
   ["d. h.", 2], // das heißt
   ["d.h.", 2],
   ["usw.", 4], // und so wei-ter
-  // Vorschläge aus der README (nicht in den Texten)
+  // weitere Abkürzungen (bestätigt)
   ["Prof.", 3], // Pro-fes-sor
   ["Hr.", 1], // Herr
-  ["Fr.", 1], // Frau
+  ["Fr.", 1], // Frau (nicht Freitag; bestätigt)
   ["etc.", 4], // et ce-te-ra
   ["bzw.", 5], // be-zie-hungs-wei-se
   ["ca.", 2], // cir-ca
@@ -184,7 +184,7 @@ export const ABBREVIATION_WORDS_DE: ReadonlyMap<string, number> = new Map([
   ["u.U.", 5],
   ["o. Ä.", 5], // o-der Ähn-li-ches
   ["o.Ä.", 5],
-  // Vorschlag: Großschreibung am Satzanfang
+  // Großschreibung am Satzanfang (bestätigt)
   ["Z. B.", 3],
   ["Z.B.", 3],
   ["D. h.", 2],
