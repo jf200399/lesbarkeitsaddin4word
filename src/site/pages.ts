@@ -23,6 +23,7 @@ import { ovix } from "../analysis/formulas";
 import { tokenize } from "../analysis/tokenize";
 import { FIXTURE_FORMULA_KEYS, LANGUAGE_NOTES, UI, type SiteText } from "./content";
 import { esc, page } from "./html";
+import { OBSIDIAN_BODY } from "./obsidian";
 import { START_BODY } from "./start";
 
 export const UI_LANGUAGES: readonly UiLanguage[] = ["de", "en"];
@@ -31,6 +32,11 @@ export const UI_LANGUAGES: readonly UiLanguage[] = ["de", "en"];
 export function sitePath(ui: UiLanguage, code?: LanguageCode): string {
   if (ui === "de") return code ? `sprachen/${code}.html` : "index.html";
   return code ? `en/languages/${code}.html` : "en/index.html";
+}
+
+/** Pfad der Seite zum Obsidian-Plugin relativ zur Wurzel. */
+export function obsidianPath(ui: UiLanguage): string {
+  return ui === "de" ? "obsidian.html" : "en/obsidian.html";
 }
 
 /** Relativer Link von einer Seite zu einer anderen (beide relativ zur Wurzel). */
@@ -570,8 +576,35 @@ export function renderIndex(ui: UiLanguage): string {
   const body = [
     nav(ui, path, sitePath(ui === "de" ? "en" : "de"), false),
     header(root, ui === "de" ? "Lesbarkeit" : "Readability", t.subtitle),
-    START_BODY[ui]({ root, languageTable }),
+    START_BODY[ui]({ root, languageTable, obsidianHref: link(path, obsidianPath(ui)) }),
     footer(ui, path, false),
   ].join("\n");
   return page({ ui, title: t.title, description: t.description, root, body });
+}
+
+/** Angaben aus obsidian/manifest.json für die Seite zum Plugin. */
+export interface ObsidianRelease {
+  version: string;
+  minAppVersion: string;
+  zipName: string;
+}
+
+export function renderObsidian(ui: UiLanguage, release: ObsidianRelease): string {
+  const t = UI[ui];
+  const path = obsidianPath(ui);
+  const root = rootOf(path);
+  const languagesHref = `${link(path, sitePath(ui))}#${ui === "de" ? "sprachen" : "languages"}`;
+  const body = [
+    nav(ui, path, obsidianPath(ui === "de" ? "en" : "de"), true),
+    header(root, t.obsidianTitle, t.obsidianSubtitle),
+    OBSIDIAN_BODY[ui]({ root, languagesHref, ...release }),
+    footer(ui, path, true),
+  ].join("\n");
+  return page({
+    ui,
+    title: `${t.obsidianTitle} – ${t.obsidianSubtitle}`,
+    description: t.obsidianDescription,
+    root,
+    body,
+  });
 }

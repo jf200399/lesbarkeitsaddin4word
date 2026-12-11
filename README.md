@@ -54,6 +54,12 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
 
 Die Oberfläche erscheint auf Deutsch, wenn Office auf Deutsch eingestellt ist, sonst auf Englisch. Die Sprache des Textes wählt man im Aufgabenbereich; sie wird im Dokument gespeichert. Eine automatische Spracherkennung gibt es nicht.
 
+## Auch für Obsidian
+
+Dieselbe Analyse gibt es als Plugin für **Obsidian** (Windows und macOS, ab Obsidian 1.8.7): Lesbarkeitsindizes, Rohwerte, Ursachen und Stil-Hinweise für eine Notiz oder einen markierten Abschnitt, in einer Seitenleiste. Download (ZIP mit dem Ordner `lesbarkeit`) und Installationsanleitung: **<https://jf200399.github.io/lesbarkeitsaddin4word/obsidian.html>**. Die Plugin-Dateien und die Anleitung liegen auch im Ordner [`obsidian/`](obsidian/).
+
+![Obsidian mit der Seitenleiste Lesbarkeit: eine englische Notiz, Flesch Reading Ease 30,8 (schwer)](docs/screenshots/obsidian-ganze-notiz.png)
+
 ## Voraussetzungen
 
 Word für Microsoft 365 (Windows oder Mac) oder Word im Web. Ältere Word-Versionen wie Word 2016 ohne Abonnement werden nicht unterstützt.

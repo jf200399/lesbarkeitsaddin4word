@@ -21,6 +21,10 @@ export const UI = {
       "Add-in für Microsoft Word, das die Lesbarkeit eines Textes mit offengelegten Formeln berechnet. Läuft vollständig lokal.",
     otherLanguage: "English",
     backToIndex: "← Zur Startseite",
+    obsidianTitle: "Lesbarkeit für Obsidian",
+    obsidianSubtitle: "Plugin für Obsidian (Windows und macOS)",
+    obsidianDescription:
+      "Plugin für Obsidian, das die Lesbarkeit einer Notiz mit offengelegten Formeln berechnet: Download und Installationsanleitung.",
     languagePageTitle: (name: string) => `Regeln für ${name}`,
     languagePageDescription: (name: string) =>
       `Formeln, Silbenzählung, Abkürzungen, Stil-Listen und Testtexte des Lesbarkeits-Add-ins für ${name}.`,
@@ -166,6 +170,10 @@ export const UI = {
       "Add-in for Microsoft Word that computes the readability of a text with disclosed formulas. Runs entirely locally.",
     otherLanguage: "Deutsch",
     backToIndex: "← Back to the start page",
+    obsidianTitle: "Lesbarkeit for Obsidian",
+    obsidianSubtitle: "Plugin for Obsidian (Windows and macOS)",
+    obsidianDescription:
+      "Plugin for Obsidian that computes the readability of a note with disclosed formulas: download and installation guide.",
     languagePageTitle: (name: string) => `Rules for ${name}`,
     languagePageDescription: (name: string) =>
       `Formulas, syllable counting, abbreviations, style lists and test texts of the readability add-in for ${name}.`,

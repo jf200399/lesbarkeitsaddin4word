@@ -9,9 +9,11 @@ import type { UiLanguage } from "../analysis/languages/types";
 export interface StartParts {
   root: string;
   languageTable: string;
+  /** Link zur Seite des Obsidian-Plugins. */
+  obsidianHref: string;
 }
 
-function de({ root, languageTable }: StartParts): string {
+function de({ root, languageTable, obsidianHref }: StartParts): string {
   return `
 <p>Das Add-in berechnet die Lesbarkeit eines Textes, für das ganze Dokument oder nur für die Markierung. Es zeigt, wo Sätze oder Wörter auffällig lang sind. Jede Kennzahl ist mit Formel und Rohwerten nachvollziehbar.</p>
 <p><strong>Alles läuft lokal.</strong> Der Text verlässt den Rechner nicht: kein Server, keine KI-Dienste, kein Tracking. Von dieser Seite werden nur die Programmdateien des Add-ins geladen.</p>
@@ -113,6 +115,9 @@ open ~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></pre>
   <li>Option <strong>„Überschriften und Listen ausschließen“</strong>.</li>
 </ul>
 
+<h2 id="obsidian">Auch für Obsidian</h2>
+<p>Dieselbe Analyse gibt es als Plugin für <strong>Obsidian</strong> (Windows und macOS): Lesbarkeitsindizes, Rohwerte, Ursachen und Stil-Hinweise für eine Notiz oder einen markierten Abschnitt, in einer Seitenleiste. Download und Installationsanleitung: <a href="${obsidianHref}"><strong>Lesbarkeit für Obsidian</strong></a>.</p>
+
 <h2 id="sprachen">Sprachen und Regeln</h2>
 <p>Für jede Sprache gibt es eine eigene Seite mit Formeln, Zählregeln, Abkürzungen, allen Wortlisten der Stil-Hinweise und den Testtexten. Damit lässt sich nachvollziehen, wie das Add-in einen Text auswertet.</p>
 ${languageTable}
@@ -136,7 +141,7 @@ ${languageTable}
 `;
 }
 
-function en({ root, languageTable }: StartParts): string {
+function en({ root, languageTable, obsidianHref }: StartParts): string {
   return `
 <p>The add-in computes the readability of a text, for the whole document or only for the selection. It shows where sentences or words are noticeably long. Every figure can be traced back to its formula and raw values.</p>
 <p><strong>Everything runs locally.</strong> The text never leaves your computer: no server, no AI services, no tracking. Only the add-in's program files are loaded from this site.</p>
@@ -238,6 +243,9 @@ open ~/Library/Containers/com.microsoft.Word/Data/Documents/wef</code></pre>
   <li><strong>Export</strong> of the result as Markdown or text to the clipboard.</li>
   <li>Option <strong>“Exclude headings and lists”</strong>.</li>
 </ul>
+
+<h2 id="obsidian">Also for Obsidian</h2>
+<p>The same analysis is available as a plugin for <strong>Obsidian</strong> (Windows and macOS): readability indices, raw values, causes and style hints for a note or a selected passage, in a sidebar. Download and installation guide: <a href="${obsidianHref}"><strong>Lesbarkeit for Obsidian</strong></a>.</p>
 
 <h2 id="languages">Languages and rules</h2>
 <p>Each language has its own page with formulas, counting rules, abbreviations, all word lists of the style hints and the test texts. This makes it possible to follow how the add-in evaluates a text.</p>

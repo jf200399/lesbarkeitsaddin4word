@@ -30,7 +30,9 @@
     "node_modules",
     "dist",
     "lib",
-    "lib-amd"
+    "lib-amd",
+    "obsidian",
+    ".site-build"
   ],
   "ts-node": { 
     "files": true 

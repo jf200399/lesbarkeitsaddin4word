@@ -1,2 +1,5 @@
 # Von Hand gelieferte Fixtures (Texte, Sollwerte, README) nicht umformatieren
 tests/fixtures/*/
+
+# Obsidian-Plugin: fertig gebündelt und von Hand geliefert (siehe obsidian/README.md)
+obsidian/

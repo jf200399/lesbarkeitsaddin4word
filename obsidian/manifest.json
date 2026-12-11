@@ -1,0 +1,9 @@
+{
+	"id": "lesbarkeit",
+	"name": "Lesbarkeit",
+	"version": "1.1.0",
+	"minAppVersion": "1.8.7",
+	"description": "A plugin for Obsidian that calculates the readability of a text, either for the entire document or just for selected sections. It shows where sentences or words are unusually long. Each metric is traceable with formulas and raw data.",
+	"author": "Jan Fischbach, Claude",
+	"isDesktopOnly": true
+}
