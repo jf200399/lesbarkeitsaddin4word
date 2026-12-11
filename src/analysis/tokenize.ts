@@ -310,9 +310,12 @@ export function abbreviationSyllables(word: string, rules: TextRules): number | 
   return compile(rules).abbreviationSyllables.get(word.normalize("NFC"));
 }
 
-/** Anzahl der Buchstaben eines Wortes (ohne Bindestriche, Apostrophe, Ziffern). */
+/**
+ * Anzahl der Buchstaben eines Wortes (ohne Bindestriche, Apostrophe, Ziffern).
+ * U+02BC (Modifikator-Apostroph, uk: „пʼять“) gilt in Unicode als Buchstabe, ist aber ein Apostroph.
+ */
 export function countLetters(word: string): number {
-  return word.match(/\p{L}/gu)?.length ?? 0;
+  return word.match(/(?!\u02BC)\p{L}/gu)?.length ?? 0;
 }
 
 /** Anzahl der Zeichen ohne Leerzeichen (wie die Word-Statistik), ohne Steuerzeichen. */

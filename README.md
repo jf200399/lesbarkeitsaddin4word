@@ -23,11 +23,12 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
   | Schwedisch | LIX (mit schwedischer Einordnung); in den Details OVIX (Wortvielfalt, vorläufig) |
   | Spanisch | Flesch-Szigriszt (Skala INFLESZ), Crawford, LIX |
   | Tschechisch | Flesch nach Bendová, LIX |
+  | Ukrainisch | LIX (keine etablierte eigene Formel) |
 
 - **Rohwerte**: Sätze, Wörter, Silben, Zeichen, Ø Wörter pro Satz, Ø Silben pro Wort, Anteil langer Wörter, längster Satz.
 - **Details**: alle Formeln mit eingesetzten Werten.
 - **Ursachen**: die längsten Sätze und die häufigsten langen Wörter. Ein Klick markiert die Stelle im Dokument.
-- **Stil-Hinweise**: Nominalstil, Füllwörter, Passiv-Verdacht, je nach Sprache mit eigenen Wortlisten; im Portugiesischen, Polnischen und Russischen zusätzlich eine Zeile für dort typische unpersönliche Formen. Das sind einfache Heuristiken, keine Fehler.
+- **Stil-Hinweise**: Nominalstil, Füllwörter, Passiv-Verdacht, je nach Sprache mit eigenen Wortlisten; im Portugiesischen, Polnischen, Russischen und Ukrainischen zusätzlich eine Zeile für dort typische unpersönliche Formen. Das sind einfache Heuristiken, keine Fehler.
 - **Lange Sätze hervorheben**: alle Sätze ab einer einstellbaren Wortzahl im Dokument gelb markieren und die Markierungen wieder entfernen.
 - **Vorher-Nachher-Vergleich**: ein Ergebnis als Ausgangswert merken und nach dem Überarbeiten vergleichen. Der Ausgangswert wird im Dokument gespeichert.
 - **Export** des Ergebnisses als Markdown oder Text in die Zwischenablage.

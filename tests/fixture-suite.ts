@@ -64,9 +64,11 @@ export function fixtureSuite(
   const readText = (e: Expected) => readFileSync(resolve(dir, e.file), "utf8");
   const words = (text: string) => tokenize(text, {}, profile.text).flatMap((s) => s.words);
 
+  /** Liste mit vereinheitlichtem Apostroph („dell’“ und „dell'“ finden denselben Sollwert). */
+  const byKey = new Map(Object.entries(expectedSyllables).map(([w, n]) => [key(w), n]));
+
   /** Sollwert: Abkürzungen in Originalschreibweise, sonst kleingeschrieben. */
-  const expectedFor = (word: string) =>
-    expectedSyllables[key(word)] ?? expectedSyllables[key(word).toLowerCase()];
+  const expectedFor = (word: string) => byKey.get(key(word)) ?? byKey.get(key(word).toLowerCase());
 
   const expectClose = (actual: number, expected: number, label: string) =>
     expect(

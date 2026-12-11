@@ -46,7 +46,7 @@ describe("Vorbelegung der Analysesprache", () => {
   });
 
   it("sonst Deutsch", () => {
-    expect(initialLanguage(undefined, "uk")).toBe("de");
+    expect(initialLanguage(undefined, "fi")).toBe("de");
   });
 });
 
@@ -162,6 +162,7 @@ describe("Reihenfolge im Auswahlfeld", () => {
       "Schwedisch",
       "Spanisch",
       "Tschechisch",
+      "Ukrainisch",
     ]);
     setUiLanguage("en");
     expect(sortedLanguageCodes(AVAILABLE_LANGUAGES).map(languageLabel)).toEqual([
@@ -176,6 +177,7 @@ describe("Reihenfolge im Auswahlfeld", () => {
       "Russian",
       "Spanish",
       "Swedish",
+      "Ukrainian",
     ]);
   });
 

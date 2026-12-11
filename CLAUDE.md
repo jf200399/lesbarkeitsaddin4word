@@ -2,7 +2,7 @@
 
 ## Ziel des Projekts
 
-Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit von Texten** berechnet und anzeigt – in elf Analysesprachen (Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch), wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
+Ein modernes Office Add-in (Office.js, Aufgabenbereich/Task Pane) für Microsoft Word, das die **Lesbarkeit von Texten** berechnet und anzeigt – in zwölf Analysesprachen (Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch, Ukrainisch), wahlweise für das **gesamte Dokument** oder für den **markierten Text**.
 
 Vorbild ist das Blablameter, aber mit **offengelegten, nachvollziehbaren Formeln**. Jede angezeigte Kennzahl muss im Add-in erklärt werden können (Formel + Rohwerte).
 
@@ -32,7 +32,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 
 ### Sprachprofile
 
-- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`, `sv`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
+- Jede Analysesprache ist ein `LanguageProfile` in `src/analysis/languages/<code>.ts`, angemeldet im Register `languages/index.ts` (`getProfile`, `ALL_LANGUAGES`, `AVAILABLE_LANGUAGES`). Typen in `languages/types.ts`. Profile und freigeschaltet (`AVAILABLE_LANGUAGES`, `isAvailableLanguage`): `de`, `en`, `es`, `it`, `nl`, `fr`, `pt`, `pl`, `cs`, `ru`, `sv`, `uk`. Eine Sprache wird erst freigeschaltet, wenn ihre Fixtures (`tests/fixtures/<code>/`) vorliegen und grün sind. Bekannte, nicht freigeschaltete Profile gelten für Ausgangswerte und Sprachnamen (`isLanguageCode`).
 - Ein Profil enthält: `code`, `name` (de/en), `countSyllables`, Textregeln (`abbreviations`, `abbreviationWords`, `trailingAbbreviations`, `apostrophe` "joins"/"splits", `sentenceStartChars`, `openingQuotes`/`closingQuotes`, `ordinalDot`, `dialogueDash`), `formulas` (ID, Titel, Quelle, Status `verified`/`unverified`, Richtung `easier`, Ampelgrenzen `{ lower, upper }` oder `null`, `clamp`, `compute` (NaN = kein Wert: Details zeigen „–“ mit Grund, Vergleich `null`), `level`, `describe`), `cards` (Formelkarte, optional mit `tooltip`, oder reine Hinweiskarte), `formulaLegend` und Stil-Regeln (`StyleRules`: Füllwörter und ihre Ausnahmen, Nominal-Endungen und -Ausnahmen, Passiv-Heuristik, optional `secondaryPassive`, Erklärtexte; siehe „Stil-Hinweise“).
 - Die Kernlogik ist sprachneutral: `tokenize`, `analyzeStyle` und `analyzeText` bekommen Regeln bzw. Profil übergeben (Standard: Deutsch). `analyzeText` liefert `language` und die Indizes allgemein als `indices[formelId]` (`value`, `unclampedValue`, `traffic`); Ampel und Begrenzung rechnet `computeIndex` einheitlich.
 - Texte, die an der Analysesprache hängen (Formeltitel, Einordnungen, Kartenerklärungen, Legende, Erklärungen der Stil-Hinweise), stehen im Profil als `LocalizedText` (`{ de, en }`, TypeScript erzwingt beide). Allgemeine Oberflächentexte bleiben in `src/i18n/`.
@@ -43,7 +43,7 @@ Zielgruppe: der Entwickler selbst und ggf. Kolleg:innen. Kein Store-Release; das
 
 ### Auswahl der Analysesprache
 
-- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES`, alphabetisch nach ihrem Namen in der Oberflächensprache (`sortedLanguageCodes` in `format.ts`; de: Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch). Keine automatische Spracherkennung.
+- Auswahlfeld „Sprache des Textes“ (`#analysis-language`) unter dem Analysebereich; angeboten werden nur Sprachen aus `AVAILABLE_LANGUAGES`, alphabetisch nach ihrem Namen in der Oberflächensprache (`sortedLanguageCodes` in `format.ts`; de: Deutsch, Englisch, Französisch, Italienisch, Niederländisch, Polnisch, Portugiesisch, Russisch, Schwedisch, Spanisch, Tschechisch, Ukrainisch). Keine automatische Spracherkennung.
 - Die Wahl wird in `Office.context.document.settings` unter `lesbarkeit.analysisLanguage` gespeichert. Vorbelegung (`initialLanguage`): gespeicherte Sprache, sonst die Oberflächensprache, falls verfügbar, sonst Deutsch.
 - Analyse und Satz-Hervorhebung verwenden das Profil der gewählten Sprache.
 - Der Ausgangswert speichert `language` (ältere Ausgangswerte gelten als `de`; unbekannte Codes aus neueren Versionen bleiben erhalten). Weicht die Sprache ab, zeigen Vergleich und Export keine Tabelle, sondern einen Hinweis (`languageChanged`). Ausgangswert-Info und Export nennen die Sprache des Textes.
@@ -225,7 +225,7 @@ Hintergrund: Trennmuster finden Wortfugen und schwierige Fälle zuverlässig (Bi
 
 Eigene, bewusst einfache Heuristiken in `src/analysis/style.ts`. Sie zeigen Auffälligkeiten, keine Fehler, und bekommen **keine Ampel und keine Wertung** im Vorher-Nachher-Vergleich. Die Regeln stehen je Sprache im Profil (`StyleRules`); hier die deutschen, die übrigen in den Sprachabschnitten.
 
-Allgemeine Bausteine (`StyleRules`): Füllwort-Ausnahmen `fillerNotBefore`, `fillerNotAfter`, `fillerWordsNotAfter`, Mehrwort-Füller `fillerPhrases` mit `fillerPhrasesNotAfter`, `fillerPhrasesNotBefore`, `fillerPhrasesNotInSentenceWith`; Nominalstil `nominalEndings`, `nominalExceptions`, `nominalConditional`, `nominalMinLength`, `nominalCapitalizedOnly`; Passiv `hasPassiveHint`, `passiveClauseConjunctions`, `passiveNote` (Hinweis unter der aufgeklappten Liste, Klasse `.style-note`) und `secondaryPassive` (eigene Zeile unter dem Passiv-Verdacht mit Titel, Erklärung, Hinweis; nicht mitgezählt, nicht im Vorher-Nachher-Vergleich, aber im Export; pt -se, pl -no/-to, ru kurzes Partizip).
+Allgemeine Bausteine (`StyleRules`): Füllwort-Ausnahmen `fillerNotBefore`, `fillerNotAfter`, `fillerWordsNotAfter`, Mehrwort-Füller `fillerPhrases` mit `fillerPhrasesNotAfter`, `fillerPhrasesNotBefore`, `fillerPhrasesNotInSentenceWith`; Nominalstil `nominalEndings`, `nominalExceptions`, `nominalConditional`, `nominalMinLength`, `nominalCapitalizedOnly`; Passiv `hasPassiveHint`, `passiveClauseConjunctions`, `passiveNote` (Hinweis unter der aufgeklappten Liste, Klasse `.style-note`) und `secondaryPassive` (eigene Zeile unter dem Passiv-Verdacht mit Titel, Erklärung, Hinweis; nicht mitgezählt, nicht im Vorher-Nachher-Vergleich, aber im Export; pt -se, pl -no/-to, ru kurzes Partizip, uk -но/-то).
 
 - **Nominalstil**: großgeschriebene Wörter ab 5 Buchstaben mit Endung `-ung, -heit, -keit, -ität, -ion, -ismus, -nis` (auch Plural: `-ungen, -heiten, -keiten, -itäten, -ionen, -ismen, -nisse, -nissen`); bei Bindestrich-Komposita zählt der letzte Teil. Kennzahl: Anteil an allen Wörtern.
 - **Füllwörter**: Liste in `src/analysis/fillerWords.ts` (einzelne Wörter, Vergleich ohne Groß-/Kleinschreibung). Mehrdeutige Partikeln wie „ja, doch, mal, eben, halt“ stehen bewusst nicht darin. Kennzahl: Anteil an allen Wörtern.
@@ -432,9 +432,25 @@ Fixtures in `tests/fixtures/sv/` (Zählregeln in `README.md`), Test `tests/fixtu
 
 **Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ing, -het, -tion, -sion, -itet, -ism, -else in allen Formen (bestimmt, Plural, Genitiv-s), Ausnahmen `NOMINAL_EXCEPTIONS_SV` (tidning, regering, mening, sanning, lägenhet, nyhet, enhet, station, nation, lektion, region, religion, version, pension, television, kvalitet, universitet, händelse, myndighet; Personen und Wörter auf -ing wie flykting, främling, kyckling, omkring). Füllwörter `FILLER_WORDS_SV` plus „helt enkelt“, „i princip“, „i stort sett“, „i själva verket“, „på sätt och vis“, „så att säga“, „mer eller mindre“, „praktiskt taget“; „totalt“ und „absolut“ zählen nicht, wenn im Text direkt eine Zahl folgt (`StyleRules.fillerNotBeforeNumber`, `findFillers` bekommt dafür den Satztext: „totalt 1,5 miljoner“ = insgesamt). Passiv-Verdacht (`languages/sv-passive.ts`): s-Passiv im Präteritum (-des/-tes ab 6 Buchstaben), Supinum auf -ts nach har/hade, Infinitiv auf -s nach Modalverb, Präsens auf -eras und eine Liste häufiger Formen (används, krävs …) sowie „bli“ + Partizip; dazwischen nur `BETWEEN`. Kandidaten nur kleingeschrieben („Sokrates“ zählt nicht). Ausgenommen: Deponentien und reziproke Verben (finnas, hoppas, lyckas, träffas …), „ses“ direkt nach vi, ni, de („Vi ses i morgon“), Substantive auf -tes, Genitive auf -eras (kameras, operas, eras), Pronomen und Genitive auf -s, Adjektive nach „bli“. Hinweis „Das s-Passiv im Präsens wird nur bei häufigen Verben erkannt“ (`passiveNote`).
 
+### Ukrainisch (Profil `uk`)
+
+Fixtures in `tests/fixtures/uk/` (Zählregeln in `README.md`), Test `tests/fixtures-uk.test.ts`; Silbentabelle `tests/syllables-uk.test.ts`, Profil `tests/ukrainian.test.ts`.
+
+| Karte | Formel | Quelle | Status | Ampel (grün / gelb / rot) |
+|---|---|---|---|---|
+| Hinweiskarte Flesch (`fleschUk`) | keine etablierte Lesbarkeitsformel; die russische Oborneva-Formel wird bewusst nicht übertragen | – | – | – |
+| Hinweiskarte Schulstufe (`schoolGradeUk`) | keine etablierte Formel | – | – | – |
+| LIX (`lix`) | wie Deutsch | Björnsson (1968) | verified | wie Deutsch |
+
+**Silbenzählung** (`src/analysis/syllables-uk.ts`): jeder Vokalbuchstabe (а е є и і ї о у ю я) eine Silbe; vorher NFC (й, ї aus Kombinationszeichen). Bindestrich-Wörter als Ganzes, 0 Silben erlaubt (в, з). Ausnahmeliste `SYLLABLE_EXCEPTIONS_UK` (leer).
+
+**Textregeln:** Apostroph `"joins"` in allen Schreibweisen (U+0027, U+2019, U+02BC: сім'я, здоров’я, пʼять). Der Apostroph zählt nie als Buchstabe; U+02BC gilt in Unicode als Buchstabe und wird in `countLetters` (alle Sprachen) ausdrücklich ausgenommen. Der Fixture-Test vereinheitlicht Apostrophe beim Nachschlagen auf beiden Seiten. Anführungszeichen « » „ “ ". Keine Ordnungszahl-Regel. Gedankenstrich vor wörtlicher Rede (`dialogueDash`); «…», — вважає … bleibt ein Satz. Abkürzungen (`ABBREVIATION_WORDS_UK`, alle bestätigt): проф. 4, р. 2, напр. 3 (README), див. 2, тис. 2, млн 3, грн 2, вул. 3, ім. 3, т. д./т.д. 3, т. ін./т.ін. 4, рр. 2, Проф. 4, Напр. 3, Див. 2. Nachgestellt: р., рр., т. д., т. ін.
+
+**Stil-Hinweise (geprüft):** Nominalstil = Wörter ab 7 Buchstaben auf -ння, -ість, -ація, -ізм/-изм in allen Fällen (ausdrücklich „ізм“/„изм“, damit -азм wie сарказм nicht zählt) (ohne Gen. Pl. -нь, der mit Monaten wie „вересень“ zusammenfällt), Ausnahmen `NOMINAL_EXCEPTIONS_UK` (завдання, питання, запитання, навчання, бажання, побачення, кохання, радість, молодість, старість, юність, кількість, власність, організація, ситуація, організм – je alle Formen). Füllwörter `FILLER_WORDS_UK` plus „в/у принципі“, „по суті“, „так би мовити“, „загалом кажучи“, „у певному сенсі“, „в/у цілому“; „просто“ nicht nach це, було, не, дуже, так, зовсім, досить; „дуже“ bewusst nicht; ein Mehrwort-Füller hat Vorrang vor seinen Einzelwörtern („загалом кажучи“ zählt einmal). Passiv-Verdacht (`languages/uk-passive.ts`): Form von „бути“ direkt vor Passivpartizip in der Langform (-ан-/-ен-/-єн- mit einfachem н, also nicht старанний, законний, щоденний; oder -ит-/-ут-/-ят-; + Adjektivendung, mind. drei Buchstaben davor), dazwischen nur `BETWEEN`; -ян- (Stoffadjektive) zählt nicht; Adjektive (зелений, вчений, поганий, святий, п'ятий …) und Zustandsformen (задоволений, впевнений, одружений …) ausgenommen. Hinweis „Passiv mit -ся wird nicht erkannt.“ Eigene Zeile „Unpersönliche Form auf -но/-то (Verdacht)“ (`hasImpersonalHintUk`, `secondaryPassive`, bestätigt): Wörter ab 6 Buchstaben auf -ано/-ено/-єно/-ито/-уто/-ято (am Satzanfang auch groß), außer Adverbien gleicher Form (погано, бажано, небажано, скажено, впевнено …) und свято. Steht „було“/„буде“ davor („було підписано“), zählt der Fund nur in dieser Zeile, nicht zusätzlich im Passiv-Verdacht. Bekannte Grenze: Adverbien wie „організовано“ können mitgezählt werden (Hinweis in der Oberfläche).
+
 ## Projektstruktur
 
-`<code>` steht für de, en, es, fr, it, nl, pl, pt, cs, ru, sv.
+`<code>` steht für de, en, es, fr, it, nl, pl, pt, cs, ru, sv, uk.
 
 ```
 src/
@@ -483,7 +499,7 @@ tests/
   analysis-language.test.ts # Analysesprache: Vorbelegung, Reihenfolge, Ausgangswert, kein Vergleich über Sprachgrenzen
   syllables-<code>.test.ts  # Silbentabelle je Sprache
   english.test.ts, spanish.test.ts, italian.test.ts, dutch.test.ts, french.test.ts,
-  portuguese.test.ts, polish.test.ts, czech.test.ts, russian.test.ts, swedish.test.ts  # Profil je Sprache
+  portuguese.test.ts, polish.test.ts, czech.test.ts, russian.test.ts, swedish.test.ts, ukrainian.test.ts  # Profil je Sprache
   fixtures-<code>.test.ts   # Fixtures je Sprache
   fixture-suite.ts       # gemeinsamer Fixture-Test (fixtureSuite)
   fixtures/              # <code>/ mit Texten und Referenzwerten; texts.ts mit deutschen Beispieltexten

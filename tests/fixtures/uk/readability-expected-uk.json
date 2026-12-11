@@ -1,0 +1,53 @@
+{
+  "_info": {
+    "sprache": "Ukrainisch",
+    "beschreibung": "Referenzwerte. Zählregeln siehe README.md.",
+    "toleranz": {
+      "zaehlwerte": "exakt",
+      "indizes": 0.05
+    },
+    "formeln": {
+      "lix": "ASL + 100*lange Wörter/Wörter (lang = mehr als 6 Buchstaben)"
+    }
+  },
+  "simple": {
+    "file": "simple.txt",
+    "sentences": 4,
+    "words": 22,
+    "syllables": 52,
+    "letters": 111,
+    "longWords": 6,
+    "polysyllabicWords": 10,
+    "monosyllabicWords": 0,
+    "zeroSyllableWords": 2,
+    "avgSentenceLength": 5.5,
+    "avgSyllablesPerWord": 2.364,
+    "lix": 32.77,
+    "sentenceWordCounts": [
+      7,
+      5,
+      5,
+      5
+    ]
+  },
+  "difficult": {
+    "file": "difficult.txt",
+    "sentences": 4,
+    "words": 37,
+    "syllables": 108,
+    "letters": 239,
+    "longWords": 21,
+    "polysyllabicWords": 24,
+    "monosyllabicWords": 8,
+    "zeroSyllableWords": 0,
+    "avgSentenceLength": 9.25,
+    "avgSyllablesPerWord": 2.919,
+    "lix": 66.01,
+    "sentenceWordCounts": [
+      11,
+      18,
+      5,
+      3
+    ]
+  }
+}

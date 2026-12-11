@@ -55,6 +55,7 @@ describe("Register der Analysesprachen", () => {
       "cs",
       "ru",
       "sv",
+      "uk",
     ]);
     expect(getProfile("de")).toBe(de);
   });
@@ -72,6 +73,7 @@ describe("Register der Analysesprachen", () => {
       "cs",
       "ru",
       "sv",
+      "uk",
     ]);
     expect(isAvailableLanguage("nl")).toBe(true);
     expect(isAvailableLanguage("en")).toBe(true);
@@ -80,7 +82,8 @@ describe("Register der Analysesprachen", () => {
     expect(isAvailableLanguage("cs")).toBe(true);
     expect(isAvailableLanguage("ru")).toBe(true);
     expect(isAvailableLanguage("sv")).toBe(true);
-    expect(isAvailableLanguage("uk")).toBe(false);
+    expect(isAvailableLanguage("uk")).toBe(true);
+    expect(isAvailableLanguage("fi")).toBe(false);
     expect(initialLanguage("en", "de")).toBe("en");
   });
 
@@ -90,7 +93,8 @@ describe("Register der Analysesprachen", () => {
     expect(isLanguageCode("cs")).toBe(true);
     expect(isLanguageCode("ru")).toBe(true);
     expect(isLanguageCode("sv")).toBe(true);
-    expect(isLanguageCode("uk")).toBe(false);
+    expect(isLanguageCode("uk")).toBe(true);
+    expect(isLanguageCode("fi")).toBe(false);
     expect(isLanguageCode("toString")).toBe(false);
     expect(isLanguageCode(42)).toBe(false);
   });
