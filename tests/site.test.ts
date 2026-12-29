@@ -11,6 +11,7 @@ import type { LanguageCode, UiLanguage } from "../src/analysis/languages/types";
 import { docLinks, EXTERNAL_LINKS, IMPRESSUM_URL, UI } from "../src/site/content";
 import { readFixtures } from "../src/site/fixtures";
 import { esc } from "../src/site/html";
+import { messagesFor } from "../src/i18n";
 import { readObsidianBundle } from "../src/site/obsidian-release";
 import { CHECKER_CSP, CHECKER_FILES } from "../src/site/checker";
 import {
@@ -168,6 +169,15 @@ describe("Seiten für GitHub Pages", () => {
       ]) {
         expect(html, id).toContain(`id="${id}"`);
       }
+      // Pflichthinweise: Experiment, lokal, nur die Sprache wird gespeichert
+      const p = messagesFor(ui).web.page;
+      for (const text of [p.experiment, p.local, p.disclaimer]) {
+        expect(html).toContain(esc(text));
+      }
+      expect(p.experiment).toMatch(ui === "de" ? /^Ein Experiment/ : /^An experiment/);
+      expect(p.local).toMatch(
+        ui === "de" ? /nur die gewählte Sprache/ : /Only the chosen language/
+      );
       // Von der Startseite verlinkt
       const index = pages.get(sitePath(ui))!;
       expect(index).toContain(`href="${posix.relative(posix.dirname(sitePath(ui)), path)}"`);

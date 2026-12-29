@@ -58,14 +58,18 @@ Vorgehen, wenn gewünscht:
 
 ## Phase 3 – Lange Sätze hervorheben und Vorher-Nachher-Vergleich (umgesetzt)
 
-Umgesetzt wie beschrieben; der Ausgangswert liegt nur im Speicher der Seite (kein `sessionStorage`, weil er den Textanfang enthält). Offene Frage „Text beim Neuladen erhalten?“: bewusst nein, nichts wird gespeichert.
+- Leseansicht des Textes mit gelb markierten langen Sätzen (`<mark>`, Grenze einstellbar 5–100, Voreinstellung 25), umschaltbar zurück zum Textfeld.
+- „Als Ausgangswert merken“: Ausgangswert nur im Speicher der Seite (kein `sessionStorage`, weil er den Textanfang enthält); Anzeige über `renderComparison`, Export mit Vergleich.
 
+## Nachtrag – formatierte Leseansicht (umgesetzt)
 
-- Leseansicht des Textes mit gelb markierten langen Sätzen (`<mark>`, Grenze einstellbar 5–100, Voreinstellung 25), umschaltbar zurück zur Eingabe.
-- „Als Ausgangswert merken“: Ausgangswert im Speicher der Seite, auf Wunsch in `sessionStorage` (nicht dauerhaft); Anzeige über `renderComparison`, Export mit Vergleich.
+- Die Leseansicht zeigt Überschriften (fett, nach Ebene größer) und Listen (`ul`/`ol`), lange Sätze weiter gelb. Nur anzeigen, nicht bearbeiten; bearbeitet wird im Textfeld.
+- Nach dem Einfügen mit Überschriften oder Listen erscheint sie automatisch.
+- Das Einfügen behält Überschriftenebenen (`#`, `##`) und Nummerierung (`1.`, `2.`).
+- Bewusst nicht: Fett und Kursiv übernehmen (für die Indizes ohne Bedeutung) und formatiert bearbeiten (`contenteditable`, aufwendig und fehleranfällig).
 
-## Offene Fragen
+## Entscheidungen
 
-- Phase 2: erledigt (Google Docs, Word, Obsidian von Hand geprüft).
-- Name und Adresse der Seite (`pruefen.html` / `en/check.html`?).
-- Soll der Text beim Neuladen erhalten bleiben (`sessionStorage`) oder bewusst verschwinden?
+- Adresse: `pruefen.html` und `en/check.html`.
+- Der Text bleibt beim Neuladen nicht erhalten; gespeichert wird nur die Sprache des Textes.
+- Formatierung aus der Zwischenablage: `text/html` auswerten, sonst reiner Text. Von Hand geprüft mit Word, Google Docs und Obsidian; echte Proben in `tests/fixtures/paste/`, weitere mit `tools/zwischenablage-probe.html`.
