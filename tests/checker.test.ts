@@ -121,6 +121,58 @@ describe("Seite zum Prüfen im Browser", () => {
     expect($<HTMLSelectElement>("analysis-language").value).toBe("fr");
   });
 
+  it("übernimmt beim Einfügen Überschriften und Listen aus HTML", () => {
+    load("de");
+    const event = new Event("paste", { cancelable: true }) as Event & {
+      clipboardData: { getData: (type: string) => string };
+    };
+    event.clipboardData = {
+      getData: (type) =>
+        type === "text/html" ? "<h1>Kopf</h1><p>Ein Satz.</p><ul><li>Punkt</li></ul>" : "Kopf",
+    };
+    field().value = "Vorher. ";
+    field().setSelectionRange(8, 8);
+    field().dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(field().value).toBe("Vorher. # Kopf\nEin Satz.\n- Punkt");
+    expect($("status").textContent).toBe(messagesFor("de").web.status.pasted(1, 1));
+  });
+
+  it("lässt reinen Text vom Browser einfügen", () => {
+    load("de");
+    const event = new Event("paste", { cancelable: true }) as Event & {
+      clipboardData: { getData: (type: string) => string };
+    };
+    event.clipboardData = {
+      getData: (type) => (type === "text/html" ? "<p>Nur Text.</p>" : "Nur Text."),
+    };
+    field().dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it("schließt auf Wunsch Überschriften und Listen aus und nennt sie", () => {
+    load("de");
+    field().value = "# Kopf\n" + SAMPLE + "\n- Punkt eins\n- Punkt zwei";
+    click("analyze");
+    const withAll = $("results").querySelector("table.raw")!.textContent!;
+    $<HTMLInputElement>("exclude-headings").checked = true;
+    click("analyze");
+    expect($("results").textContent).toContain(
+      "Ohne Überschriften und Listen: 3 Absätze ausgeschlossen (1 Überschrift/Titel, 2 Listenpunkte)."
+    );
+    expect($("results").querySelector("table.raw")!.textContent).not.toBe(withAll);
+  });
+
+  it("zählt die Zeichen # und - nicht mit", () => {
+    load("de");
+    field().value = "# Kopf\n- Punkt";
+    click("analyze");
+    const marked = $("results").querySelector("table.raw")!.textContent;
+    field().value = "Kopf\nPunkt";
+    click("analyze");
+    expect($("results").querySelector("table.raw")!.textContent).toBe(marked);
+  });
+
   it("Text löschen leert Textfeld und Ergebnis", () => {
     load("de");
     field().value = SAMPLE;

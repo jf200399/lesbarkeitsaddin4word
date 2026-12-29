@@ -297,7 +297,10 @@ export const de = {
       textLabel: "Text",
       placeholder: "Text hier einfügen …",
       textHint:
-        "Jede neue Zeile gilt als neuer Absatz, Überschriften und Listenpunkte also als eigene Sätze.",
+        "Jede Zeile ist ein Absatz. Überschriften beginnen mit „# “, Listenpunkte mit „- “ oder „1. “ " +
+        "(wie in Markdown). So übernimmt die Seite Überschriften und Listen beim Einfügen aus Word, " +
+        "Google Docs, Obsidian und Webseiten; Fett, Kursiv und Links entfallen.",
+      excludeHeadings: "Überschriften und Listen ausschließen",
       scopeLegend: "Analysieren",
       scopeAll: "Gesamter Text",
       scopeSelection: "Nur Markierung im Textfeld",
@@ -332,6 +335,8 @@ export const de = {
     },
     status: {
       emptyText: "Bitte zuerst einen Text in das Textfeld einfügen.",
+      pasted: (headings: number, listItems: number) =>
+        `Eingefügt mit ${plural(headings, "Überschrift", "Überschriften")} (#) und ${plural(listItems, "Listenpunkt", "Listenpunkten")} (-).`,
       cleared: "Text und Ergebnis gelöscht.",
     },
   },

@@ -12,7 +12,7 @@ Ein Add-in für Microsoft Word, das die Lesbarkeit eines Textes berechnet, für 
 
 ## Ohne Installation: im Browser prüfen
 
-Wer nur schnell einen Text prüfen will, braucht Word nicht: Auf **<https://jf200399.github.io/lesbarkeitsaddin4word/pruefen.html>** (englisch: <https://jf200399.github.io/lesbarkeitsaddin4word/en/check.html>) fügen Sie den Text ein und bekommen dieselbe Analyse wie im Add-in. Auch dort läuft alles im Browser: Der Text wird nicht gesendet und nicht gespeichert, und eine Content-Security-Policy im Quelltext der Seite verbietet jede Verbindung nach außen. Gespeichert wird nur die gewählte Sprache des Textes (im Browser).
+Wer nur schnell einen Text prüfen will, braucht Word nicht: Auf **<https://jf200399.github.io/lesbarkeitsaddin4word/pruefen.html>** (englisch: <https://jf200399.github.io/lesbarkeitsaddin4word/en/check.html>) fügen Sie den Text ein und bekommen dieselbe Analyse wie im Add-in. Auch dort läuft alles im Browser: Der Text wird nicht gesendet und nicht gespeichert, und eine Content-Security-Policy im Quelltext der Seite verbietet jede Verbindung nach außen. Gespeichert wird nur die gewählte Sprache des Textes (im Browser). Überschriften und Listen aus Word, Google Docs, Obsidian und Webseiten übernimmt die Seite beim Einfügen (als „# “ und „- “ am Zeilenanfang, wie in Markdown); auf Wunsch bleiben sie bei der Analyse außen vor.
 
 ## So sieht es aus
 

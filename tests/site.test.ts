@@ -150,6 +150,7 @@ describe("Seiten für GitHub Pages", () => {
         "scope-all",
         "scope-selection",
         "analysis-language",
+        "exclude-headings",
         "analyze",
         "clear",
         "status",

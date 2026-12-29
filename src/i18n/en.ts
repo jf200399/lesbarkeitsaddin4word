@@ -281,7 +281,10 @@ export const en: Messages = {
       textLabel: "Text",
       placeholder: "Paste your text here …",
       textHint:
-        "Every new line counts as a new paragraph, so headings and list items count as separate sentences.",
+        "Every line is a paragraph. Headings start with “# ”, list items with “- ” or “1. ” " +
+        "(as in Markdown). This is how the page keeps headings and lists when you paste from Word, " +
+        "Google Docs, Obsidian and web pages; bold, italics and links are dropped.",
+      excludeHeadings: "Exclude headings and lists",
       scopeLegend: "Analyze",
       scopeAll: "Entire text",
       scopeSelection: "Only the selection in the text field",
@@ -317,6 +320,8 @@ export const en: Messages = {
     },
     status: {
       emptyText: "Please paste a text into the text field first.",
+      pasted: (headings: number, listItems: number) =>
+        `Pasted with ${plural(headings, "heading", "headings")} (#) and ${plural(listItems, "list item", "list items")} (-).`,
       cleared: "Text and results cleared.",
     },
   },

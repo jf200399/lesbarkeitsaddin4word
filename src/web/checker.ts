@@ -6,7 +6,7 @@
  * nie der Text.
  */
 
-/* global document, window, navigator, console, HTMLElement, HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement */
+/* global document, window, navigator, console, DOMParser, ClipboardEvent, HTMLElement, HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement */
 
 import { type AnalysisResult, analyzeText } from "../analysis";
 import type { AnalysisScope } from "../analysis/compare";
@@ -20,8 +20,11 @@ import {
 import { getUiLanguage, setSurface, setUiLanguage, t, uiLanguageFromTag } from "../i18n";
 import { type ExportInput, exportMarkdown, exportText } from "../taskpane/export";
 import { languageLabel, scopeLabel, sortedLanguageCodes } from "../taskpane/format";
+import type { ExcludedParagraphs } from "../taskpane/paragraphs";
 import { renderResults } from "../taskpane/render";
+import { pastedText } from "./paste";
 import { type TextRange, findSentence, findWord, textToAnalyze } from "./selection";
+import { parseLines, prepareText } from "./structure";
 
 /** Schlüssel der gewählten Analysesprache im localStorage. */
 export const LANGUAGE_STORAGE_KEY = "lesbarkeit.analysisLanguage";
@@ -31,6 +34,8 @@ interface LastAnalysis {
   text: string;
   scope: AnalysisScope;
   fellBackToDocument: boolean;
+  /** Ausgeschlossene Zeilen; null, wenn die Option aus war. */
+  excluded: ExcludedParagraphs | null;
   analyzedAt: Date;
 }
 
@@ -121,18 +126,30 @@ function analyze(): void {
     return;
   }
   const wantSelection = byId<HTMLInputElement>("scope-selection").checked;
-  const { text, scope, fellBackToDocument } = textToAnalyze(
+  const {
+    text: raw,
+    scope,
+    fellBackToDocument,
+  } = textToAnalyze(
     field.value,
     { start: field.selectionStart, end: field.selectionEnd },
     wantSelection
   );
+  const exclude = byId<HTMLInputElement>("exclude-headings").checked;
   try {
+    // Zeichen für Überschriften und Listen entfernen, auf Wunsch die Zeilen weglassen
+    const { text, excluded } = prepareText(raw, exclude);
     const result = analyzeText(text, {}, getProfile(selectedLanguage()));
-    lastAnalysis = { result, text, scope, fellBackToDocument, analyzedAt: new Date() };
-    renderResults(byId("results"), result, {
-      onSentenceClick: (sentence) => select(findSentence(textField().value, sentence)),
-      onWordClick: (word) => select(findWord(textField().value, word)),
-    });
+    lastAnalysis = { result, text, scope, fellBackToDocument, excluded, analyzedAt: new Date() };
+    renderResults(
+      byId("results"),
+      result,
+      {
+        onSentenceClick: (sentence) => select(findSentence(textField().value, sentence)),
+        onWordClick: (word) => select(findWord(textField().value, word)),
+      },
+      excluded
+    );
     byId("export").hidden = false;
     byId("export-fallback").hidden = true;
     setStatus(fellBackToDocument ? t().status.fellBack : t().status.analyzed(scopeLabel(scope)));
@@ -149,6 +166,45 @@ function clearText(): void {
   byId("export").hidden = true;
   setStatus(t().web.status.cleared);
   textField().focus();
+}
+
+/** Fügt Text an der Markierung ein; über execCommand, damit Rückgängig (Strg+Z) funktioniert. */
+function insertText(field: HTMLTextAreaElement, text: string): void {
+  field.focus();
+  let inserted = false;
+  try {
+    inserted = document.execCommand("insertText", false, text);
+  } catch {
+    inserted = false;
+  }
+  if (!inserted) {
+    field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
+  }
+}
+
+/**
+ * Einfügen mit Überschriften und Listen: Enthält die Zwischenablage HTML mit solchen Absätzen,
+ * kommt der Text mit „# “ und „- “ am Zeilenanfang ins Textfeld. Sonst fügt der Browser
+ * wie gewohnt den reinen Text ein.
+ */
+function handlePaste(event: ClipboardEvent): void {
+  const html = event.clipboardData?.getData("text/html") ?? "";
+  let text: string | null = null;
+  try {
+    text = pastedText(html, new DOMParser());
+  } catch (error) {
+    console.error(error);
+  }
+  if (text === null) return;
+  event.preventDefault();
+  insertText(textField(), text);
+  const lines = parseLines(text);
+  setStatus(
+    t().web.status.pasted(
+      lines.filter((line) => line.kind === "heading").length,
+      lines.filter((line) => line.kind === "list").length
+    )
+  );
 }
 
 /** Kopiert über die Clipboard-API, sonst über execCommand; false, wenn beides scheitert. */
@@ -178,7 +234,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 async function exportResults(format: "markdown" | "text"): Promise<void> {
   if (!lastAnalysis) return;
-  const input: ExportInput = { ...lastAnalysis, excluded: null, comparison: null };
+  const input: ExportInput = { ...lastAnalysis, comparison: null };
   const output = format === "markdown" ? exportMarkdown(input) : exportText(input);
 
   const fallback = byId("export-fallback");
@@ -206,6 +262,7 @@ export function startChecker(): void {
   byId("clear").addEventListener("click", clearText);
   byId("export-markdown").addEventListener("click", () => void exportResults("markdown"));
   byId("export-text").addEventListener("click", () => void exportResults("text"));
+  textField().addEventListener("paste", handlePaste);
   // Strg+Enter im Textfeld analysiert
   textField().addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {

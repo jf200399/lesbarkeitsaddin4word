@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  Werkzeug für die Entwicklung (wird nicht veröffentlicht): zeigt, was beim Einfügen in der
+  Zwischenablage ankommt (text/html und text/plain), und speichert beides als Datei.
+  Proben gehören nach tests/fixtures/paste/ (siehe tests/web-paste.test.ts).
+  Öffnen: Datei im Browser öffnen (Doppelklick), Text in der Quelle kopieren, hier einfügen.
+  Läuft nur lokal; die Seite sendet nichts.
+-->
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'" />
+    <title>Zwischenablage-Probe</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 70rem; }
+      #ziel { border: 2px dashed #888; padding: 2rem; text-align: center; border-radius: 8px; }
+      #ziel:focus { outline: 3px solid #2b579a; }
+      pre { background: #f6f8fa; border: 1px solid #ddd; padding: 0.75rem; white-space: pre-wrap; word-break: break-all; max-height: 20rem; overflow: auto; }
+      label { display: block; margin: 1rem 0 0.3rem; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <h1>Zwischenablage-Probe</h1>
+    <p>1. Name der Quelle eintragen. 2. In der Quelle Text mit Überschriften und Listen markieren und kopieren. 3. In das gestrichelte Feld klicken und einfügen (Strg+V). 4. „Speichern“.</p>
+    <label for="quelle">Quelle (z. B. google-docs, obsidian-lesen, obsidian-bearbeiten, word-mac)</label>
+    <input id="quelle" value="google-docs" size="30" />
+    <div id="ziel" tabindex="0">Hier klicken und einfügen (Strg+V bzw. Cmd+V)</div>
+    <label>Typen in der Zwischenablage</label>
+    <pre id="typen">–</pre>
+    <label>text/html</label>
+    <pre id="html">–</pre>
+    <label>text/plain</label>
+    <pre id="plain">–</pre>
+    <button id="speichern" disabled>Speichern (zwei Dateien)</button>
+    <script>
+      let probe = null;
+      document.getElementById("ziel").addEventListener("paste", (e) => {
+        e.preventDefault();
+        const d = e.clipboardData;
+        probe = { html: d.getData("text/html"), plain: d.getData("text/plain") };
+        document.getElementById("typen").textContent = [...d.types].join(", ");
+        document.getElementById("html").textContent = probe.html || "(leer)";
+        document.getElementById("plain").textContent = probe.plain || "(leer)";
+        document.getElementById("speichern").disabled = false;
+      });
+      function save(name, text, type) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type }));
+        a.download = name;
+        a.click();
+      }
+      document.getElementById("speichern").addEventListener("click", () => {
+        const name = document.getElementById("quelle").value.trim() || "probe";
+        save(name + ".html", probe.html, "text/html");
+        save(name + ".txt", probe.plain, "text/plain");
+      });
+    </script>
+  </body>
+</html>

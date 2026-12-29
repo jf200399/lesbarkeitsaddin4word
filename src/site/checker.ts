@@ -58,6 +58,7 @@ export function checkerBody(ui: UiLanguage, parts: CheckerParts): string {
 <label><input type="radio" name="scope" id="scope-selection" value="selection" /> ${esc(p.scopeSelection)}</label>
 </fieldset>
 <label>${esc(p.analysisLanguage)}<select id="analysis-language"></select></label>
+<label><input type="checkbox" id="exclude-headings" /> ${esc(p.excludeHeadings)}</label>
 </div>
 <div class="actions">
 <button type="button" id="analyze" class="primary">${esc(p.analyze)}</button>
