@@ -56,7 +56,10 @@ Vorgehen, wenn gewünscht:
 3. Erkennung je Quelle (an den Proben prüfen): `h1`–`h6`, `li`, Word-Klassen wie `MsoTitle`, `MsoListParagraph…` bzw. `mso-list` im Stil, Google-Docs-Absätze. Fehlt `text/html`, reiner Text; optional Markdown-Regeln (`#`, `-`, `1.`) für Text aus Obsidian.
 4. Eingabe dann als bearbeitbare Fläche, die nur die eigenen Absatzarten enthält; Option „Überschriften und Listen ausschließen“ mit Zählung wie im Add-in.
 
-## Phase 3 – Lange Sätze hervorheben und Vorher-Nachher-Vergleich
+## Phase 3 – Lange Sätze hervorheben und Vorher-Nachher-Vergleich (umgesetzt)
+
+Umgesetzt wie beschrieben; der Ausgangswert liegt nur im Speicher der Seite (kein `sessionStorage`, weil er den Textanfang enthält). Offene Frage „Text beim Neuladen erhalten?“: bewusst nein, nichts wird gespeichert.
+
 
 - Leseansicht des Textes mit gelb markierten langen Sätzen (`<mark>`, Grenze einstellbar 5–100, Voreinstellung 25), umschaltbar zurück zur Eingabe.
 - „Als Ausgangswert merken“: Ausgangswert im Speicher der Seite, auf Wunsch in `sessionStorage` (nicht dauerhaft); Anzeige über `renderComparison`, Export mit Vergleich.

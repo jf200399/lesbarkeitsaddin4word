@@ -173,6 +173,75 @@ describe("Seite zum Prüfen im Browser", () => {
     expect($("results").querySelector("table.raw")!.textContent).toBe(marked);
   });
 
+  it("zeigt lange Sätze in der Leseansicht und kehrt zum Bearbeiten zurück", () => {
+    load("de");
+    field().value = "# Kopf\n" + SAMPLE;
+    $<HTMLInputElement>("highlight-min-words").value = "10";
+    click("show-long");
+    const view = $("reading-view");
+    expect(view.hidden).toBe(false);
+    expect(field().hidden).toBe(true);
+    expect(view.textContent).toBe(field().value);
+    const marks = [...view.querySelectorAll("mark")].map((m) => m.textContent);
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toMatch(/^Die Arbeitsgruppe .* abgeleitet\.$/);
+    expect($("status").textContent).toBe(messagesFor("de").web.status.readingView(1, 10));
+
+    // Klick auf eine Ursache wechselt zurück ins Textfeld
+    click("analyze");
+    $("results").querySelector<HTMLButtonElement>(".causes .cause")!.click();
+    expect(view.hidden).toBe(true);
+    expect(field().hidden).toBe(false);
+
+    click("show-long");
+    click("edit-text");
+    expect(view.hidden).toBe(true);
+    expect(view.childElementCount).toBe(0);
+  });
+
+  it("prüft die Wortgrenze", () => {
+    load("de");
+    field().value = SAMPLE;
+    $<HTMLInputElement>("highlight-min-words").value = "3";
+    click("show-long");
+    expect($("status").textContent).toBe(t().status.invalidMinWords(5, 100));
+    expect($("reading-view").hidden).toBe(true);
+  });
+
+  it("Vorher-Nachher: Ausgangswert merken, Text ändern, vergleichen, exportieren", async () => {
+    load("de");
+    expect($("comparison").hidden).toBe(true);
+    field().value = SAMPLE;
+    click("analyze");
+    const area = $("comparison");
+    expect(area.hidden).toBe(false);
+    expect(area.textContent).toContain("bis Sie die Seite schließen");
+    expect(area.textContent).not.toContain("Dokument");
+    area.querySelector<HTMLButtonElement>("button")!.click();
+    expect($("status").textContent).toBe(t().status.baselineSaved);
+
+    field().value = "Der Bericht liegt vor. Er ist kurz. Wir beraten ihn bald.";
+    click("analyze");
+    const table = area.querySelector("table.comparison")!;
+    expect(table).not.toBeNull();
+    expect(table.textContent).toContain("Flesch");
+    expect(area.querySelector(".delta.better")).not.toBeNull();
+
+    let copied = "";
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => void (copied = text) },
+      configurable: true,
+    });
+    click("export-markdown");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(copied).toContain("Ausgangswert vom");
+
+    // Verwerfen
+    const buttons = area.querySelectorAll<HTMLButtonElement>("button");
+    buttons[buttons.length - 1].click();
+    expect(area.querySelector("table.comparison")).toBeNull();
+  });
+
   it("Text löschen leert Textfeld und Ergebnis", () => {
     load("de");
     field().value = SAMPLE;

@@ -285,6 +285,12 @@ export const en: Messages = {
         "(as in Markdown). This is how the page keeps headings and lists when you paste from Word, " +
         "Google Docs, Obsidian and web pages; bold, italics and links are dropped.",
       excludeHeadings: "Exclude headings and lists",
+      highlightBefore: "Sentences with",
+      highlightAfter: "words or more",
+      showLong: "Show long sentences",
+      editText: "Back to editing",
+      highlightHint:
+        "Shows the text in a reading view and marks all sentences of at least this length in yellow, without headings and lists if that option is on. Go back to editing to change the text.",
       scopeLegend: "Analyze",
       scopeAll: "Entire text",
       scopeSelection: "Only the selection in the text field",
@@ -294,7 +300,8 @@ export const en: Messages = {
       exportHeading: "Export results",
       exportMarkdown: "Copy as Markdown",
       exportText: "Copy as text",
-      exportHint: "Copies the latest analysis to the clipboard.",
+      exportHint:
+        "Copies the latest analysis to the clipboard, with the before/after comparison if a baseline is saved.",
       exportFallback:
         "The clipboard is not available here. Please select the text (Ctrl+A) and copy it (Ctrl+C):",
       disclaimer:
@@ -304,6 +311,11 @@ export const en: Messages = {
     },
     overrides: {
       scope: { document: "entire text" },
+      comparison: {
+        intro:
+          "Save the current analysis as a baseline, revise the text and analyze again. " +
+          "The baseline is kept until you close or reload the page.",
+      },
       results: {
         causesHint: "Click an entry to select it in the text field (first match).",
         markSentence: "Select sentence in the text field",
@@ -314,6 +326,7 @@ export const en: Messages = {
       },
       status: {
         fellBack: "Nothing was selected in the text field – the entire text was analyzed.",
+        baselineSaved: "Baseline saved. It is kept until you close or reload the page.",
         notFound:
           "The passage was not found in the text field – perhaps the text has changed since. Please analyze again.",
       },
@@ -322,7 +335,11 @@ export const en: Messages = {
       emptyText: "Please paste a text into the text field first.",
       pasted: (headings: number, listItems: number) =>
         `Pasted with ${plural(headings, "heading", "headings")} (#) and ${plural(listItems, "list item", "list items")} (-).`,
-      cleared: "Text and results cleared.",
+      cleared: "Text and results cleared. A saved baseline is kept.",
+      readingView: (count: number, minWords: number) =>
+        count === 0
+          ? `No sentences with ${n(minWords)} or more words.`
+          : `${plural(count, "sentence", "sentences")} with ${n(minWords)} or more words marked in yellow.`,
     },
   },
 };

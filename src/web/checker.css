@@ -45,9 +45,13 @@ main.wide {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
   }
+  /* Bleibt beim Scrollen stehen; ist die Spalte höher als das Fenster, scrollt sie selbst */
   .checker .input {
     position: sticky;
     top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: 0 0.25rem 0.25rem 0;
   }
 }
 
@@ -63,7 +67,7 @@ main.wide {
   width: 100%;
   min-height: 12rem;
   /* Bedienelemente stehen darüber; das Feld füllt den Rest der Höhe */
-  height: calc(100vh - 16rem);
+  height: calc(100vh - 27rem);
   resize: vertical;
   padding: 0.6rem 0.75rem;
   font: inherit;
@@ -394,4 +398,79 @@ main.wide {
     monospace;
   color: var(--text);
   background: var(--bg);
+}
+
+/* Leseansicht: Text wie im Textfeld, lange Sätze gelb */
+.reading-view {
+  min-height: 12rem;
+  overflow: auto;
+  padding: 0.6rem 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.reading-view mark {
+  background: #ffd33d;
+  color: #1f2328;
+  border-radius: 2px;
+}
+
+.long-sentences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.threshold input {
+  width: 4.5em;
+  font: inherit;
+  padding: 0.1rem 0.3rem;
+  margin: 0 0.25rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+/* Vorher-Nachher */
+.comparison-area {
+  margin-top: 1.5rem;
+}
+
+.results table.raw td,
+table.comparison .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+table.comparison .index-row th {
+  font-weight: 600;
+}
+
+.delta.better {
+  color: var(--better);
+  font-weight: 600;
+}
+
+.delta.worse {
+  color: var(--worse);
+  font-weight: 600;
+}
+
+.delta-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.baseline-text {
+  color: var(--muted);
+  font-style: italic;
+  margin: 0.15rem 0 0.5rem;
 }

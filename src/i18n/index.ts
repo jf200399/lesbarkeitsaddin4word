@@ -42,6 +42,7 @@ function withWebOverrides(m: Messages): Messages {
   return {
     ...m,
     scope: { ...m.scope, ...o.scope },
+    comparison: { ...m.comparison, ...o.comparison },
     results: { ...m.results, ...o.results },
     style: { ...m.style, ...o.style },
     status: { ...m.status, ...o.status },

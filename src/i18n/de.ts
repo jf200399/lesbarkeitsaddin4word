@@ -301,6 +301,12 @@ export const de = {
         "(wie in Markdown). So übernimmt die Seite Überschriften und Listen beim Einfügen aus Word, " +
         "Google Docs, Obsidian und Webseiten; Fett, Kursiv und Links entfallen.",
       excludeHeadings: "Überschriften und Listen ausschließen",
+      highlightBefore: "Sätze ab",
+      highlightAfter: "Wörtern",
+      showLong: "Lange Sätze zeigen",
+      editText: "Zurück zum Bearbeiten",
+      highlightHint:
+        "Zeigt den Text in einer Leseansicht und markiert alle Sätze ab dieser Länge gelb, bei aktiver Option ohne Überschriften und Listen. Zum Ändern des Textes zurück zum Bearbeiten.",
       scopeLegend: "Analysieren",
       scopeAll: "Gesamter Text",
       scopeSelection: "Nur Markierung im Textfeld",
@@ -310,7 +316,8 @@ export const de = {
       exportHeading: "Ergebnis exportieren",
       exportMarkdown: "Als Markdown kopieren",
       exportText: "Als Text kopieren",
-      exportHint: "Kopiert die letzte Analyse in die Zwischenablage.",
+      exportHint:
+        "Kopiert die letzte Analyse in die Zwischenablage, mit Vorher-Nachher-Vergleich, wenn ein Ausgangswert gemerkt ist.",
       exportFallback:
         "Die Zwischenablage ist hier nicht erreichbar. Bitte den Text markieren (Strg+A) und kopieren (Strg+C):",
       disclaimer:
@@ -319,6 +326,11 @@ export const de = {
     },
     overrides: {
       scope: { document: "gesamter Text" },
+      comparison: {
+        intro:
+          "Merken Sie die aktuelle Analyse als Ausgangswert, überarbeiten Sie den Text und analysieren Sie erneut. " +
+          "Der Ausgangswert gilt, bis Sie die Seite schließen oder neu laden.",
+      },
       results: {
         causesHint: "Ein Klick markiert die Stelle im Textfeld (erster Treffer).",
         markSentence: "Satz im Textfeld markieren",
@@ -329,6 +341,7 @@ export const de = {
       },
       status: {
         fellBack: "Im Textfeld war nichts markiert – analysiert wurde der gesamte Text.",
+        baselineSaved: "Ausgangswert gemerkt. Er gilt, bis Sie die Seite schließen oder neu laden.",
         notFound:
           "Die Stelle wurde im Textfeld nicht gefunden – vielleicht wurde der Text inzwischen geändert. Bitte erneut analysieren.",
       },
@@ -337,7 +350,11 @@ export const de = {
       emptyText: "Bitte zuerst einen Text in das Textfeld einfügen.",
       pasted: (headings: number, listItems: number) =>
         `Eingefügt mit ${plural(headings, "Überschrift", "Überschriften")} (#) und ${plural(listItems, "Listenpunkt", "Listenpunkten")} (-).`,
-      cleared: "Text und Ergebnis gelöscht.",
+      cleared: "Text und Ergebnis gelöscht. Ein gemerkter Ausgangswert bleibt erhalten.",
+      readingView: (count: number, minWords: number) =>
+        count === 0
+          ? `Keine Sätze mit ${n(minWords)} oder mehr Wörtern.`
+          : `${plural(count, "Satz", "Sätze")} mit ${n(minWords)} oder mehr Wörtern gelb markiert.`,
     },
   },
 };

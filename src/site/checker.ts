@@ -67,11 +67,19 @@ export function checkerBody(ui: UiLanguage, parts: CheckerParts): string {
 <p id="status" class="status" role="status" hidden></p>
 <label class="text-label" for="text-input">${esc(p.textLabel)}</label>
 <textarea id="text-input" spellcheck="false" placeholder="${esc(p.placeholder)}"></textarea>
+<div id="reading-view" class="reading-view" tabindex="0" hidden></div>
 <p class="hint">${esc(p.textHint)}</p>
+<div class="long-sentences">
+<label class="threshold">${esc(p.highlightBefore)} <input type="number" id="highlight-min-words" min="5" max="100" step="1" /> ${esc(p.highlightAfter)}</label>
+<button type="button" id="show-long" class="secondary">${esc(p.showLong)}</button>
+<button type="button" id="edit-text" class="secondary" hidden>${esc(p.editText)}</button>
+</div>
+<p class="hint">${esc(p.highlightHint)}</p>
 </section>
 
 <section class="output">
 <div id="results" class="results"></div>
+<section id="comparison" class="comparison-area" hidden></section>
 <section id="export" class="export" hidden>
 <h2>${esc(p.exportHeading)}</h2>
 <div class="actions">

@@ -3,13 +3,18 @@
  * Gegenstück zu taskpane.ts ohne Office.js: Text kommt aus dem Textfeld, Fundstellen werden
  * dort markiert. Das HTML erzeugt der Seitengenerator (src/site/checker.ts); die Oberflächensprache
  * steht im lang-Attribut der Seite. Gespeichert wird nur die Sprache des Textes (localStorage),
- * nie der Text.
+ * nie der Text. Der Ausgangswert für den Vorher-Nachher-Vergleich liegt nur im Speicher der Seite.
  */
 
 /* global document, window, navigator, console, DOMParser, ClipboardEvent, HTMLElement, HTMLInputElement, HTMLSelectElement, HTMLTextAreaElement */
 
 import { type AnalysisResult, analyzeText } from "../analysis";
-import type { AnalysisScope } from "../analysis/compare";
+import {
+  type AnalysisScope,
+  type Baseline,
+  compareWithBaseline,
+  createBaseline,
+} from "../analysis/compare";
 import {
   AVAILABLE_LANGUAGES,
   type LanguageCode,
@@ -21,8 +26,10 @@ import { getUiLanguage, setSurface, setUiLanguage, t, uiLanguageFromTag } from "
 import { type ExportInput, exportMarkdown, exportText } from "../taskpane/export";
 import { languageLabel, scopeLabel, sortedLanguageCodes } from "../taskpane/format";
 import type { ExcludedParagraphs } from "../taskpane/paragraphs";
-import { renderResults } from "../taskpane/render";
+import { DEFAULT_LONG_SENTENCE_WORDS } from "../taskpane/highlight";
+import { renderComparison, renderResults } from "../taskpane/render";
 import { pastedText } from "./paste";
+import { readingView } from "./reading";
 import { type TextRange, findSentence, findWord, textToAnalyze } from "./selection";
 import { parseLines, prepareText } from "./structure";
 
@@ -40,6 +47,11 @@ interface LastAnalysis {
 }
 
 let lastAnalysis: LastAnalysis | null = null;
+/** Ausgangswert; nur im Speicher, bis die Seite geschlossen oder neu geladen wird. */
+let baseline: Baseline | null = null;
+
+/** Grenzen der Wortzahl für lange Sätze (wie im Add-in). */
+const MIN_WORDS_LIMITS = { min: 5, max: 100 };
 
 function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -111,6 +123,7 @@ function selectRange(range: TextRange): void {
 
 function select(range: TextRange | null): void {
   if (range) {
+    showEditor();
     selectRange(range);
     setStatus("");
   } else {
@@ -152,6 +165,7 @@ function analyze(): void {
     );
     byId("export").hidden = false;
     byId("export-fallback").hidden = true;
+    renderComparisonArea();
     setStatus(fellBackToDocument ? t().status.fellBack : t().status.analyzed(scopeLabel(scope)));
   } catch (error) {
     console.error(error);
@@ -160,12 +174,118 @@ function analyze(): void {
 }
 
 function clearText(): void {
+  showEditor();
   textField().value = "";
   lastAnalysis = null;
   byId("results").replaceChildren();
   byId("export").hidden = true;
+  renderComparisonArea();
   setStatus(t().web.status.cleared);
   textField().focus();
+}
+
+// ---------------------------------------------------------------------------
+// Vorher-Nachher-Vergleich
+// ---------------------------------------------------------------------------
+
+function currentComparison() {
+  return baseline && lastAnalysis
+    ? compareWithBaseline(
+        baseline,
+        lastAnalysis.result,
+        lastAnalysis.scope,
+        lastAnalysis.excluded !== null
+      )
+    : null;
+}
+
+/** Vergleichsbereich: erst nach der ersten Analyse oder mit Ausgangswert sichtbar. */
+function renderComparisonArea(): void {
+  const area = byId("comparison");
+  area.hidden = !baseline && !lastAnalysis;
+  renderComparison(area, baseline, currentComparison(), lastAnalysis !== null, {
+    onSetBaseline: setBaseline,
+    onClearBaseline: clearBaseline,
+  });
+}
+
+function setBaseline(): void {
+  if (!lastAnalysis) return;
+  baseline = createBaseline(
+    lastAnalysis.result,
+    lastAnalysis.scope,
+    lastAnalysis.text,
+    new Date(),
+    lastAnalysis.excluded !== null
+  );
+  setStatus(t().status.baselineSaved);
+  renderComparisonArea();
+}
+
+function clearBaseline(): void {
+  baseline = null;
+  setStatus(t().status.baselineCleared);
+  renderComparisonArea();
+}
+
+// ---------------------------------------------------------------------------
+// Leseansicht mit langen Sätzen
+// ---------------------------------------------------------------------------
+
+/** Wortgrenze aus dem Eingabefeld; null bei ungültiger Eingabe. */
+function highlightMinWords(): number | null {
+  const value = Number(byId<HTMLInputElement>("highlight-min-words").value);
+  if (!Number.isInteger(value) || value < MIN_WORDS_LIMITS.min || value > MIN_WORDS_LIMITS.max)
+    return null;
+  return value;
+}
+
+function showEditor(): void {
+  const view = byId("reading-view");
+  if (view.hidden) return;
+  view.hidden = true;
+  view.replaceChildren();
+  textField().hidden = false;
+  byId("show-long").hidden = false;
+  byId("edit-text").hidden = true;
+}
+
+/** Zeigt den Text als Leseansicht; lange Sätze als <mark> (Text nur über textContent). */
+function showLongSentences(): void {
+  const field = textField();
+  if (field.value.trim() === "") {
+    setStatus(t().web.status.emptyText, "error");
+    field.focus();
+    return;
+  }
+  const minWords = highlightMinWords();
+  if (minWords === null) {
+    setStatus(t().status.invalidMinWords(MIN_WORDS_LIMITS.min, MIN_WORDS_LIMITS.max), "error");
+    return;
+  }
+  const { segments, longSentences } = readingView(
+    field.value,
+    minWords,
+    getProfile(selectedLanguage()).text,
+    byId<HTMLInputElement>("exclude-headings").checked
+  );
+  const view = byId("reading-view");
+  view.replaceChildren(
+    ...segments.map((segment) => {
+      if (!segment.long) return document.createTextNode(segment.text);
+      const mark = document.createElement("mark");
+      mark.textContent = segment.text;
+      return mark;
+    })
+  );
+  // Gleiche Höhe wie das Textfeld, damit die Seite nicht springt
+  view.style.height = `${field.offsetHeight}px`;
+  field.hidden = true;
+  view.hidden = false;
+  byId("show-long").hidden = true;
+  byId("edit-text").hidden = false;
+  view.querySelector("mark")?.scrollIntoView({ block: "nearest" });
+  setStatus(t().web.status.readingView(longSentences, minWords));
 }
 
 /** Fügt Text an der Markierung ein; über execCommand, damit Rückgängig (Strg+Z) funktioniert. */
@@ -234,7 +354,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 async function exportResults(format: "markdown" | "text"): Promise<void> {
   if (!lastAnalysis) return;
-  const input: ExportInput = { ...lastAnalysis, comparison: null };
+  const input: ExportInput = { ...lastAnalysis, comparison: currentComparison() };
   const output = format === "markdown" ? exportMarkdown(input) : exportText(input);
 
   const fallback = byId("export-fallback");
@@ -253,6 +373,8 @@ async function exportResults(format: "markdown" | "text"): Promise<void> {
 
 /** Startet die Seite: Sprache aus dem lang-Attribut, Bedienelemente verbinden. */
 export function startChecker(): void {
+  lastAnalysis = null;
+  baseline = null;
   setSurface("web");
   setUiLanguage(uiLanguageFromTag(document.documentElement.lang) ?? "en");
 
@@ -263,6 +385,12 @@ export function startChecker(): void {
   byId("export-markdown").addEventListener("click", () => void exportResults("markdown"));
   byId("export-text").addEventListener("click", () => void exportResults("text"));
   textField().addEventListener("paste", handlePaste);
+  byId<HTMLInputElement>("highlight-min-words").value = String(DEFAULT_LONG_SENTENCE_WORDS);
+  byId("show-long").addEventListener("click", showLongSentences);
+  byId("edit-text").addEventListener("click", () => {
+    showEditor();
+    textField().focus();
+  });
   // Strg+Enter im Textfeld analysiert
   textField().addEventListener("keydown", (event) => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
