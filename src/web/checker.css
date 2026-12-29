@@ -400,17 +400,48 @@ main.wide {
   background: var(--bg);
 }
 
-/* Leseansicht: Text wie im Textfeld, lange Sätze gelb */
+/* Leseansicht: Überschriften und Listen formatiert, lange Sätze gelb; nur zum Lesen */
 .reading-view {
   min-height: 12rem;
   overflow: auto;
-  padding: 0.6rem 0.75rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
+  padding: 0.25rem 1rem;
+  line-height: 1.55;
   overflow-wrap: anywhere;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--panel);
+}
+
+.reading-view p {
+  margin: 0.6rem 0;
+}
+
+.reading-view ul,
+.reading-view ol {
+  margin: 0.4rem 0;
+  padding-left: 1.6rem;
+}
+
+.reading-view li {
+  margin: 0.2rem 0;
+}
+
+.reading-view .rv-heading {
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 1.1rem 0 0.4rem;
+}
+
+.reading-view .rv-h1 {
+  font-size: 1.45rem;
+}
+
+.reading-view .rv-h2 {
+  font-size: 1.2rem;
+}
+
+.reading-view .rv-h3 {
+  font-size: 1.05rem;
 }
 
 .reading-view mark {

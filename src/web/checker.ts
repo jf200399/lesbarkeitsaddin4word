@@ -29,7 +29,7 @@ import type { ExcludedParagraphs } from "../taskpane/paragraphs";
 import { DEFAULT_LONG_SENTENCE_WORDS } from "../taskpane/highlight";
 import { renderComparison, renderResults } from "../taskpane/render";
 import { pastedText } from "./paste";
-import { readingView } from "./reading";
+import { type ReadingBlock, readingView } from "./reading";
 import { type TextRange, findSentence, findWord, textToAnalyze } from "./selection";
 import { parseLines, prepareText } from "./structure";
 
@@ -250,8 +250,51 @@ function showEditor(): void {
   byId("edit-text").hidden = true;
 }
 
-/** Zeigt den Text als Leseansicht; lange Sätze als <mark> (Text nur über textContent). */
-function showLongSentences(): void {
+/** Baut die Elemente eines Blocks; Text nur über textContent, lange Sätze als <mark>. */
+function blockElement(block: ReadingBlock): HTMLElement {
+  const element = document.createElement(
+    block.kind === "bullet" || block.kind === "numbered" ? "li" : "p"
+  );
+  if (block.kind === "heading") element.className = `rv-heading rv-h${Math.min(block.level, 3)}`;
+  for (const segment of block.segments) {
+    if (!segment.long) {
+      element.append(document.createTextNode(segment.text));
+      continue;
+    }
+    const mark = document.createElement("mark");
+    mark.textContent = segment.text;
+    element.append(mark);
+  }
+  return element;
+}
+
+/** Elemente der Leseansicht; aufeinanderfolgende Listenpunkte derselben Art in einer Liste. */
+function readingElements(blocks: ReadingBlock[]): HTMLElement[] {
+  const elements: HTMLElement[] = [];
+  let list: HTMLElement | null = null;
+  let listKind: ReadingBlock["kind"] | null = null;
+  for (const block of blocks) {
+    if (block.kind === "bullet" || block.kind === "numbered") {
+      if (!list || listKind !== block.kind) {
+        list = document.createElement(block.kind === "bullet" ? "ul" : "ol");
+        listKind = block.kind;
+        elements.push(list);
+      }
+      list.append(blockElement(block));
+    } else {
+      list = null;
+      listKind = null;
+      elements.push(blockElement(block));
+    }
+  }
+  return elements;
+}
+
+/**
+ * Zeigt den Text als Leseansicht: Überschriften und Listen formatiert, lange Sätze gelb.
+ * `pastedMessage`: Meldung zum Einfügen, wenn die Ansicht nach dem Einfügen erscheint.
+ */
+function showReadingView(pastedMessage?: string): void {
   const field = textField();
   if (field.value.trim() === "") {
     setStatus(t().web.status.emptyText, "error");
@@ -263,29 +306,23 @@ function showLongSentences(): void {
     setStatus(t().status.invalidMinWords(MIN_WORDS_LIMITS.min, MIN_WORDS_LIMITS.max), "error");
     return;
   }
-  const { segments, longSentences } = readingView(
+  const { blocks, longSentences } = readingView(
     field.value,
     minWords,
     getProfile(selectedLanguage()).text,
     byId<HTMLInputElement>("exclude-headings").checked
   );
   const view = byId("reading-view");
-  view.replaceChildren(
-    ...segments.map((segment) => {
-      if (!segment.long) return document.createTextNode(segment.text);
-      const mark = document.createElement("mark");
-      mark.textContent = segment.text;
-      return mark;
-    })
-  );
+  view.replaceChildren(...readingElements(blocks));
   // Gleiche Höhe wie das Textfeld, damit die Seite nicht springt
   view.style.height = `${field.offsetHeight}px`;
   field.hidden = true;
   view.hidden = false;
   byId("show-long").hidden = true;
   byId("edit-text").hidden = false;
-  view.querySelector("mark")?.scrollIntoView({ block: "nearest" });
-  setStatus(t().web.status.readingView(longSentences, minWords));
+  view.scrollTop = 0;
+  const message = t().web.status.readingView(longSentences, minWords);
+  setStatus(pastedMessage ? `${pastedMessage} ${message}` : message);
 }
 
 /** Fügt Text an der Markierung ein; über execCommand, damit Rückgängig (Strg+Z) funktioniert. */
@@ -317,14 +354,20 @@ function handlePaste(event: ClipboardEvent): void {
   }
   if (text === null) return;
   event.preventDefault();
-  insertText(textField(), text);
+  // Überschriften und Listenpunkte brauchen eine eigene Zeile
+  const field = textField();
+  const before = field.value.slice(0, field.selectionStart);
+  const after = field.value.slice(field.selectionEnd);
+  const lead = before === "" || /\n$/.test(before) ? "" : "\n";
+  const trail = after === "" || /^\r?\n/.test(after) ? "" : "\n";
+  insertText(field, lead + text + trail);
   const lines = parseLines(text);
-  setStatus(
-    t().web.status.pasted(
-      lines.filter((line) => line.kind === "heading").length,
-      lines.filter((line) => line.kind === "list").length
-    )
+  const message = t().web.status.pasted(
+    lines.filter((line) => line.kind === "heading").length,
+    lines.filter((line) => line.kind === "list").length
   );
+  // Formatiert anzeigen; bearbeitet wird nach „Zurück zum Bearbeiten“ im Textfeld
+  showReadingView(message);
 }
 
 /** Kopiert über die Clipboard-API, sonst über execCommand; false, wenn beides scheitert. */
@@ -386,7 +429,7 @@ export function startChecker(): void {
   byId("export-text").addEventListener("click", () => void exportResults("text"));
   textField().addEventListener("paste", handlePaste);
   byId<HTMLInputElement>("highlight-min-words").value = String(DEFAULT_LONG_SENTENCE_WORDS);
-  byId("show-long").addEventListener("click", showLongSentences);
+  byId("show-long").addEventListener("click", () => showReadingView());
   byId("edit-text").addEventListener("click", () => {
     showEditor();
     textField().focus();

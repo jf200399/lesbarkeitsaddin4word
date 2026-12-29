@@ -62,13 +62,31 @@ describe("Webseite: Überschriften und Listen im Textfeld", () => {
     ]);
   });
 
+  it("nummerierte Listen: fortlaufend, jede Liste beginnt bei 1", () => {
+    const ordered = (text: string) => ({ kind: "list" as const, ordered: true, text });
+    expect(
+      formatLines([
+        ordered("A"),
+        ordered("B"),
+        { kind: "normal", text: "Text." },
+        ordered("C"),
+        { kind: "list", text: "D" },
+      ])
+    ).toBe("1. A\n2. B\nText.\n1. C\n- D");
+    expect(parseLines("3. Drei\n- Punkt")).toEqual([
+      ordered("Drei"),
+      { kind: "list", text: "Punkt" },
+    ]);
+  });
+
   it("formatLines ist das Gegenstück zu parseLines", () => {
     const lines = [
-      { kind: "heading" as const, text: "Titel" },
+      { kind: "heading" as const, level: 1, text: "Titel" },
+      { kind: "heading" as const, level: 3, text: "Unter" },
       { kind: "normal" as const, text: "Text." },
       { kind: "list" as const, text: "Punkt" },
     ];
-    expect(formatLines(lines)).toBe("# Titel\nText.\n- Punkt");
+    expect(formatLines(lines)).toBe("# Titel\n### Unter\nText.\n- Punkt");
     expect(parseLines(formatLines(lines))).toEqual(lines);
   });
 });

@@ -134,8 +134,19 @@ describe("Seite zum Prüfen im Browser", () => {
     field().setSelectionRange(8, 8);
     field().dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(field().value).toBe("Vorher. # Kopf\nEin Satz.\n- Punkt");
-    expect($("status").textContent).toBe(messagesFor("de").web.status.pasted(1, 1));
+    expect(field().value).toBe("Vorher. \n# Kopf\nEin Satz.\n- Punkt");
+    const w = messagesFor("de").web.status;
+    expect($("status").textContent).toBe(`${w.pasted(1, 1)} ${w.readingView(0, 25)}`);
+    // Nach dem Einfügen formatiert anzeigen: Überschrift, Absatz, Liste
+    const view = $("reading-view");
+    expect(view.hidden).toBe(false);
+    expect(field().hidden).toBe(true);
+    expect([...view.children].map((e) => [e.tagName, e.className, e.textContent])).toEqual([
+      ["P", "", "Vorher."],
+      ["P", "rv-heading rv-h1", "Kopf"],
+      ["P", "", "Ein Satz."],
+      ["UL", "", "Punkt"],
+    ]);
   });
 
   it("lässt reinen Text vom Browser einfügen", () => {
@@ -181,7 +192,7 @@ describe("Seite zum Prüfen im Browser", () => {
     const view = $("reading-view");
     expect(view.hidden).toBe(false);
     expect(field().hidden).toBe(true);
-    expect(view.textContent).toBe(field().value);
+    expect(view.querySelector(".rv-heading")!.textContent).toBe("Kopf");
     const marks = [...view.querySelectorAll("mark")].map((m) => m.textContent);
     expect(marks).toHaveLength(1);
     expect(marks[0]).toMatch(/^Die Arbeitsgruppe .* abgeleitet\.$/);

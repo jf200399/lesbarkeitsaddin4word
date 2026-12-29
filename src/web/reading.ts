@@ -1,9 +1,7 @@
 /*
- * Leseansicht der Webseite: der Text des Textfelds in Abschnitte zerlegt, lange Sätze markiert
- * (Gegenstück zur Satz-Hervorhebung im Add-in, highlight.ts). Rein, ohne DOM – testbar in Node.
- *
- * Die Abschnitte ergeben zusammen genau den Text des Textfelds (mit „# “, „- “ und Zeilenumbrüchen),
- * damit die Leseansicht dem Textfeld Zeichen für Zeichen entspricht.
+ * Leseansicht der Webseite: der Text des Textfelds formatiert (Überschriften, Listen) und mit
+ * markierten langen Sätzen (Gegenstück zur Satz-Hervorhebung im Add-in, highlight.ts).
+ * Nur zum Lesen; bearbeitet wird im Textfeld. Rein, ohne DOM – testbar in Node.
  */
 
 import type { TextRules } from "../analysis/languages/types";
@@ -17,24 +15,42 @@ export interface ReadingSegment {
   long: boolean;
 }
 
-export interface ReadingView {
+export type ReadingBlockKind = "heading" | "bullet" | "numbered" | "paragraph";
+
+export interface ReadingBlock {
+  kind: ReadingBlockKind;
+  /** Ebene der Überschrift (Zahl der „#“, 1–6); sonst 0. */
+  level: number;
+  /** Text der Zeile ohne Zeichen am Anfang, in Abschnitte zerlegt. */
   segments: ReadingSegment[];
+}
+
+export interface ReadingView {
+  /** Nichtleere Zeilen des Textfelds in ihrer Reihenfolge. */
+  blocks: ReadingBlock[];
   /** Zahl der markierten Sätze. */
   longSentences: number;
 }
 
-/** Hängt Text an; benachbarte Abschnitte derselben Art werden zusammengelegt. */
+/** Hängt Text an; benachbarte normale Abschnitte werden zusammengelegt. */
 function push(segments: ReadingSegment[], text: string, long: boolean): void {
   if (text === "") return;
   const last = segments[segments.length - 1];
-  if (last && last.long === long && !long) last.text += text;
+  if (last && !last.long && !long) last.text += text;
   else segments.push({ text, long });
 }
 
+/** Art des Blocks aus der Zeilenart und den Zeichen am Anfang der Zeile. */
+function blockKind(kind: string, prefix: string): { kind: ReadingBlockKind; level: number } {
+  if (kind === "heading") return { kind: "heading", level: (/#+/.exec(prefix)?.[0] ?? "#").length };
+  if (kind === "list") return { kind: /\d|\w\)/.test(prefix) ? "numbered" : "bullet", level: 0 };
+  return { kind: "paragraph", level: 0 };
+}
+
 /**
- * Zerlegt den Text und markiert alle Sätze mit mindestens `minWords` Wörtern.
+ * Zerlegt den Text in Blöcke und markiert alle Sätze mit mindestens `minWords` Wörtern.
  * Mit `excludeHeadingsAndLists` bleiben Überschriften und Listenpunkte unmarkiert
- * (wie die Hervorhebung im Add-in bei aktiver Option).
+ * (wie die Hervorhebung im Add-in bei aktiver Option). Leere Zeilen entfallen.
  */
 export function readingView(
   value: string,
@@ -42,38 +58,35 @@ export function readingView(
   rules: TextRules,
   excludeHeadingsAndLists: boolean
 ): ReadingView {
-  const segments: ReadingSegment[] = [];
+  const blocks: ReadingBlock[] = [];
   let longSentences = 0;
 
-  // Zeilen samt Trennzeichen, damit nichts verloren geht
-  for (const part of value.split(/(\r\n|[\r\n\v\f\u2028\u2029])/)) {
-    if (part === "") continue;
-    if (/^(?:\r\n|[\r\n\v\f\u2028\u2029])$/.test(part)) {
-      push(segments, part, false);
-      continue;
-    }
+  for (const raw of value.split(/\r\n|[\r\n\v\f\u2028\u2029]/)) {
+    const line = parseLines(raw)[0];
+    const text = line.text.trim();
+    if (text === "") continue;
     // parseLines entfernt nur am Anfang Zeichen – der Rest ist ein Ende der Zeile
-    const line = parseLines(part)[0];
-    const prefix = part.slice(0, part.length - line.text.length);
-    push(segments, prefix, false);
+    const prefix = raw.slice(0, raw.length - line.text.length);
+    const segments: ReadingSegment[] = [];
+    blocks.push({ ...blockKind(line.kind, prefix), segments });
+
     if (excludeHeadingsAndLists && line.kind !== "normal") {
-      push(segments, line.text, false);
+      push(segments, text, false);
       continue;
     }
-
     let cursor = 0;
-    for (const sentence of tokenize(line.text, {}, rules)) {
-      const found = findSentence(line.text.slice(cursor), sentence.text);
+    for (const sentence of tokenize(text, {}, rules)) {
+      const found = findSentence(text.slice(cursor), sentence.text);
       if (!found) continue;
       const start = cursor + found.start;
       const end = cursor + found.end;
       const long = sentence.words.length >= minWords;
-      push(segments, line.text.slice(cursor, start), false);
-      push(segments, line.text.slice(start, end), long);
+      push(segments, text.slice(cursor, start), false);
+      push(segments, text.slice(start, end), long);
       if (long) longSentences++;
       cursor = end;
     }
-    push(segments, line.text.slice(cursor), false);
+    push(segments, text.slice(cursor), false);
   }
-  return { segments, longSentences };
+  return { blocks, longSentences };
 }

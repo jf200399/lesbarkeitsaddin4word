@@ -287,10 +287,10 @@ export const en: Messages = {
       excludeHeadings: "Exclude headings and lists",
       highlightBefore: "Sentences with",
       highlightAfter: "words or more",
-      showLong: "Show long sentences",
+      showLong: "Reading view",
       editText: "Back to editing",
       highlightHint:
-        "Shows the text in a reading view and marks all sentences of at least this length in yellow, without headings and lists if that option is on. Go back to editing to change the text.",
+        "The reading view shows the text with headings and lists and marks all sentences of at least this length in yellow (not in headings and lists if that option is on). It also appears after pasting from Word, Google Docs or web pages. The text can only be edited in the text field.",
       scopeLegend: "Analyze",
       scopeAll: "Entire text",
       scopeSelection: "Only the selection in the text field",
@@ -334,7 +334,7 @@ export const en: Messages = {
     status: {
       emptyText: "Please paste a text into the text field first.",
       pasted: (headings: number, listItems: number) =>
-        `Pasted with ${plural(headings, "heading", "headings")} (#) and ${plural(listItems, "list item", "list items")} (-).`,
+        `Pasted with ${plural(headings, "heading", "headings")} and ${plural(listItems, "list item", "list items")}.`,
       cleared: "Text and results cleared. A saved baseline is kept.",
       readingView: (count: number, minWords: number) =>
         count === 0

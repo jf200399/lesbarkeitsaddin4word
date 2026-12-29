@@ -25,7 +25,7 @@ function de({ root, languageTable, obsidianHref, checkerHref }: StartParts): str
 <p>Das Add-in liest den Text und ändert ihn nicht. Nur auf ausdrücklichen Klick markiert es lange Sätze gelb (lässt sich mit „Hervorhebungen entfernen“ wieder aufheben) und wählt Fundstellen im Dokument aus. Die gewählte Sprache und ein gemerkter Ausgangswert werden in den Dokumenteinstellungen gespeichert.</p></div>
 
 <h2 id="im-browser">Ohne Installation: im Browser prüfen</h2>
-<p>Wer nur schnell einen Text prüfen will, braucht Word nicht: Auf einer eigenen Seite fügen Sie den Text ein und bekommen dieselbe Analyse wie im Add-in. Auch dort läuft alles im Browser, der Text wird nicht gesendet. Überschriften und Listen aus Word, Google Docs, Obsidian und Webseiten übernimmt die Seite beim Einfügen; auf Wunsch bleiben sie bei der Analyse außen vor. Lange Sätze lassen sich gelb markieren, und ein Vorher-Nachher-Vergleich zeigt, was eine Überarbeitung an den Werten ändert.</p>
+<p>Wer nur schnell einen Text prüfen will, braucht Word nicht: Auf einer eigenen Seite fügen Sie den Text ein und bekommen dieselbe Analyse wie im Add-in. Auch dort läuft alles im Browser, der Text wird nicht gesendet. Überschriften und Listen aus Word, Google Docs, Obsidian und Webseiten übernimmt die Seite beim Einfügen; auf Wunsch bleiben sie bei der Analyse außen vor. Eine Leseansicht zeigt den Text mit Überschriften und Listen und markiert lange Sätze gelb, und ein Vorher-Nachher-Vergleich zeigt, was eine Überarbeitung an den Werten ändert.</p>
 <div class="download"><a class="button" href="${checkerHref}">Lesbarkeit im Browser prüfen</a></div>
 
 <h2 id="screenshots">So sieht es aus</h2>
@@ -158,7 +158,7 @@ function en({ root, languageTable, obsidianHref, checkerHref }: StartParts): str
 <p>The add-in reads the text and does not change it. Only when you explicitly click for it does it highlight long sentences in yellow (removable with “Remove highlights”) and select passages in the document. The chosen language and a saved baseline are stored in the document settings.</p></div>
 
 <h2 id="in-the-browser">No installation: check in the browser</h2>
-<p>If you just want to check a text quickly, you do not need Word: on a separate page you paste the text and get the same analysis as in the add-in. There too, everything runs in your browser and the text is not sent anywhere. Headings and lists from Word, Google Docs, Obsidian and web pages are kept when you paste; optionally they are left out of the analysis. Long sentences can be highlighted in yellow, and a before/after comparison shows how a revision changes the figures.</p>
+<p>If you just want to check a text quickly, you do not need Word: on a separate page you paste the text and get the same analysis as in the add-in. There too, everything runs in your browser and the text is not sent anywhere. Headings and lists from Word, Google Docs, Obsidian and web pages are kept when you paste; optionally they are left out of the analysis. A reading view shows the text with headings and lists and highlights long sentences in yellow, and a before/after comparison shows how a revision changes the figures.</p>
 <div class="download"><a class="button" href="${checkerHref}">Check readability in the browser</a></div>
 
 <h2 id="screenshots">What it looks like</h2>

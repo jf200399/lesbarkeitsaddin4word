@@ -35,14 +35,14 @@ describe("Einfügen: Word (Windows, echte Probe)", () => {
     expect(pastedText(sample("word-windows.html"), new DOMParser())).toBe(
       [
         "# Ein Titel für den Test",
-        "# Ein Untertitel",
+        "## Ein Untertitel",
         "# Erste Überschrift",
         "Das ist ein normaler Absatz mit fettem und kursivem Text. Er hat zwei Sätze.",
-        "# Zweite Überschrift",
+        "## Zweite Überschrift",
         "- Erster Punkt der Aufzählung",
         "- Zweiter Punkt der Aufzählung",
-        "- Erster nummerierter Punkt",
-        "- Zweiter nummerierter Punkt",
+        "1. Erster nummerierter Punkt",
+        "2. Zweiter nummerierter Punkt",
         "Noch ein normaler Absatz am Ende.",
       ].join("\n")
     );
@@ -64,6 +64,18 @@ describe("Einfügen: Webseite (Edge, echte Probe)", () => {
       ["normal", "Zeile nach br."],
       ["normal", "Letzter Absatz."],
     ]);
+  });
+
+  it("behält die Nummerierung von ol, auch mit p im li", () => {
+    expect(pastedText(sample("webseite-edge.html"), new DOMParser())).toContain(
+      "- Erster Punkt\n- Zweiter Punkt mit fett\n1. Nummer eins\n2. Nummer zwei"
+    );
+    expect(
+      pastedText(
+        "<ol><li><p>Eins</p></li><li><p>Zwei</p><ul><li>Unter</li></ul></li></ol>",
+        new DOMParser()
+      )
+    ).toBe("1. Eins\n2. Zwei\n- Unter");
   });
 
   it("so wie der Browser beim Einfügen liefert: mit meta und StartFragment", () => {

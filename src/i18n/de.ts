@@ -303,10 +303,10 @@ export const de = {
       excludeHeadings: "Überschriften und Listen ausschließen",
       highlightBefore: "Sätze ab",
       highlightAfter: "Wörtern",
-      showLong: "Lange Sätze zeigen",
+      showLong: "Leseansicht",
       editText: "Zurück zum Bearbeiten",
       highlightHint:
-        "Zeigt den Text in einer Leseansicht und markiert alle Sätze ab dieser Länge gelb, bei aktiver Option ohne Überschriften und Listen. Zum Ändern des Textes zurück zum Bearbeiten.",
+        "Die Leseansicht zeigt den Text mit Überschriften und Listen und markiert alle Sätze ab dieser Länge gelb (bei aktiver Option nicht in Überschriften und Listen). Sie erscheint auch nach dem Einfügen aus Word, Google Docs oder Webseiten. Bearbeiten lässt sich der Text nur im Textfeld.",
       scopeLegend: "Analysieren",
       scopeAll: "Gesamter Text",
       scopeSelection: "Nur Markierung im Textfeld",
@@ -349,7 +349,7 @@ export const de = {
     status: {
       emptyText: "Bitte zuerst einen Text in das Textfeld einfügen.",
       pasted: (headings: number, listItems: number) =>
-        `Eingefügt mit ${plural(headings, "Überschrift", "Überschriften")} (#) und ${plural(listItems, "Listenpunkt", "Listenpunkten")} (-).`,
+        `Eingefügt mit ${plural(headings, "Überschrift", "Überschriften")} und ${plural(listItems, "Listenpunkt", "Listenpunkten")}.`,
       cleared: "Text und Ergebnis gelöscht. Ein gemerkter Ausgangswert bleibt erhalten.",
       readingView: (count: number, minWords: number) =>
         count === 0

@@ -64,14 +64,24 @@ function styleOf(element: Element): string {
   return (element.getAttribute("style") ?? "").replace(/\s+/g, "").toLowerCase();
 }
 
-function isHeadingElement(element: Element): boolean {
-  if (/^H[1-6]$/.test(element.tagName)) return true;
-  if (element.getAttribute("role") === "heading") return true;
+/** Ebene einer Überschrift (1–6); 0, wenn das Element keine Überschrift ist. */
+function headingLevel(element: Element): number {
+  const tag = /^H([1-6])$/.exec(element.tagName);
+  if (tag) return Number(tag[1]);
+  if (element.getAttribute("role") === "heading") {
+    const level = Number(element.getAttribute("aria-level"));
+    return level >= 1 && level <= 6 ? level : 2;
+  }
   const className = element.getAttribute("class") ?? "";
-  return (
-    /\bMso(?:Title|Subtitle|Heading\d?)\b/i.test(className) ||
-    /\b(?:title|subtitle)\b/.test(className)
-  );
+  const mso = /\bMso(Title|Subtitle|Heading(\d)?)\b/i.exec(className);
+  if (mso) {
+    if (/^title$/i.test(mso[1])) return 1;
+    if (/^subtitle$/i.test(mso[1])) return 2;
+    return Math.min(Number(mso[2] ?? 1), 6);
+  }
+  if (/\btitle\b/.test(className)) return 1;
+  if (/\bsubtitle\b/.test(className)) return 2;
+  return 0;
 }
 
 function isListElement(element: Element): boolean {
@@ -80,23 +90,47 @@ function isListElement(element: Element): boolean {
   return /mso-list:l\d/.test(styleOf(element));
 }
 
+interface BlockType {
+  kind: LineKind;
+  /** Ebene der Überschrift; 0 bei anderen Absätzen. */
+  level: number;
+  /** Nummerierter Listenpunkt (in <ol>, Word-Klasse MsoListNumber oder Nummer von Word). */
+  ordered: boolean;
+}
+
+function isNumbered(element: Element, insideOrderedList: boolean): boolean {
+  if (element.tagName === "LI") return element.parentElement?.tagName === "OL";
+  if (element.hasAttribute("data-numbered")) return true;
+  return insideOrderedList || /\bMsoListNumber/i.test(element.getAttribute("class") ?? "");
+}
+
 /** Art eines Absatzes; innere Absätze erben (li > p bleibt Listenpunkt). */
-function blockKind(element: Element, inherited: LineKind): LineKind {
-  if (inherited === "heading" || isHeadingElement(element)) return "heading";
-  if (inherited === "list" || isListElement(element)) return "list";
-  return "normal";
+function blockType(element: Element, inherited: BlockType): BlockType {
+  if (inherited.kind === "heading") return inherited;
+  const level = headingLevel(element);
+  if (level > 0) return { kind: "heading", level, ordered: false };
+  if (inherited.kind === "list" || isListElement(element)) {
+    return { kind: "list", level: 0, ordered: isNumbered(element, inherited.ordered) };
+  }
+  return { kind: "normal", level: 0, ordered: false };
 }
 
 /** Liest HTML und liefert die Absätze mit ihrer Art (ohne leere Absätze). */
 export function htmlToLines(html: string, parser: DOMParser): StructuredLine[] {
   const doc = parser.parseFromString(html, "text/html");
-  // Aufzählungszeichen und Nummern, die Word als Text vor den Listenpunkt setzt
+  // Aufzählungszeichen und Nummern, die Word als Text vor den Listenpunkt setzt; eine Nummer
+  // („1.“, „a)“, „iv.“) kennzeichnet den Absatz als nummerierten Listenpunkt
   for (const element of Array.from(doc.querySelectorAll("[style]"))) {
-    if (styleOf(element).includes("mso-list:ignore")) element.remove();
+    if (!styleOf(element).includes("mso-list:ignore")) continue;
+    if (/^\s*(?:\d+|[a-zA-Z]{1,4})[.)]/.test(element.textContent ?? "")) {
+      element.closest("p, li, h1, h2, h3, h4, h5, h6")?.setAttribute("data-numbered", "");
+    }
+    element.remove();
   }
 
   const lines: StructuredLine[] = [];
-  let kind: LineKind = "normal";
+  const NORMAL: BlockType = { kind: "normal", level: 0, ordered: false };
+  let current: BlockType = NORMAL;
   let parts: string[] = [];
 
   const flush = () => {
@@ -104,11 +138,19 @@ export function htmlToLines(html: string, parser: DOMParser): StructuredLine[] {
       .join("")
       .replace(/[ \t\r\n\f]+/g, " ")
       .trim();
-    if (text !== "") lines.push({ kind, text });
+    if (text !== "") {
+      lines.push(
+        current.kind === "heading"
+          ? { kind: "heading", level: current.level, text }
+          : current.kind === "list" && current.ordered
+            ? { kind: "list", ordered: true, text }
+            : { kind: current.kind, text }
+      );
+    }
     parts = [];
   };
 
-  const walk = (node: Node, inherited: LineKind): void => {
+  const walk = (node: Node, inherited: BlockType): void => {
     if (node.nodeType === 3) {
       parts.push(node.nodeValue ?? "");
       return;
@@ -125,15 +167,15 @@ export function htmlToLines(html: string, parser: DOMParser): StructuredLine[] {
       return;
     }
     flush();
-    const own = blockKind(element, inherited);
-    const outer = kind;
-    kind = own;
+    const own = blockType(element, inherited);
+    const outer = current;
+    current = own;
     for (const child of Array.from(element.childNodes)) walk(child, own);
     flush();
-    kind = outer;
+    current = outer;
   };
 
-  if (doc.body) walk(doc.body, "normal");
+  if (doc.body) walk(doc.body, NORMAL);
   flush();
   return lines;
 }
