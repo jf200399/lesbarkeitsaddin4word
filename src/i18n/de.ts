@@ -275,6 +275,66 @@ export const de = {
       "Die Indizes messen nur Satz- und Wortlänge. Sie zeigen, wo Sätze oder Wörter auffällig lang sind – " +
       "ein besserer Wert bedeutet nicht automatisch einen besseren Text.",
   },
+  /**
+   * Seite „Lesbarkeit im Browser prüfen“ (pruefen.html, en/check.html). `page` setzt der
+   * Seitengenerator ein (src/site/checker.ts); `overrides` ersetzen auf dieser Seite Texte,
+   * die im Add-in vom Dokument sprechen (t() nach setSurface("web")).
+   */
+  web: {
+    page: {
+      title: "Lesbarkeit im Browser prüfen",
+      subtitle: "Text einfügen, Sprache wählen, analysieren",
+      description:
+        "Lesbarkeit eines Textes direkt im Browser prüfen, mit offengelegten Formeln. Der Text verlässt das Gerät nicht.",
+      intro:
+        "Fügen Sie einen Text ein und klicken Sie auf „Analysieren“. Sie sehen dieselben Kennzahlen wie im Word-Add-in: Indizes mit Ampel, Rohwerte, Formeln, Ursachen und Stil-Hinweise.",
+      local:
+        "Alles läuft lokal im Browser. Der Text wird nicht gesendet und nicht gespeichert; nach dem Schließen der Seite ist er weg. Im Browser gespeichert wird nur die gewählte Sprache des Textes. Die Seite verbietet sich selbst jede Verbindung nach außen (Content-Security-Policy im Quelltext der Seite).",
+      experiment:
+        "Ein Experiment: Diese Seite ist ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft. Einsatz auf eigene Gefahr.",
+      noscript:
+        "Für diese Seite muss JavaScript eingeschaltet sein. Die Analyse läuft dann vollständig im Browser.",
+      textLabel: "Text",
+      placeholder: "Text hier einfügen …",
+      textHint:
+        "Jede neue Zeile gilt als neuer Absatz, Überschriften und Listenpunkte also als eigene Sätze.",
+      scopeLegend: "Analysieren",
+      scopeAll: "Gesamter Text",
+      scopeSelection: "Nur Markierung im Textfeld",
+      analysisLanguage: "Sprache des Textes",
+      analyze: "Analysieren",
+      clear: "Text löschen",
+      exportHeading: "Ergebnis exportieren",
+      exportMarkdown: "Als Markdown kopieren",
+      exportText: "Als Text kopieren",
+      exportHint: "Kopiert die letzte Analyse in die Zwischenablage.",
+      exportFallback:
+        "Die Zwischenablage ist hier nicht erreichbar. Bitte den Text markieren (Strg+A) und kopieren (Strg+C):",
+      disclaimer:
+        "Die Indizes messen nur Satz- und Wortlänge. Sie zeigen, wo Sätze oder Wörter auffällig lang sind – ein besserer Wert bedeutet nicht automatisch einen besseren Text.",
+      addinLink: "Dieselbe Analyse gibt es als Add-in für Word und als Plugin für Obsidian.",
+    },
+    overrides: {
+      scope: { document: "gesamter Text" },
+      results: {
+        causesHint: "Ein Klick markiert die Stelle im Textfeld (erster Treffer).",
+        markSentence: "Satz im Textfeld markieren",
+        markWord: "Wort im Textfeld markieren",
+      },
+      style: {
+        clickHint: "Ein Klick auf einen Eintrag markiert die Stelle im Textfeld.",
+      },
+      status: {
+        fellBack: "Im Textfeld war nichts markiert – analysiert wurde der gesamte Text.",
+        notFound:
+          "Die Stelle wurde im Textfeld nicht gefunden – vielleicht wurde der Text inzwischen geändert. Bitte erneut analysieren.",
+      },
+    },
+    status: {
+      emptyText: "Bitte zuerst einen Text in das Textfeld einfügen.",
+      cleared: "Text und Ergebnis gelöscht.",
+    },
+  },
 };
 
 export type Messages = typeof de;

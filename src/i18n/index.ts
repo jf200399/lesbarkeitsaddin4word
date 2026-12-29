@@ -27,6 +27,40 @@ const MESSAGES: Record<UiLanguage, Messages> = { de, en };
 
 let current: UiLanguage = "de";
 
+/**
+ * Wo die Oberfläche läuft: im Word-Add-in („addin“) oder auf der Seite zum Prüfen im
+ * Browser („web“). Auf der Webseite ersetzen die Texte unter web.overrides die Texte,
+ * die vom Dokument sprechen („Stelle im Textfeld“ statt „Stelle im Dokument“).
+ */
+export type UiSurface = "addin" | "web";
+
+let surface: UiSurface = "addin";
+
+/** Texte mit den Ersetzungen für die Webseite. */
+function withWebOverrides(m: Messages): Messages {
+  const o = m.web.overrides;
+  return {
+    ...m,
+    scope: { ...m.scope, ...o.scope },
+    results: { ...m.results, ...o.results },
+    style: { ...m.style, ...o.style },
+    status: { ...m.status, ...o.status },
+  };
+}
+
+const WEB_MESSAGES: Record<UiLanguage, Messages> = {
+  de: withWebOverrides(de),
+  en: withWebOverrides(en),
+};
+
+export function setSurface(value: UiSurface): void {
+  surface = value;
+}
+
+export function getSurface(): UiSurface {
+  return surface;
+}
+
 /** Sprach-Tag wie "de-AT" oder "en-GB" → UI-Sprache; null bei fehlendem Wert. */
 export function uiLanguageFromTag(tag: string | null | undefined): UiLanguage | null {
   if (!tag) return null;
@@ -67,7 +101,7 @@ export function getUiLanguage(): UiLanguage {
 
 /** Texte der aktuellen Oberflächensprache. */
 export function t(): Messages {
-  return MESSAGES[current];
+  return (surface === "web" ? WEB_MESSAGES : MESSAGES)[current];
 }
 
 /** Texte einer bestimmten Sprache (für Tests). */

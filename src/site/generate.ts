@@ -12,7 +12,9 @@ import { AVAILABLE_LANGUAGES } from "../analysis/languages";
 import { readFixtures } from "./fixtures";
 import { readObsidianBundle } from "./obsidian-release";
 import {
+  checkerPath,
   obsidianPath,
+  renderChecker,
   renderIndex,
   renderLanguage,
   renderObsidian,
@@ -47,6 +49,7 @@ function main(): void {
   for (const ui of UI_LANGUAGES) {
     write(outDir, sitePath(ui), renderIndex(ui));
     write(outDir, obsidianPath(ui), renderObsidian(ui, obsidian.release));
+    write(outDir, checkerPath(ui), renderChecker(ui));
     for (const code of AVAILABLE_LANGUAGES) {
       write(outDir, sitePath(ui, code), renderLanguage(code, ui, readFixtures(code)));
     }

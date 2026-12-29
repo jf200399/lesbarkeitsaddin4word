@@ -1,0 +1,397 @@
+/*
+ * Seite „Lesbarkeit im Browser prüfen“: Eingabe und Ergebnisanzeige.
+ * Ergänzt das Grundgerüst der Seiten (src/site/html.ts, Variablen --text, --panel …).
+ * Die Klassen der Ergebnisanzeige stammen aus src/taskpane/render.ts (wie taskpane.css).
+ */
+
+:root {
+  --better: #1a7f37;
+  --worse: #cf222e;
+  --error-bg: #ffebe9;
+  --surface: var(--panel);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --better: #3fb950;
+    --worse: #f85149;
+    --error-bg: #3c1618;
+  }
+}
+
+main.wide {
+  max-width: 80rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.offscreen {
+  position: fixed;
+  left: -9999px;
+  opacity: 0;
+}
+
+/* Zwei Spalten auf breiten Bildschirmen: Text links (bleibt sichtbar), Ergebnis rechts */
+.checker {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 64rem) {
+  .checker {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .checker .input {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+.checker .input label.text-label {
+  display: block;
+  margin-top: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+#text-input {
+  display: block;
+  width: 100%;
+  min-height: 12rem;
+  /* Bedienelemente stehen darüber; das Feld füllt den Rest der Höhe */
+  height: calc(100vh - 16rem);
+  resize: vertical;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#text-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#text-input::selection {
+  background: #ffd33d;
+  color: #1f2328;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  margin: 0.75rem 0;
+}
+
+.controls fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.controls legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 0.2rem;
+}
+
+.controls select {
+  font: inherit;
+  margin-left: 0.4rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.15rem 0.3rem;
+}
+
+.checker button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.checker button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.checker button.primary {
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.checker button.secondary {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.checker .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.checker .hint {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0.3rem 0;
+}
+
+.status {
+  margin: 0.5rem 0;
+  color: var(--muted);
+}
+
+.status.error,
+.checker .notice {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.status.error {
+  background: var(--error-bg);
+}
+
+.checker .notice {
+  background: var(--note);
+  border-left: 4px solid var(--note-border);
+}
+
+.checker .info {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+/* Ergebnis: Überschriften etwas kleiner als auf den Textseiten */
+.results h2 {
+  font-size: 1.15rem;
+  margin: 1.75rem 0 0.5rem;
+}
+
+.results h3 {
+  font-size: 1rem;
+  margin: 1rem 0 0.3rem;
+}
+
+.results .cards {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.results .card {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-left: 6px solid #999;
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+}
+
+.card-name {
+  font-weight: 600;
+}
+
+.preliminary {
+  font-size: 0.8rem;
+  padding: 0 0.4rem;
+  border: 1px dashed var(--muted);
+  border-radius: 8px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: help;
+}
+
+.results .hint-card {
+  border-left-color: var(--border);
+  background: var(--panel);
+}
+
+.card-traffic {
+  font-size: 0.8rem;
+  padding: 0 0.45rem;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.card-traffic.green {
+  background: #107c10;
+  color: #fff;
+}
+
+.card-traffic.yellow {
+  background: #e8b100;
+  color: #000;
+}
+
+.card-traffic.red {
+  background: #c50f1f;
+  color: #fff;
+}
+
+.card-value {
+  grid-row: span 2;
+  font-size: 1.7rem;
+  font-weight: 600;
+  align-self: center;
+}
+
+.card-explanation {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.card-rating-preliminary {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 0.15rem;
+  cursor: help;
+}
+
+.results table.raw td {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.results .details {
+  margin-top: 1rem;
+}
+
+.results .formula {
+  margin: 0.6rem 0;
+}
+
+.formula-name {
+  font-weight: 600;
+}
+
+.results .formula code {
+  display: block;
+  margin: 0.15rem 0;
+  white-space: normal;
+}
+
+.formula-substituted {
+  color: var(--muted);
+}
+
+.formula-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cause-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cause-list li {
+  margin: 0.15rem 0;
+}
+
+.checker .cause {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--panel);
+  text-align: left;
+  color: var(--text);
+}
+
+.checker .cause:hover {
+  border-color: var(--border);
+}
+
+.cause-text {
+  overflow-wrap: anywhere;
+}
+
+.cause-count {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.results .style-indicator {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  margin: 0;
+  padding: 0.4rem 0;
+}
+
+.style-indicator summary {
+  font-weight: normal;
+}
+
+.style-title {
+  font-weight: 600;
+}
+
+.style-value {
+  float: right;
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.style-note {
+  margin: 0.3rem 0;
+  padding: 0.3rem 0.6rem;
+  border-left: 3px solid var(--border);
+  background: var(--panel);
+  font-size: 0.9rem;
+}
+
+.export {
+  margin-top: 1.5rem;
+}
+
+.export textarea {
+  width: 100%;
+  font:
+    0.85rem/1.4 Consolas,
+    Menlo,
+    monospace;
+  color: var(--text);
+  background: var(--bg);
+}

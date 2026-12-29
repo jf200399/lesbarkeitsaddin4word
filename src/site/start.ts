@@ -12,15 +12,21 @@ export interface StartParts {
   languageTable: string;
   /** Link zur Seite des Obsidian-Plugins. */
   obsidianHref: string;
+  /** Link zur Seite zum Prüfen im Browser. */
+  checkerHref: string;
 }
 
-function de({ root, languageTable, obsidianHref }: StartParts): string {
+function de({ root, languageTable, obsidianHref, checkerHref }: StartParts): string {
   return `
 <p>Das Add-in berechnet die Lesbarkeit eines Textes, für das ganze Dokument oder nur für die Markierung. Es zeigt, wo Sätze oder Wörter auffällig lang sind. Jede Kennzahl ist mit Formel und Rohwerten nachvollziehbar.</p>
 <p><strong>Alles läuft lokal.</strong> Der Text verlässt den Rechner nicht: kein Server, keine KI-Dienste, kein Tracking. Von dieser Seite werden nur die Programmdateien des Add-ins geladen.</p>
 <div class="note"><p>Die Indizes messen nur Satz- und Wortlänge. Ein besserer Wert bedeutet nicht automatisch einen besseren Text.</p></div>
 <div class="note"><p><strong>Ein Experiment:</strong> Dieses Add-in ist ein Test, der zeigen soll, was mit KI geht. Die Software wurde nicht von Menschen geprüft. Einsatz auf eigene Gefahr.</p>
 <p>Das Add-in liest den Text und ändert ihn nicht. Nur auf ausdrücklichen Klick markiert es lange Sätze gelb (lässt sich mit „Hervorhebungen entfernen“ wieder aufheben) und wählt Fundstellen im Dokument aus. Die gewählte Sprache und ein gemerkter Ausgangswert werden in den Dokumenteinstellungen gespeichert.</p></div>
+
+<h2 id="im-browser">Ohne Installation: im Browser prüfen</h2>
+<p>Wer nur schnell einen Text prüfen will, braucht Word nicht: Auf einer eigenen Seite fügen Sie den Text ein und bekommen dieselbe Analyse wie im Add-in. Auch dort läuft alles im Browser, der Text wird nicht gesendet.</p>
+<div class="download"><a class="button" href="${checkerHref}">Lesbarkeit im Browser prüfen</a></div>
 
 <h2 id="screenshots">So sieht es aus</h2>
 <figure><img src="${root}screenshots/windows-einfacher-text.png" alt="Word unter Windows mit dem Aufgabenbereich Lesbarkeit: ein markierter Märchentext, Flesch 71,9 (leicht), Wiener Sachtextformel 4,7, LIX 43,5" width="1011" height="880" loading="lazy" />
@@ -143,13 +149,17 @@ ${languageTable}
 `;
 }
 
-function en({ root, languageTable, obsidianHref }: StartParts): string {
+function en({ root, languageTable, obsidianHref, checkerHref }: StartParts): string {
   return `
 <p>The add-in computes the readability of a text, for the whole document or only for the selection. It shows where sentences or words are noticeably long. Every figure can be traced back to its formula and raw values.</p>
 <p><strong>Everything runs locally.</strong> The text never leaves your computer: no server, no AI services, no tracking. Only the add-in's program files are loaded from this site.</p>
 <div class="note"><p>The indices measure only sentence and word length. A better value does not automatically mean a better text.</p></div>
 <div class="note"><p><strong>An experiment:</strong> this add-in is a test meant to show what is possible with AI. The software has not been reviewed by humans. Use at your own risk.</p>
 <p>The add-in reads the text and does not change it. Only when you explicitly click for it does it highlight long sentences in yellow (removable with “Remove highlights”) and select passages in the document. The chosen language and a saved baseline are stored in the document settings.</p></div>
+
+<h2 id="in-the-browser">No installation: check in the browser</h2>
+<p>If you just want to check a text quickly, you do not need Word: on a separate page you paste the text and get the same analysis as in the add-in. There too, everything runs in your browser and the text is not sent anywhere.</p>
+<div class="download"><a class="button" href="${checkerHref}">Check readability in the browser</a></div>
 
 <h2 id="screenshots">What it looks like</h2>
 <p>The screenshots show the German interface.</p>

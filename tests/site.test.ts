@@ -12,8 +12,11 @@ import { docLinks, EXTERNAL_LINKS, IMPRESSUM_URL, UI } from "../src/site/content
 import { readFixtures } from "../src/site/fixtures";
 import { esc } from "../src/site/html";
 import { readObsidianBundle } from "../src/site/obsidian-release";
+import { CHECKER_CSP, CHECKER_FILES } from "../src/site/checker";
 import {
+  checkerPath,
   obsidianPath,
+  renderChecker,
   renderIndex,
   renderLanguage,
   renderObsidian,
@@ -29,6 +32,7 @@ const pages = new Map<string, string>();
 for (const ui of UI_LANGUAGES) {
   pages.set(sitePath(ui), renderIndex(ui));
   pages.set(obsidianPath(ui), renderObsidian(ui, obsidian.release));
+  pages.set(checkerPath(ui), renderChecker(ui));
   for (const code of AVAILABLE_LANGUAGES) {
     pages.set(sitePath(ui, code), renderLanguage(code, ui, readFixtures(code, FIXTURES)));
   }
@@ -38,6 +42,9 @@ const OTHER_FILES = [
   "manifest.xml",
   "assets/icon-32.png",
   "assets/icon-80.png",
+  // Skript und Stylesheet der Seite zum Prüfen im Browser (webpack.config.js)
+  CHECKER_FILES.script,
+  CHECKER_FILES.style,
   // docs/screenshots/*.png, beim Build nach screenshots/ kopiert (webpack.config.js)
   ...readdirSync(resolve(__dirname, "../docs/screenshots")).map((f) => `screenshots/${f}`),
   // Obsidian-Plugin, einzeln und als ZIP (generate.ts)
@@ -60,7 +67,7 @@ function links(html: string): string[] {
 
 describe("Seiten für GitHub Pages", () => {
   it("es gibt je Oberflächensprache eine Startseite und eine Seite je Analysesprache", () => {
-    expect(pages.size).toBe(4 + 2 * AVAILABLE_LANGUAGES.length);
+    expect(pages.size).toBe(6 + 2 * AVAILABLE_LANGUAGES.length);
     expect(sitePath("de")).toBe("index.html");
     expect(sitePath("en")).toBe("en/index.html");
   });
@@ -74,9 +81,16 @@ describe("Seiten für GitHub Pages", () => {
     }
   });
 
+  const checkerPages = new Set(UI_LANGUAGES.map(checkerPath));
+
   it.each([...pages.keys()])("%s: keine Skripte, keine externen Ressourcen", (path) => {
     const html = pages.get(path)!;
-    expect(html).not.toMatch(/<script/i);
+    // Einzige Ausnahme: die Seite zum Prüfen im Browser mit ihrem eigenen Skript (unten geprüft)
+    if (checkerPages.has(path)) {
+      expect(html.match(/<script/gi)).toHaveLength(1);
+    } else {
+      expect(html).not.toMatch(/<script/i);
+    }
     // Externe Adressen nur als Link (GitHub, Impressum), nie als geladene Ressource
     expect(html).not.toMatch(/\bsrc="(?:[a-z]+:)?\/\//i);
     expect(html).not.toMatch(/<link[^>]*href="(?:[a-z]+:)?\/\//i);
@@ -102,6 +116,55 @@ describe("Seiten für GitHub Pages", () => {
       for (const f of obsidian.files) {
         expect(html).toContain(`href="${posix.relative(posix.dirname(obsidianPath(ui)), f.path)}"`);
       }
+    }
+  );
+
+  it.each(UI_LANGUAGES)(
+    "Seite zum Prüfen %s: Rücklinks, Umschaltung, eigenes Skript, CSP ohne Verbindungen nach außen",
+    (ui) => {
+      const path = checkerPath(ui);
+      checkBackAndSwitch(ui, path, checkerPath(ui === "de" ? "en" : "de"));
+      const html = pages.get(path)!;
+      const root = "../".repeat(path.split("/").length - 1);
+      // CSP steht direkt nach charset, also vor allen geladenen Ressourcen
+      expect(html).toMatch(
+        /<meta charset="utf-8" \/>\s*<meta http-equiv="Content-Security-Policy" content="([^"]+)" \/>/
+      );
+      expect(html).toContain(`content="${CHECKER_CSP}"`);
+      for (const directive of [
+        "default-src 'none'",
+        "connect-src 'none'",
+        "form-action 'none'",
+        "script-src 'self'",
+      ]) {
+        expect(CHECKER_CSP).toContain(directive);
+      }
+      expect(CHECKER_CSP).not.toMatch(/https?:|\*|unsafe-eval/);
+      expect(CHECKER_CSP).not.toMatch(/script-src[^;]*unsafe-inline/);
+      expect(html).toContain(`<script defer src="${root}${CHECKER_FILES.script}"></script>`);
+      expect(html).toContain(`href="${root}${CHECKER_FILES.style}"`);
+      // Bedienelemente, die src/web/checker.ts erwartet
+      for (const id of [
+        "app",
+        "text-input",
+        "scope-all",
+        "scope-selection",
+        "analysis-language",
+        "analyze",
+        "clear",
+        "status",
+        "results",
+        "export",
+        "export-markdown",
+        "export-text",
+        "export-fallback",
+        "export-output",
+      ]) {
+        expect(html, id).toContain(`id="${id}"`);
+      }
+      // Von der Startseite verlinkt
+      const index = pages.get(sitePath(ui))!;
+      expect(index).toContain(`href="${posix.relative(posix.dirname(sitePath(ui)), path)}"`);
     }
   );
 

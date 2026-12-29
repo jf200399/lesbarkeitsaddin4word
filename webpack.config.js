@@ -21,6 +21,8 @@ module.exports = async (env, options) => {
       polyfill: ["core-js/stable", "regenerator-runtime/runtime"],
       taskpane: ["./src/taskpane/taskpane.ts", "./src/taskpane/taskpane.html"],
       commands: "./src/commands/commands.ts",
+      // Seite „Lesbarkeit im Browser prüfen“ (HTML erzeugt src/site/checker.ts beim build:site)
+      checker: "./src/web/main.ts",
     },
     output: {
       clean: true,
@@ -62,6 +64,11 @@ module.exports = async (env, options) => {
           {
             from: "assets/*",
             to: "assets/[name][ext][query]",
+          },
+          {
+            // Stylesheet der Seite zum Prüfen im Browser
+            from: "src/web/checker.css",
+            to: "checker.css",
           },
           {
             // Screenshots für die Startseite auf GitHub Pages (auch in der README)

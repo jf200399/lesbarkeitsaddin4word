@@ -1,7 +1,8 @@
 /*
  * Grundgerüst der Seiten auf GitHub Pages (Startseite und Sprachseiten).
  * Statisches HTML ohne Skripte und ohne externe Ressourcen (Schriften, Zähler, CDNs):
- * Die Seiten laden nur sich selbst und das Icon.
+ * Die Seiten laden nur sich selbst und das Icon. Ausnahme: die Seite zum Prüfen im Browser
+ * (checker.ts) lädt ihr eigenes Skript und Stylesheet von derselben Adresse.
  */
 
 import type { UiLanguage } from "../analysis/languages/types";
@@ -111,6 +112,12 @@ export interface PageOptions {
   /** Pfad zur Wurzel der Seite („“, „../“, „../../“) für Icon und Links. */
   root: string;
   body: string;
+  /** Content-Security-Policy (nur die Seite zum Prüfen); steht vor allen geladenen Ressourcen. */
+  csp?: string;
+  /** Zusätzliche Elemente im <head> (nur die Seite zum Prüfen: Stylesheet, Skript). */
+  head?: string;
+  /** Breite Seite (zwei Spalten), sonst Textbreite. */
+  wide?: boolean;
 }
 
 export function page(o: PageOptions): string {
@@ -118,15 +125,15 @@ export function page(o: PageOptions): string {
 <!-- Erzeugt von src/site/generate.ts beim Build – nicht von Hand ändern. -->
 <html lang="${o.ui}">
   <head>
-    <meta charset="utf-8" />
+    <meta charset="utf-8" />${o.csp ? `\n    <meta http-equiv="Content-Security-Policy" content="${esc(o.csp)}" />` : ""}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${esc(o.title)}</title>
     <meta name="description" content="${esc(o.description)}" />
     <link rel="icon" type="image/png" href="${o.root}assets/icon-32.png" />
-    <style>${CSS}</style>
+    <style>${CSS}</style>${o.head ? `\n    ${o.head}` : ""}
   </head>
   <body>
-    <main>
+    <main${o.wide ? ` class="wide"` : ""}>
 ${o.body}
     </main>
   </body>

@@ -265,4 +265,59 @@ export const en: Messages = {
       "The indices only measure sentence and word length. They show where sentences or words are notably long – " +
       "a better score does not automatically mean a better text.",
   },
+  web: {
+    page: {
+      title: "Check readability in the browser",
+      subtitle: "Paste text, choose the language, analyze",
+      description:
+        "Check the readability of a text directly in the browser, with disclosed formulas. The text never leaves your device.",
+      intro:
+        "Paste a text and click “Analyze”. You get the same figures as in the Word add-in: indices with traffic light, raw values, formulas, causes and style hints.",
+      local:
+        "Everything runs locally in the browser. The text is neither sent nor stored; it is gone when you close the page. Only the chosen language of the text is stored in the browser. The page forbids itself any outside connection (Content Security Policy in the page source).",
+      experiment:
+        "An experiment: this page is a test meant to show what is possible with AI. The software has not been reviewed by humans. Use at your own risk.",
+      noscript: "This page needs JavaScript. The analysis then runs entirely in your browser.",
+      textLabel: "Text",
+      placeholder: "Paste your text here …",
+      textHint:
+        "Every new line counts as a new paragraph, so headings and list items count as separate sentences.",
+      scopeLegend: "Analyze",
+      scopeAll: "Entire text",
+      scopeSelection: "Only the selection in the text field",
+      analysisLanguage: "Language of the text",
+      analyze: "Analyze",
+      clear: "Clear text",
+      exportHeading: "Export results",
+      exportMarkdown: "Copy as Markdown",
+      exportText: "Copy as text",
+      exportHint: "Copies the latest analysis to the clipboard.",
+      exportFallback:
+        "The clipboard is not available here. Please select the text (Ctrl+A) and copy it (Ctrl+C):",
+      disclaimer:
+        "The indices only measure sentence and word length. They show where sentences or words are notably long – a better score does not automatically mean a better text.",
+      addinLink:
+        "The same analysis is available as an add-in for Word and as a plugin for Obsidian.",
+    },
+    overrides: {
+      scope: { document: "entire text" },
+      results: {
+        causesHint: "Click an entry to select it in the text field (first match).",
+        markSentence: "Select sentence in the text field",
+        markWord: "Select word in the text field",
+      },
+      style: {
+        clickHint: "Click an entry to select it in the text field.",
+      },
+      status: {
+        fellBack: "Nothing was selected in the text field – the entire text was analyzed.",
+        notFound:
+          "The passage was not found in the text field – perhaps the text has changed since. Please analyze again.",
+      },
+    },
+    status: {
+      emptyText: "Please paste a text into the text field first.",
+      cleared: "Text and results cleared.",
+    },
+  },
 };

@@ -21,7 +21,9 @@ import type {
 } from "../analysis/languages/types";
 import { ovix } from "../analysis/formulas";
 import { tokenize } from "../analysis/tokenize";
+import { messagesFor } from "../i18n";
 import { FIXTURE_FORMULA_KEYS, LANGUAGE_NOTES, UI, type SiteText } from "./content";
+import { CHECKER_CSP, checkerBody, checkerHead } from "./checker";
 import { esc, page } from "./html";
 import { OBSIDIAN_BODY } from "./obsidian";
 import { START_BODY } from "./start";
@@ -37,6 +39,11 @@ export function sitePath(ui: UiLanguage, code?: LanguageCode): string {
 /** Pfad der Seite zum Obsidian-Plugin relativ zur Wurzel. */
 export function obsidianPath(ui: UiLanguage): string {
   return ui === "de" ? "obsidian.html" : "en/obsidian.html";
+}
+
+/** Pfad der Seite zum Prüfen im Browser relativ zur Wurzel. */
+export function checkerPath(ui: UiLanguage): string {
+  return ui === "de" ? "pruefen.html" : "en/check.html";
 }
 
 /** Relativer Link von einer Seite zu einer anderen (beide relativ zur Wurzel). */
@@ -576,7 +583,12 @@ export function renderIndex(ui: UiLanguage): string {
   const body = [
     nav(ui, path, sitePath(ui === "de" ? "en" : "de"), false),
     header(root, ui === "de" ? "Lesbarkeit" : "Readability", t.subtitle),
-    START_BODY[ui]({ root, languageTable, obsidianHref: link(path, obsidianPath(ui)) }),
+    START_BODY[ui]({
+      root,
+      languageTable,
+      obsidianHref: link(path, obsidianPath(ui)),
+      checkerHref: link(path, checkerPath(ui)),
+    }),
     footer(ui, path, false),
   ].join("\n");
   return page({ ui, title: t.title, description: t.description, root, body });
@@ -606,5 +618,30 @@ export function renderObsidian(ui: UiLanguage, release: ObsidianRelease): string
     description: t.obsidianDescription,
     root,
     body,
+  });
+}
+
+export function renderChecker(ui: UiLanguage): string {
+  const p = messagesFor(ui).web.page;
+  const path = checkerPath(ui);
+  const root = rootOf(path);
+  const body = [
+    nav(ui, path, checkerPath(ui === "de" ? "en" : "de"), true),
+    header(root, p.title, p.subtitle),
+    checkerBody(ui, {
+      indexHref: link(path, sitePath(ui)),
+      obsidianHref: link(path, obsidianPath(ui)),
+    }),
+    footer(ui, path, true),
+  ].join("\n");
+  return page({
+    ui,
+    title: p.title,
+    description: p.description,
+    root,
+    body,
+    csp: CHECKER_CSP,
+    head: checkerHead(root),
+    wide: true,
   });
 }
