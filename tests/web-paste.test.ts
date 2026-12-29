@@ -4,7 +4,7 @@
  * word-windows.html aus Word für Microsoft 365 unter Windows (Titel, Untertitel, nummerierte
  * Überschrift 1, Überschrift 2, Aufzählung, nummerierte Liste, Fett, Kursiv), webseite-edge.html
  * aus Microsoft Edge (Webseite markiert und kopiert; so kopiert auch Obsidian in der Leseansicht).
- * Google Docs und Word im Web sind nachgebaut, bis echte Proben vorliegen.
+ * Google Docs: Aufbau einer echten Probe (gekürzt). Word im Web ist nachgebaut.
  */
 
 import { readFileSync } from "node:fs";
@@ -71,6 +71,38 @@ describe("Einfügen: Webseite (Edge, echte Probe)", () => {
     expect(lines(html)).toEqual([
       ["heading", "Kopf"],
       ["normal", "Text."],
+    ]);
+  });
+});
+
+describe("Einfügen: Google Docs (Aufbau einer echten Probe, Chrome, Dezember 2026)", () => {
+  // Gekürzt: Stile verkürzt, Text aus dem Bildschirmfoto der Zwischenablage-Probe
+  const span = (text: string, weight = 400, style = "normal") =>
+    `<span style="font-size:11pt;font-family:Arial,sans-serif;color:#000000;font-weight:${weight};font-style:${style};white-space:pre-wrap;">${text}</span>`;
+  const item = (...spans: string[]) =>
+    `<li dir="ltr" style="list-style-type:disc;font-size:11pt;" aria-level="1"><p dir="ltr" style="line-height:1.38;margin-top:0pt;margin-bottom:0pt;" role="presentation">${spans.join("")}</p></li>`;
+  const html =
+    `<html><body>\n<!--StartFragment--><meta charset="utf-8">` +
+    `<p dir="ltr" style="line-height:1.38;margin-top:12pt;margin-bottom:12pt;" id="docs-internal-guid-2169eda6-7fff-7ba4-4b94-5bd23e72c8f4">${span("Die Menschen müssen nicht schneller laufen.")}</p>` +
+    `<p dir="ltr" style="line-height:1.38;margin-top:12pt;margin-bottom:12pt;">${span("Wir müssen die Speed Bumps entfernen.", 700)}</p>` +
+    `<h1 dir="ltr" style="line-height:1.38;margin-top:20pt;margin-bottom:6pt;"><span style="font-size:20pt;font-family:Arial,sans-serif;">Struktur für den Konferenztag</span></h1>` +
+    `<p dir="ltr" style="line-height:1.38;margin-top:0pt;margin-bottom:0pt;">${span("Drei Blöcke auf der Konferenz:")}</p>` +
+    `<ul style="margin-top:0;margin-bottom:0;padding-inline-start:48px;">` +
+    item(
+      span("Eröffnungskeynote", 400, "italic"),
+      span(". Dort setzen wir das Thema", 400, "italic")
+    ) +
+    item(span("Block 1:", 700), span(" 1 Slot zum Beschreiben der Probleme.")) +
+    `</ul><!--EndFragment-->\n</body></html>`;
+
+  it("erkennt h1 und ul/li > p, Text aus mehreren Spans", () => {
+    expect(lines(html)).toEqual([
+      ["normal", "Die Menschen müssen nicht schneller laufen."],
+      ["normal", "Wir müssen die Speed Bumps entfernen."],
+      ["heading", "Struktur für den Konferenztag"],
+      ["normal", "Drei Blöcke auf der Konferenz:"],
+      ["list", "Eröffnungskeynote. Dort setzen wir das Thema"],
+      ["list", "Block 1: 1 Slot zum Beschreiben der Probleme."],
     ]);
   });
 });

@@ -45,7 +45,7 @@ Umgesetzt wie unten beschrieben, mit zwei Abweichungen: Statt der stillen Regel 
 
 ## Phase 2 – Text mit Formatierung übernehmen (umgesetzt)
 
-Umgesetzt mit einer Vereinfachung: Statt einer bearbeitbaren Fläche mit eigenen Absatzarten bleibt das Textfeld; Überschriften und Listenpunkte stehen darin wie in Markdown („# “, „- “). Das bleibt bearbeitbar, sichtbar und passt zu Text aus Obsidian. Echte Proben: Word unter Windows, Webseite aus Edge. Noch nachzureichen (mit `tools/zwischenablage-probe.html`): Google Docs, Obsidian (Lese- und Bearbeitungsansicht), Word im Web und auf dem Mac; bis dahin sind Google Docs und Word im Web nach bekanntem Aufbau nachgebaut.
+Umgesetzt mit einer Vereinfachung: Statt einer bearbeitbaren Fläche mit eigenen Absatzarten bleibt das Textfeld; Überschriften und Listenpunkte stehen darin wie in Markdown („# “, „- “). Das bleibt bearbeitbar, sichtbar und passt zu Text aus Obsidian. Echte Proben: Word unter Windows, Webseite aus Edge. Google Docs: Aufbau einer echten Probe im Test (h1, ul/li > p), von Hand geprüft wie Word und Obsidian. Noch ohne echte Probe: Word im Web und auf dem Mac (Word im Web nachgebaut).
 
 
 Nutzen für die Analyse: Absatzgrenzen sowie Überschriften und Listen erkennen, damit die Option „Überschriften und Listen ausschließen“ auch hier funktioniert. Fett, kursiv, Farben usw. sind für die Indizes ohne Bedeutung.
@@ -63,6 +63,6 @@ Vorgehen, wenn gewünscht:
 
 ## Offene Fragen
 
-- Phase 2: echte Proben aus Google Docs und Obsidian prüfen.
+- Phase 2: erledigt (Google Docs, Word, Obsidian von Hand geprüft).
 - Name und Adresse der Seite (`pruefen.html` / `en/check.html`?).
 - Soll der Text beim Neuladen erhalten bleiben (`sessionStorage`) oder bewusst verschwinden?
